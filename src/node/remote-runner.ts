@@ -7,11 +7,12 @@ import {
   type WorkRef,
 } from "../auto-review/work.js";
 import type { GraphAssignment } from "../graph/runner-api.js";
-import { errorName, logError } from "../log.js";
+import { logError } from "../log.js";
 import { COMMIT_ID } from "../platforms/contents.js";
 import { CODE_PLATFORMS } from "../shared/index.js";
 import type { RestackAssignment } from "../stack-merge/restack-work.js";
 import { spawnExec } from "./checkout.js";
+import { errorDetail } from "./error-detail.js";
 import { type GraphMachine, runGraphBuild } from "./graph-job.js";
 import type { GitRead } from "./local-graph.js";
 import { runRestack } from "./restack-run.js";
@@ -203,7 +204,7 @@ export async function runRunner(options: RunnerOptions, stop: AbortSignal): Prom
       );
     } catch (e) {
       idleWait = pollMs;
-      logError("runner_failed", { error: errorName(e), retryInMs: backoff });
+      logError("runner_failed", { ...errorDetail(e), retryInMs: backoff });
       await sleep(backoff, stop);
       backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
     }

@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { errorName, logError } from "../log.js";
+import { logError } from "../log.js";
 import { isCommit, safeBranch } from "../stack-merge/restack.js";
 import {
   assignRestack,
@@ -11,6 +11,7 @@ import {
   settleRestack,
 } from "../stack-merge/restack-work.js";
 import { baseEnv, cloneAsBot, type Exec, spawnExec } from "./checkout.js";
+import { errorDetail } from "./error-detail.js";
 
 // The machine's half of a restack (src/stack-merge/restack.ts): a clone as
 // the bot, the pull request's head rebased with
@@ -66,7 +67,7 @@ export async function runRestack(
     return await inClone(exec, work, dir, signal);
   } catch (e) {
     if (e instanceof Failed) return { failure: "clone_failed" };
-    logError("restack_run_failed", { job: work.id, error: errorName(e) });
+    logError("restack_run_failed", { job: work.id, ...errorDetail(e) });
     return { failure: "review_failed" };
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});

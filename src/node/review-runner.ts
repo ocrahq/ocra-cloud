@@ -13,10 +13,11 @@ import {
   type WorkKind,
   type WorkSource,
 } from "../auto-review/work.js";
-import { errorName, logError } from "../log.js";
+import { logError } from "../log.js";
 import type { BotCredential } from "../platforms/bot.js";
 import { githubHost } from "../platforms/github-host.js";
 import { baseEnv, cloneAsBot, type Exec, spawnExec } from "./checkout.js";
+import { errorDetail } from "./error-detail.js";
 import { keepReviewImpact, type ReviewGraphs, writeReviewGraph } from "./review-graph.js";
 import { runDetail } from "./run-detail.js";
 
@@ -105,7 +106,7 @@ async function runCli(
     return await inCheckout(machine, work, signal);
   } catch (e) {
     if (!(e instanceof RunFailed)) {
-      logError("review_run_failed", { job: work.id, error: errorName(e) });
+      logError("review_run_failed", { job: work.id, ...errorDetail(e) });
       return { failure: "review_failed", detail: null };
     }
     const { reason, code, detail } = e;

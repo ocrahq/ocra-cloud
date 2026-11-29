@@ -1,12 +1,13 @@
 import { writeFile } from "node:fs/promises";
 import type { Assignment } from "../auto-review/work.js";
 import { blobIdOf, CODE_LINES, impactOf, pullView, withCode } from "../graph/impact.js";
-import { errorName, logError } from "../log.js";
+import { logError } from "../log.js";
 import { githubChanges } from "../platforms/github-changes.js";
 import { githubHost } from "../platforms/github-host.js";
 import { gitlabChanges } from "../platforms/gitlab-changes.js";
 import type { ImpactView } from "../shared/index.js";
 import { engineGraphParser } from "./engine-graph.js";
+import { errorDetail } from "./error-detail.js";
 import { blobOf, type Clone, localGraph } from "./local-graph.js";
 
 // A hosted review's code graph: the one its server keeps of the repository,
@@ -42,7 +43,7 @@ export async function writeReviewGraph(
     await writeFile(file, built.graph);
     return { file, text: built.graph, commit: built.commit, files: built.files };
   } catch (e) {
-    logError("review_graph_failed", { job: work.id, error: errorName(e) });
+    logError("review_graph_failed", { job: work.id, ...errorDetail(e) });
     return undefined;
   }
 }
@@ -114,6 +115,6 @@ export async function keepReviewImpact(
       more: impact.more,
     });
   } catch (e) {
-    logError("review_impact_failed", { job: work.id, error: errorName(e) });
+    logError("review_impact_failed", { job: work.id, ...errorDetail(e) });
   }
 }
