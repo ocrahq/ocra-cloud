@@ -63,6 +63,7 @@ export function modelLabel(id: string | undefined): string {
 const ENDINGS: Record<TraceAttemptView["ending"], string> = {
   done: "Finished",
   step_cap: "Used every step",
+  context_window: "Ran out of context",
   stopped_early: "Stopped early",
   error: "Failed",
 };
