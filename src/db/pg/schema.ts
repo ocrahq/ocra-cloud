@@ -23,6 +23,7 @@ export const inboundEvents = pg(sqlite.inboundEvents);
 export const providerKeys = pg(sqlite.providerKeys);
 export const reviews = pg(sqlite.reviews);
 export const preferences = pg(sqlite.preferences);
+export const shipSettings = pg(sqlite.shipSettings);
 export const auditEvents = pg(sqlite.auditEvents);
 export const gatewayCalls = pg(sqlite.gatewayCalls);
 export const preferenceVersions = pg(sqlite.preferenceVersions);

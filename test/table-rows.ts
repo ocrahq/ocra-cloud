@@ -10,6 +10,7 @@ export const rows = {
     kind: "cli" as const,
     expiresAt: new Date(Date.now() + DAY),
   }),
+  shipSettings: (_id: string) => ({ newRepos: "ship" as const }),
   apiTokens: (id: string) => ({
     id,
     name: `token ${id}`,

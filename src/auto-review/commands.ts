@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import { audit } from "../audit.js";
 import { withCallLimit } from "../calls.js";
+import type { Db } from "../db/client.js";
 import type { ReviewRepo } from "../db/review-jobs.js";
 import { type Scoped, scoped } from "../db/scoped.js";
 import { defer } from "../defer.js";
@@ -15,6 +16,7 @@ import type { AppEnv } from "../types.js";
 import { FIXING_LABEL, unlabelIdle } from "./fix-label.js";
 import { MEND_DEBOUNCE_MS } from "./mend-round.js";
 import type { AutoReviewService } from "./service.js";
+import { fixPolicy } from "./ship.js";
 
 // A comment with a line that is only `@ocra <command>` is a command, read
 // here before the question path (./replies.ts) and run once per comment,
@@ -103,7 +105,7 @@ export async function takeCommand(
       const bot = platform && (await c.var.bots?.forRepo(repo));
       if (!platform || !bot) return "failed" as const;
       const consoleUrl = c.env.PUBLIC_URL ?? new URL(c.req.url).origin;
-      return runCommand({ data, service, platform, bot, repo, consoleUrl }, command);
+      return runCommand({ db: c.var.db, data, service, platform, bot, repo, consoleUrl }, command);
     }).catch(() => "failed" as const);
     await data.commands.settle(id, outcome, new Date());
   };
@@ -112,6 +114,7 @@ export async function takeCommand(
 }
 
 type Run = {
+  db: Db;
   data: Scoped;
   service: AutoReviewService;
   platform: CodePlatform;
@@ -228,7 +231,7 @@ const STOP_HINT = "`@ocra stop` stops it.";
 /** Asks the loop to fix the open findings of the head that the judge kept. */
 async function fix(run: Run, number: number): Promise<Answer> {
   const { data, platform, bot, repo } = run;
-  if (repo.mend !== "commit") {
+  if ((await fixPolicy(run.db, data, repo, number)).mend !== "commit") {
     return {
       ok: true,
       text: `ocra does not commit fixes to this repository yet: an admin turns on its Fixes on [Auto review](${run.consoleUrl}/auto-review), and \`@ocra fix\` then commits them.`,

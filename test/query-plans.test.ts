@@ -62,6 +62,7 @@ const TABLE: Record<string, string> = {
   auditEvents: "audit_events",
   gatewayCalls: "gateway_calls",
   preferences: "preferences",
+  shipSettings: "ship_settings",
   preferenceVersions: "preference_versions",
   findings: "findings",
   accountMemory: "account_memory",

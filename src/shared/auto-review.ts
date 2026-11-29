@@ -1,6 +1,7 @@
 import type { GenerateKind, MendLevel } from "@open-cr-agent/cloud-contract";
 import type { CodePlatformKind } from "./domain.js";
 import type { ReviewDepth } from "./review-depths.js";
+import type { ShipRepoView } from "./ship.js";
 
 // Pull requests reviewed by the server itself when they open or gain
 // commits (ADR-0046): the repositories an account enrolled and their jobs.
@@ -92,6 +93,8 @@ export type AutoReviewRepoView = {
   mendChecks: boolean;
   /** Whether a round resolves a pull request's merge conflicts as a merge commit of its base branch; only at `commit`. */
   mendConflicts: boolean;
+  /** What Ship mode does here; Classic reads the fields above. */
+  ship: ShipRepoView;
   /** Whether the account gave the GitLab project its own access token, never the token itself. */
   hasAccessToken: boolean;
   /** The username of that token's bot user; null without one. */

@@ -34,6 +34,7 @@ import { pullCommandRoute } from "./pull-command-routes.js";
 import { repoTokenRoute } from "./repo-token-routes.js";
 import { restackRoute } from "./restack-routes.js";
 import type { AutoReviewService } from "./service.js";
+import { shipRepoView, shipRoute } from "./ship-routes.js";
 import { autoReviewWebhooks } from "./webhooks.js";
 
 const enrollSchema = z.object({
@@ -65,6 +66,7 @@ const repoView = (r: Row<"reviewRepos">, latest: ReviewJobSummary | undefined) =
     mend: r.mend,
     mendChecks: r.mendChecks,
     mendConflicts: r.mendConflicts,
+    ship: shipRepoView(r),
     hasAccessToken: !!r.accessTokenCiphertext,
     accessTokenBot: r.accessTokenCiphertext ? r.accessTokenBot : null,
     webhookManaged: r.webhookId !== null,
@@ -93,6 +95,7 @@ export function autoReviewRoute(service: AutoReviewService) {
   route.route("/", groupRoute());
   route.route("/", restackRoute());
   route.route("/", mendRoute(service));
+  route.route("/", shipRoute());
 
   route.get("/repos", requireSession(), async (c) => {
     const [repos, latest] = await Promise.all([
