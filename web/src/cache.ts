@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, forgetPrefetched } from "./api.js";
 import { forgetRecentPulls } from "./recent-pulls.js";
+import { forgetShip } from "./ship/state.js";
 
 const DB = "ocra-cache";
 const STORE = "answers";
@@ -60,6 +61,7 @@ export async function clearCache(): Promise<void> {
   memory.clear();
   forgetPrefetched();
   forgetRecentPulls();
+  forgetShip();
   owner = undefined;
   await run("readwrite", (s) => s.clear());
 }

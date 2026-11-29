@@ -10,16 +10,20 @@ const WITH_ACTION_MS = 6000;
 type Tone = "success" | "error";
 /** A button on the toast, such as Undo; pressing it closes the toast. */
 export type ToastAction = { label: string; run: () => void };
-type Show = (message: string, tone?: Tone, action?: ToastAction) => void;
+/** A one-line note, or a title with a line under it. */
+type Message = string | { title: string; body: string };
+type Show = (message: Message, tone?: Tone, action?: ToastAction) => void;
 
 const ToastContext = createContext<Show>(() => {});
 
 /** Each provider keeps its own toasts, so one app (or test) never sees another's. */
 export function ToastProvider(props: { children: ReactNode }) {
   const [manager] = useState(ToastPrimitive.createToastManager);
-  const [show] = useState<Show>(() => (message: string, tone?: Tone, action?: ToastAction) => {
+  const [show] = useState<Show>(() => (message: Message, tone?: Tone, action?: ToastAction) => {
     const id: string = manager.add({
-      title: message,
+      ...(typeof message === "string"
+        ? { title: message }
+        : { title: message.title, description: message.body }),
       ...(tone ? { type: tone } : {}),
       ...(action
         ? {
