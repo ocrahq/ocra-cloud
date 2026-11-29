@@ -15,6 +15,7 @@ import {
   type ShipSettingsView,
 } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
+import { MAX_REVIEW_REPOS } from "./enroll.js";
 
 // Ship mode's settings (src/shared/ship.ts): the account's mode, what its
 // setup chose, and each enrolled repository's level and people lists. What
@@ -31,6 +32,10 @@ const settingsBody = z
       .object({ findings: z.boolean(), checks: z.boolean(), drafts: z.boolean() })
       .partial()
       .strict(),
+    /** Levels for repositories the account enrolled, by id, as the setup's last step sets them. */
+    repos: z
+      .record(z.string().max(64), z.enum(SHIP_LEVELS))
+      .refine((r) => Object.keys(r).length <= MAX_REVIEW_REPOS, "too many repositories"),
   })
   .partial()
   .strict();
@@ -87,6 +92,14 @@ export const shipRepoView = (r: Row<"reviewRepos">): ShipRepoView => ({
   excluded: r.shipExcluded ?? [],
 });
 
+const shipChanged = (r: Row<"reviewRepos">) =>
+  auditRow("auto_review.ship_changed", {
+    repo: r.fullName,
+    level: r.shipLevel,
+    runsFor: r.shipRunsFor?.length ?? null,
+    excluded: r.shipExcluded?.length ?? 0,
+  });
+
 const readSettings = (c: Context<AppEnv>) => c.var.data.findOne("shipSettings", {});
 
 export function shipRoute() {
@@ -128,7 +141,19 @@ export function shipRoute() {
       };
       const moved = after.mode !== before.mode;
       const chose = after.newRepos !== before.newRepos || after.mine !== before.mine;
+      const levels = body.repos ?? {};
+      // A repository removed since the setup read the list is left out.
+      const relevel = (
+        await Promise.all(Object.keys(levels).map((id) => c.var.data.get("reviewRepos", id)))
+      ).filter((r): r is Row<"reviewRepos"> => !!r && levels[r.id] !== r.shipLevel);
       await c.var.data.batch((w) => [
+        ...relevel.flatMap((r) => {
+          const shipLevel = levels[r.id] ?? r.shipLevel;
+          return [
+            w.update("reviewRepos", r.id, { shipLevel }),
+            w.insert("auditEvents", shipChanged({ ...r, shipLevel })),
+          ];
+        }),
         w.upsert("shipSettings", row, ["accountId"]),
         ...(moved
           ? [w.insert("auditEvents", auditRow("ship.mode_changed", { mode: after.mode }))]
@@ -167,15 +192,7 @@ export function shipRoute() {
       const kept = { ...repo, ...changes };
       await c.var.data.batch((w) => [
         w.update("reviewRepos", repo.id, changes),
-        w.insert(
-          "auditEvents",
-          auditRow("auto_review.ship_changed", {
-            repo: repo.fullName,
-            level: kept.shipLevel,
-            runsFor: kept.shipRunsFor?.length ?? null,
-            excluded: kept.shipExcluded.length,
-          }),
-        ),
+        w.insert("auditEvents", shipChanged(kept)),
       ]);
       return c.json(shipRepoView(kept) satisfies ShipRepoView);
     },

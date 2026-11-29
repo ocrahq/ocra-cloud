@@ -17,6 +17,7 @@ const mend = (over: Partial<PullMendView> = {}): PullMendView => ({
   conflicts: [],
   resolves: true,
   suggests: false,
+  ship: null,
   ...over,
 });
 const QUEUED = { state: "queued", outcome: null, error: null, finishedAt: null } as const;

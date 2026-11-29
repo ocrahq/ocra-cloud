@@ -2,7 +2,7 @@ import { MEND_LEVELS } from "@open-cr-agent/cloud-contract";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { audit } from "../audit.js";
-import type { Row, Scoped } from "../db/scoped.js";
+import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
 import { platformsOf } from "../platforms/registry.js";
 import { perMinute } from "../rate.js";
@@ -14,14 +14,16 @@ import {
   MAX_MEND_REQUEST,
   type MendItemView,
   type MendRequestView,
+  type MendStopView,
   type PullMendView,
 } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
+import { unlabelIdle } from "./fix-label.js";
 import { enrolledPull } from "./fix-routes.js";
 import { pullIsOpen } from "./mend-checks.js";
 import { MEND_DEBOUNCE_MS } from "./mend-round.js";
 import type { AutoReviewService } from "./routes.js";
-import { fixPolicy, underPolicy } from "./ship.js";
+import { fixPolicy, shipPull, underPolicy } from "./ship.js";
 
 // The fix loop of a pull request (./mend-work.ts): the repository's level,
 // off the bot's commits until the account sets it to `commit`; the findings
@@ -61,7 +63,8 @@ const itemView = (i: Row<"mendItems">) =>
     finishedAt: i.finishedAt?.toISOString() ?? null,
   }) satisfies MendItemView;
 
-async function pullView(data: Scoped, repo: Row<"reviewRepos">, number: number) {
+async function pullView(c: Context<AppEnv>, repo: Row<"reviewRepos">, number: number) {
+  const data = c.var.data;
   const found = await data.mends.forPull(repo.id, number);
   const resolves = repo.mend === "commit" && repo.mendConflicts;
   return {
@@ -77,9 +80,10 @@ async function pullView(data: Scoped, repo: Row<"reviewRepos">, number: number) 
       : null,
     items: (found?.items ?? []).map(itemView),
     checks: found?.job.checkItems ?? [],
-    conflicts: (found?.job.conflictItems ?? []).map((c) => ({ ...c, regions: c.regions ?? [] })),
+    conflicts: (found?.job.conflictItems ?? []).map((i) => ({ ...i, regions: i.regions ?? [] })),
     resolves,
     suggests: !resolves,
+    ship: await shipPull(c.var.db, data, repo, number),
   } satisfies PullMendView;
 }
 
@@ -137,7 +141,7 @@ export function mendRoute(service: AutoReviewService) {
       const answer = async (outcome: MendRequestView["outcome"]) =>
         c.json({
           outcome,
-          mend: await pullView(data, pull.repo, pull.number),
+          mend: await pullView(c, pull.repo, pull.number),
         } satisfies MendRequestView);
       if (policy.mend !== "commit") return answer("not_enabled");
       // A fix is asked for what is still open and the judge kept, as `ocra fix` asks.
@@ -195,7 +199,7 @@ export function mendRoute(service: AutoReviewService) {
       const answer = async (outcome: MendRequestView["outcome"]) =>
         c.json({
           outcome,
-          mend: await pullView(data, repo, ref.number),
+          mend: await pullView(c, repo, ref.number),
         } satisfies MendRequestView);
       const now = new Date();
       const suggest = repo.mend !== "commit" || !repo.mendConflicts;
@@ -220,6 +224,41 @@ export function mendRoute(service: AutoReviewService) {
     },
   );
 
+  route.post(
+    "/mends/stop",
+    requireSession(["web"]),
+    perMinute("platform"),
+    jsonBody(pullQuery),
+    async (c) => {
+      const data = c.var.data;
+      const ref = c.req.valid("json");
+      const repo = await repoOf(c, ref);
+      if (!repo) return apiError(c, "not_found");
+      const outcome = await data.mends.stop(repo.id, ref.number, new Date());
+      const platform = platformsOf(c.env, c.req.url).find(
+        (p) => p.kind === repo.platform && p.host === repo.host,
+      );
+      const bot = platform && (await c.var.bots?.forRepo(repo).catch(() => null));
+      if (outcome === "stopped" && platform && bot) {
+        await unlabelIdle(data, {
+          platform,
+          token: bot.token,
+          fullName: repo.fullName,
+          reviewRepoId: repo.id,
+          number: ref.number,
+        });
+      }
+      if (outcome !== "idle") {
+        await audit(data, "pull.mend_stopped", { pull: `${repo.fullName}#${ref.number}`, outcome });
+      }
+      const policy = await fixPolicy(c.var.db, data, repo, ref.number);
+      return c.json({
+        outcome,
+        mend: await pullView(c, underPolicy(repo, policy), ref.number),
+      } satisfies MendStopView);
+    },
+  );
+
   route.get("/mends", requireSession(["web"]), async (c) => {
     const ref = pullQuery.safeParse(c.req.query());
     if (!ref.success) return apiError(c, "not_found");
@@ -233,9 +272,10 @@ export function mendRoute(service: AutoReviewService) {
         conflicts: [],
         resolves: false,
         suggests: false,
+        ship: null,
       } satisfies PullMendView);
     const policy = await fixPolicy(c.var.db, c.var.data, repo, ref.data.number);
-    return c.json(await pullView(c.var.data, underPolicy(repo, policy), ref.data.number));
+    return c.json(await pullView(c, underPolicy(repo, policy), ref.data.number));
   });
 
   return route;
