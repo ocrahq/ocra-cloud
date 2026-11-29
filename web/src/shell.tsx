@@ -4,6 +4,7 @@ import BookOpen from "lucide-react/icons/book-open";
 import Brain from "lucide-react/icons/brain";
 import ChartColumn from "lucide-react/icons/chart-column";
 import Coins from "lucide-react/icons/coins";
+import Ellipsis from "lucide-react/icons/ellipsis";
 import Flag from "lucide-react/icons/flag";
 import Folder from "lucide-react/icons/folder";
 import GitPullRequest from "lucide-react/icons/git-pull-request";
@@ -17,6 +18,7 @@ import LogOut from "lucide-react/icons/log-out";
 import Monitor from "lucide-react/icons/monitor";
 import Moon from "lucide-react/icons/moon";
 import Puzzle from "lucide-react/icons/puzzle";
+import Rocket from "lucide-react/icons/rocket";
 import ScrollText from "lucide-react/icons/scroll-text";
 import Settings from "lucide-react/icons/settings";
 import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
@@ -32,6 +34,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { Menu, MenuLinkItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Me } from "./api.js";
 import { AccountMenu, signOut } from "./chrome.js";
@@ -42,6 +45,9 @@ import { QueueNav } from "./inbox/queue-nav.js";
 import { FeedBell } from "./notifications/feed.js";
 import { Link } from "./router.js";
 import { type Place, placeHome, placeTabs, type Route, settingsGroups } from "./routes.js";
+import { ShipSetup } from "./ship/setup.js";
+import { useShip } from "./ship/state.js";
+import { ModeSwitch, ModeWave, modeClasses } from "./ship/switch.js";
 import { GO_TO, useGlobalKeys } from "./shortcuts/global-keys.js";
 import { KeyCaps } from "./shortcuts/keys.js";
 import { ShortcutsDrawer } from "./shortcuts/shortcuts-drawer.js";
@@ -60,10 +66,27 @@ const PLACES: { id: Place; label: string; icon: LucideIcon }[] = [
   { id: "insights", label: "Insights", icon: ChartColumn },
 ];
 
+// Ship mode puts pull requests first: its rail keeps them and the
+// repositories, and folds the other places into More.
+const SHIP_PLACES: Place[] = ["inbox", "repositories"];
+const MORE_PLACES: Place[] = ["reviews", "findings", "insights"];
+const SHIP_NAMES: Partial<Record<Place, { label: string; icon: LucideIcon }>> = {
+  inbox: { label: "Pull requests", icon: GitPullRequest },
+};
+
+/** The place as the rail names it in the mode the console is in. */
+function placeAs(id: Place, ship: boolean) {
+  const place = PLACES.find((p) => p.id === id);
+  if (!place) return undefined;
+  const renamed = ship ? SHIP_NAMES[id] : undefined;
+  return renamed ? { ...place, ...renamed } : place;
+}
+
 const SETTINGS_ICONS: Record<string, LucideIcon> = {
   "/agents": Brain,
   "/review-settings": SlidersHorizontal,
   "/rules": ListChecks,
+  "/ship": Rocket,
   "/plugins": Puzzle,
   "/defaults": History,
   "/keys": KeyRound,
@@ -152,29 +175,70 @@ function useReleaseOnClick(nav: RefObject<HTMLElement | null>) {
   }, [nav]);
 }
 
-function Rail(props: { me: Me; place: Place | undefined }) {
+/** Ship mode's last place: the places its rail leaves out, in a menu. */
+function MorePlaces(props: { place: Place | undefined; row: boolean }) {
+  const on = props.place !== undefined && MORE_PLACES.includes(props.place);
+  return (
+    <Menu>
+      <RailTip label="More">
+        <MenuTrigger className={`rail-link${on ? " on" : ""}`} aria-label="More">
+          <NavIcon icon={Ellipsis} size={20} />
+          <span className="rail-label">More</span>
+        </MenuTrigger>
+      </RailTip>
+      <MenuPopup side={props.row ? "bottom" : "right"} align="start" sideOffset={8}>
+        {MORE_PLACES.map((id) => {
+          const p = placeAs(id, true);
+          if (!p) return null;
+          const keys = goKeys(id);
+          return (
+            <MenuLinkItem key={id} render={<Link to={placeHome(id)} />}>
+              <NavIcon icon={p.icon} size={16} />
+              <span className="grow">{p.label}</span>
+              {keys && <KeyCaps keys={keys} className="menu-key" />}
+            </MenuLinkItem>
+          );
+        })}
+      </MenuPopup>
+    </Menu>
+  );
+}
+
+function Rail(props: { me: Me; place: Place | undefined; ship: ReturnType<typeof useShip> }) {
   const row = useRailRow();
   const nav = useRef<HTMLElement>(null);
   useHoverGlide(nav, ".rail-link");
   useReleaseOnClick(nav);
+  const { ship } = props.ship;
+  const places = ship ? SHIP_PLACES : PLACES.map((p) => p.id);
   return (
     <TooltipProvider delay={300}>
       <div className="rail-slot">
         <nav className="rail glide" aria-label="Console" ref={nav}>
-          <Link to="/" className="rail-brand" label="ocra">
-            <EyesMark size={20} />
-            <span className="rail-label">ocra</span>
-          </Link>
-          {PLACES.map((p) => (
-            <RailLink
-              key={p.id}
-              to={placeHome(p.id)}
-              label={p.label}
-              on={props.place === p.id}
-              icon={p.icon}
-              keys={goKeys(p.id)}
-            />
-          ))}
+          {props.me.autoReview ? (
+            <ModeSwitch ship={ship} setUp={props.ship.settings?.setUp} row={row} />
+          ) : (
+            <Link to="/" className="rail-brand" label="ocra">
+              <EyesMark size={20} />
+              <span className="rail-label">ocra</span>
+            </Link>
+          )}
+          {places.map((id) => {
+            const p = placeAs(id, ship);
+            return (
+              p && (
+                <RailLink
+                  key={id}
+                  to={placeHome(id)}
+                  label={p.label}
+                  on={props.place === id}
+                  icon={p.icon}
+                  keys={goKeys(id)}
+                />
+              )
+            );
+          })}
+          {ship && <MorePlaces place={props.place} row={row} />}
           <span className="rail-gap" />
           <FeedBell tip={(label, control) => <RailTip label={label}>{control}</RailTip>} />
           <RailTip label="Documentation">
@@ -231,6 +295,7 @@ function SettingsNav(props: { me: Me; path: string }) {
               >
                 <NavIcon icon={Icon} size={16} />
                 {r.tab}
+                {r.path === "/ship" && <span className="settings-beta">Beta</span>}
               </Link>
             );
           })}
@@ -241,17 +306,20 @@ function SettingsNav(props: { me: Me; path: string }) {
 }
 
 /** The bar over the page: the place, and its tabs when it has more than one. */
-function PageBar(props: { me: Me; route: Route | undefined; path: string }) {
-  const place = PLACES.find((p) => p.id === props.route?.place);
+function PageBar(props: { me: Me; route: Route | undefined; path: string; ship: boolean }) {
+  const id = props.route?.place;
+  const place = id ? placeAs(id, props.ship) : undefined;
   const tabs = place ? placeTabs(place.id, props.me) : [];
   const pull = props.route?.path.startsWith("/pull/") === true;
+  // In Ship mode the inbox is the place's own page, named by the place.
+  const tab = props.ship && props.route?.path === "/" ? place?.label : props.route?.tab;
   const here =
-    props.route?.tab ??
+    tab ??
     props.route?.crumb ??
     (props.route?.path === "/reviews/:id" ? "Review" : pull ? "Pull request" : undefined);
   const settings = props.route?.place === "settings";
   // A page under a place leads back to it; the place's own pages only name it.
-  const under = place && !props.route?.tab && here !== undefined;
+  const under = place && !tab && here !== undefined;
   return (
     <header className="pagebar">
       {under ? (
@@ -362,12 +430,13 @@ export function Frame(props: {
   const [shortcuts, setShortcuts] = useState(false);
   const showShortcuts = () => setShortcuts(true);
   const theme = useThemeChoice();
+  const ship = useShip(props.me.autoReview);
   useGlobalKeys(showShortcuts);
   return (
-    <div className="frame">
-      <Rail me={props.me} place={props.route?.place} />
+    <div className={`frame${modeClasses(ship.ship, ship.beat)}`}>
+      <Rail me={props.me} place={props.route?.place} ship={ship} />
       <div className="panel">
-        <PageBar me={props.me} route={props.route} path={props.path} />
+        <PageBar me={props.me} route={props.route} path={props.path} ship={ship.ship} />
         <div className={settings ? "panel-body with-nav" : "panel-body"}>
           {settings && <SettingsNav me={props.me} path={props.path} />}
           <main className="content">
@@ -377,6 +446,8 @@ export function Frame(props: {
       </div>
       <CommandMenu sections={commandSections(props.me, showShortcuts, theme)} />
       {shortcuts && <ShortcutsDrawer onClose={() => setShortcuts(false)} />}
+      {ship.setup && ship.settings && <ShipSetup settings={ship.settings} />}
+      <ModeWave beat={ship.beat} />
     </div>
   );
 }

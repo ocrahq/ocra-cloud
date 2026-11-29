@@ -1,0 +1,252 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AutoReviewRepoView } from "../../../src/shared/index.js";
+import type { Me } from "../api.js";
+import { matchRoute } from "../routes.js";
+import { Frame } from "../shell.js";
+import { LevelMenu } from "./level-menu.js";
+import { ShipBox } from "./ship-box.js";
+import { forgetShip } from "./state.js";
+
+const me: Me = {
+  login: "sample-user",
+  githubId: null,
+  githubUrl: "https://github.com",
+  avatarUrl: null,
+  session: "web",
+  since: "2026-11-01T00:00:00Z",
+  codeGraphs: "keep",
+  autoReview: true,
+  platforms: ["github"],
+};
+
+const SETTINGS = {
+  mode: "classic",
+  setUp: false,
+  newRepos: "asked",
+  mine: "repository",
+  custom: { findings: true, checks: true, drafts: false },
+};
+
+const REPO = {
+  id: "rr1",
+  platform: "github",
+  host: "github.com",
+  fullName: "octo/api",
+  depth: "standard",
+  automatic: true,
+  learn: "merge",
+  mend: "propose",
+  latest: null,
+  ship: {
+    level: "asked",
+    checks: true,
+    conflicts: true,
+    drafts: false,
+    runsFor: null,
+    excluded: [],
+  },
+};
+
+type Sent = { method: string; url: string; body: unknown };
+
+/** The server as Ship mode's pages read it; what they write is kept in `sent`. */
+function server(settings: Record<string, unknown>, routes: Record<string, unknown> = {}) {
+  const sent: Sent[] = [];
+  let now = { ...SETTINGS, ...settings };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      if (method !== "GET") sent.push({ method, url, body });
+      if (url === "/api/auto-review/ship") {
+        if (method === "PUT") {
+          const { repos: _, ...own } = body as Record<string, unknown>;
+          now = { ...now, ...own };
+        }
+        return Response.json(now);
+      }
+      if (url === "/api/auto-review/repos") return Response.json({ repos: [REPO] });
+      const path = url.split("?")[0] as string;
+      if (path in routes) return Response.json(routes[path]);
+      return Response.json({}, { status: 404 });
+    }),
+  );
+  return sent;
+}
+
+afterEach(() => {
+  cleanup();
+  forgetShip();
+  vi.unstubAllGlobals();
+  localStorage.removeItem("ocra.ship");
+});
+
+const frame = () =>
+  render(
+    <Frame me={me} route={matchRoute("/")?.route} path="/">
+      <p>page</p>
+    </Frame>,
+  );
+
+describe("the mode switch", () => {
+  it("opens the setup on the first click, and finishing it turns Ship mode on", async () => {
+    history.replaceState(null, "", "/");
+    const sent = server({});
+    frame();
+    const eyes = await screen.findByRole("button", { name: "ocra. Set up Ship mode" });
+    fireEvent.click(eyes);
+    expect(await screen.findByText("ocra takes each pull request to ready to merge")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Ship/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    // Before the first setup a repository does what Classic does: keeping it says so.
+    expect(await screen.findAllByRole("cell", { name: "Review only" })).toHaveLength(2);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Turn on Ship mode" }));
+    });
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent).toEqual([
+      {
+        method: "PUT",
+        url: "/api/auto-review/ship",
+        body: { setUp: true, newRepos: "ship", repos: { rr1: "review" } },
+      },
+      { method: "PUT", url: "/api/auto-review/ship", body: { mode: "ship" } },
+    ]);
+    expect(await screen.findByRole("link", { name: /Pull requests/ })).toBeTruthy();
+  });
+
+  it("gives every repository the chosen level when asked to", async () => {
+    history.replaceState(null, "", "/");
+    const sent = server({});
+    frame();
+    fireEvent.click(await screen.findByRole("button", { name: "ocra. Set up Ship mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Use Fix when asked/ }));
+    await screen.findByRole("cell", { name: "octo/api" });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Turn on Ship mode" }));
+    });
+    await waitFor(() => expect(sent).toHaveLength(2));
+    // The repository already stands at Fix when asked, so nothing of it is sent.
+    expect(sent[0]?.body).toEqual({ setUp: true, newRepos: "asked", repos: {} });
+  });
+
+  it("switches straight back and forth once set up", async () => {
+    history.replaceState(null, "", "/");
+    const sent = server({ setUp: true });
+    frame();
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "ocra. Switch to Ship mode" }));
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sent).toEqual([{ method: "PUT", url: "/api/auto-review/ship", body: { mode: "ship" } }]);
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "ocra. Ship mode is on" }));
+    });
+    expect(sent[1]?.body).toEqual({ mode: "classic" });
+    expect(await screen.findByRole("link", { name: /Inbox/ })).toBeTruthy();
+  });
+});
+
+describe("the rail in Ship mode", () => {
+  it("leads with pull requests and repositories, and keeps the rest under More", async () => {
+    history.replaceState(null, "", "/");
+    server({ mode: "ship", setUp: true });
+    frame();
+    expect(await screen.findByRole("link", { name: /Pull requests/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Repositories/ })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Insights/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /More/ })).toBeTruthy();
+  });
+});
+
+describe("Ship on a pull request", () => {
+  const PULL = { platform: "github", repo: "octo/api", number: 7 };
+  const mend = (loop: Record<string, unknown> | null) => ({
+    level: "commit",
+    loop,
+    items: [],
+    checks: [],
+    conflicts: [],
+    resolves: true,
+    suggests: false,
+    ship: { level: "ship", from: "repository", held: null },
+  });
+
+  it("stops the fixes under way", async () => {
+    const running = mend({ state: "running", outcome: null, error: null, finishedAt: null });
+    const stopped = mend({ state: "done", outcome: "stopped", error: null, finishedAt: "x" });
+    let reads = 0;
+    const sent: Sent[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          sent.push({ method: "POST", url, body: JSON.parse(String(init.body)) });
+          return Response.json({ outcome: "stopped", mend: stopped });
+        }
+        reads += 1;
+        return Response.json(sent.length ? stopped : running);
+      }),
+    );
+    render(<ShipBox pull={PULL} description="" />);
+    expect(await screen.findByText("Fixing")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Stop shipping" }));
+    });
+    expect(sent).toEqual([{ method: "POST", url: "/api/auto-review/mends/stop", body: PULL }]);
+    expect(await screen.findByText("Stopped")).toBeTruthy();
+    expect(reads).toBeGreaterThan(1);
+    expect(screen.queryByRole("button", { name: "Stop shipping" })).toBeNull();
+  });
+
+  it("says why ocra only fixes when asked on a pull request that opts out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(mend(null))),
+    );
+    render(<ShipBox pull={PULL} description={"Notes\n<!-- ocra-ship: off -->"} />);
+    expect(await screen.findByText("Fixes when asked")).toBeTruthy();
+    expect(screen.getByText(/description opts out of Ship/)).toBeTruthy();
+  });
+});
+
+describe("a repository's Ship level", () => {
+  it("is saved as soon as it is picked, and goes back if refused", async () => {
+    const sent: Sent[] = [];
+    let refuse = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body));
+        sent.push({ method: String(init?.method), url, body });
+        if (refuse) return Response.json({ error: "rate_limited" }, { status: 429 });
+        return Response.json({ ...REPO.ship, ...body });
+      }),
+    );
+    const changed = vi.fn();
+    render(<LevelMenu r={REPO as unknown as AutoReviewRepoView} onChanged={changed} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ship level of octo/api: Fix when asked" }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Ship/ }));
+    });
+    expect(sent).toEqual([
+      { method: "PUT", url: "/api/auto-review/repos/rr1/ship", body: { level: "ship" } },
+    ]);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Ship level of octo/api: Ship" })).toBeTruthy();
+    refuse = true;
+    fireEvent.click(screen.getByRole("button", { name: "Ship level of octo/api: Ship" }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Review only/ }));
+    });
+    expect(
+      await screen.findByRole("button", { name: "Ship level of octo/api: Ship" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("alert")).toBeTruthy();
+  });
+});
