@@ -6,7 +6,7 @@
 
 /** What the console shows and the fix loop follows: Classic's settings, or Ship's. */
 export const SHIP_MODES = ["classic", "ship"] as const;
-type ShipMode = (typeof SHIP_MODES)[number];
+export type ShipMode = (typeof SHIP_MODES)[number];
 
 /**
  * How far ocra goes on a repository's pull requests in Ship mode: `review`
@@ -26,7 +26,7 @@ export const DEFAULT_SHIP_LEVEL: ShipLevel = "asked";
  * what is fixed unasked, or nothing at all.
  */
 export const SHIP_MINE = ["repository", "asked", "ship", "custom", "off"] as const;
-type ShipMine = (typeof SHIP_MINE)[number];
+export type ShipMine = (typeof SHIP_MINE)[number];
 
 /** Severities a Ship round fixes without being asked. */
 export const SHIP_SEVERITIES = ["critical", "warning"] as const;
@@ -38,7 +38,7 @@ export const SHIP_OPT_OUT = "<!-- ocra-ship: off -->";
 export const MAX_SHIP_PEOPLE = 50;
 
 /** What a Custom choice fixes unasked on the account's own pull requests. */
-type ShipCustom = {
+export type ShipCustom = {
   /** Critical and warning findings of a review. */
   findings: boolean;
   /** Failed checks and conflicts with the base branch. */
@@ -70,6 +70,18 @@ export type ShipRepoView = {
   runsFor: string[] | null;
   /** Logins whose pull requests Ship fixes only when asked. */
   excluded: string[];
+};
+
+/**
+ * How Ship stands on one pull request in Ship mode: the level it acts at,
+ * whether that is the repository's or the account's own choice on its own
+ * pull requests, and why it fixes only when asked where a list holds it back.
+ */
+export type ShipPullView = {
+  level: ShipLevel;
+  from: "repository" | "yours";
+  /** `excluded`: its author is on the repository's Excluded list; `not_listed`: not on its Runs for list. */
+  held: "excluded" | "not_listed" | null;
 };
 
 /** Whether a description asks Ship to leave the pull request to people. */
