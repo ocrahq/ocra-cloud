@@ -5,7 +5,7 @@ import { scoped } from "../db/scoped.js";
 import { gunzip } from "../graph/gzip.js";
 import type { GraphService } from "../graph/routes.js";
 import { masterKeys } from "../keyring.js";
-import { errorName, logError } from "../log.js";
+import { logError } from "../log.js";
 import { postChecks } from "../merge-checks/publish.js";
 import type { Mailer } from "../notify/email.js";
 import type { WebhookPost } from "../notify/webhooks.js";
@@ -14,6 +14,7 @@ import { type BotSettings, botTokens } from "../platforms/bot-tokens.js";
 import { platformsOf } from "../platforms/registry.js";
 import type { AppBindings } from "../types.js";
 import type { Exec } from "./checkout.js";
+import { errorDetail } from "./error-detail.js";
 import { runNextRestack } from "./restack-run.js";
 import {
   runNextAnswered,
@@ -94,14 +95,14 @@ export function startAutoReview(
           (await runNextRestack(runner)))
       );
     } catch (e) {
-      logError("review_worker_failed", { error: errorName(e) });
+      logError("review_worker_failed", { ...errorDetail(e) });
     } finally {
       running--;
     }
   };
   const checkPull = (accountId: string, reviewRepoId: string, number: number) => {
     postChecks(runner, accountId, reviewRepoId, number).catch((e) =>
-      logError("merge_checks_failed", { repo: reviewRepoId, error: errorName(e) }),
+      logError("merge_checks_failed", { repo: reviewRepoId, ...errorDetail(e) }),
     );
   };
   const kick = () => {
