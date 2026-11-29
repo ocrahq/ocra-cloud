@@ -41,6 +41,7 @@ const Reviews = lazyPage(() => import("./pages/Reviews.js"), "Reviews");
 const Rules = lazyPage(() => import("./pages/Rules.js"), "Rules");
 const Sessions = lazyPage(() => import("./pages/Sessions.js"), "Sessions");
 const Settings = lazyPage(() => import("./pages/Settings.js"), "Settings");
+const ShipSettings = lazyPage(() => import("./pages/ShipSettings.js"), "ShipSettings");
 
 // The signed-in pages: one table drives the rail's places, each place's
 // tabs, the settings list, the page title and which page a path shows. An
@@ -221,6 +222,14 @@ const ROUTES: readonly Route[] = [
     tab: "Automations",
     group: "Review",
     page: (me) => <Automations me={me} />,
+  },
+  {
+    path: "/ship",
+    place: "settings",
+    tab: "Ship mode",
+    group: "Review",
+    shown: (me) => me.autoReview,
+    page: () => <ShipSettings />,
   },
   {
     path: "/plugins",

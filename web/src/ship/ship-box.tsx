@@ -1,0 +1,97 @@
+import { useState } from "react";
+import { Status, type StatusTone } from "@/components/status";
+import { Button } from "@/components/ui/button";
+import { type MendStopView, type PullMendView, shipOptedOut } from "../../../src/shared/index.js";
+import { api } from "../api.js";
+import { ActionError, useAction, useLoad, usePoll } from "../ui.js";
+import { LEVEL } from "./levels.js";
+
+// Ship mode on a pull request's page: how far ocra goes on it and why, what
+// its fixes are doing, and Stop shipping, which works as `@ocra stop` does.
+
+const ACTIVE_MS = 5_000;
+
+type Pull = { platform: string; repo: string; number: number };
+
+const turning = (loop: PullMendView["loop"]) =>
+  loop?.state === "queued" || loop?.state === "running";
+const stopped = (loop: PullMendView["loop"]) =>
+  loop?.outcome === "stopped" || loop?.error === "stopped";
+
+function standing(mend: PullMendView, optedOut: boolean): { text: string; tone: StatusTone } {
+  if (turning(mend.loop)) return { text: "Fixing", tone: "run" };
+  if (stopped(mend.loop)) return { text: "Stopped", tone: "quiet" };
+  const ship = mend.ship;
+  if (!ship || optedOut || ship.held || ship.level !== "ship") {
+    return { text: ship?.level === "review" ? "Review only" : "Fixes when asked", tone: "quiet" };
+  }
+  return { text: "Shipping", tone: "ok" };
+}
+
+/** Why ocra goes only so far here, when something holds it back. */
+function heldWhy(mend: PullMendView, optedOut: boolean): string | null {
+  if (optedOut) return "Its description opts out of Ship, so ocra fixes only when asked.";
+  if (mend.ship?.held === "excluded")
+    return "Its author is on the repository's Excluded people, so ocra fixes only when asked.";
+  if (mend.ship?.held === "not_listed")
+    return "Its author is not on the repository's Runs for list, so ocra fixes only when asked.";
+  return null;
+}
+
+export function ShipBox(props: { pull: Pull; description: string | undefined }) {
+  const q = new URLSearchParams({
+    platform: props.pull.platform,
+    repo: props.pull.repo,
+    number: String(props.pull.number),
+  }).toString();
+  const { data, reload } = useLoad(() => api<PullMendView>(`/auto-review/mends?${q}`), [q]);
+  usePoll(turning(data?.loop ?? null), reload, ACTIVE_MS);
+  const stop = useAction(() =>
+    api<MendStopView>("/auto-review/mends/stop", {
+      method: "POST",
+      body: JSON.stringify(props.pull),
+    }),
+  );
+  // A round under way commits what it fixed, then ends: Stop shipping has been heard until it does.
+  const [stopping, setStopping] = useState(false);
+  const ship = data?.ship;
+  if (!data || !ship) return null;
+  const optedOut = shipOptedOut(props.description);
+  const state = standing(data, optedOut);
+  const held = heldWhy(data, optedOut);
+  const press = async () => {
+    const answer = await stop.run();
+    if (!answer) return;
+    setStopping(answer.outcome === "stopping");
+    reload();
+  };
+  return (
+    <section className="card card-pad stack" aria-label="Ship">
+      <div className="row-gap checks-head">
+        <h2 className="card-title grow">Ship</h2>
+        <Status tone={state.tone}>{state.text}</Status>
+      </div>
+      <span className="subtle small">
+        {LEVEL[ship.level].name}
+        {ship.from === "yours" ? ", your setting for your pull requests" : ", from the repository"}
+      </span>
+      {held && <span className="subtle small">{held}</span>}
+      {stopped(data.loop) && !turning(data.loop) && (
+        <span className="subtle small">
+          Stopped. ocra waits until someone asks again with @ocra fix.
+        </span>
+      )}
+      {turning(data.loop) && stopping && (
+        <span className="subtle small">ocra commits what it already fixed, then stops.</span>
+      )}
+      {turning(data.loop) && !stopping && (
+        <div className="row-gap">
+          <Button type="button" variant="outline" size="sm" loading={stop.busy} onClick={press}>
+            Stop shipping
+          </Button>
+        </div>
+      )}
+      {stop.error !== null && <ActionError what="stop it" error={stop.error} />}
+    </section>
+  );
+}

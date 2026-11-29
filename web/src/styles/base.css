@@ -100,6 +100,25 @@
   --e-std: cubic-bezier(0.4, 0, 0.2, 1);
   --e-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --e-settle: cubic-bezier(0.2, 0.75, 0.15, 1);
+  /* Switching to Ship mode and back (DESIGN.md, Motion): the shades drop and lift, a wave crosses the frame. */
+  --d-mark: 440ms;
+  --d-wave: 1000ms;
+  --e-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --e-lift: cubic-bezier(0.36, 0, 0.66, -0.56);
+  --e-wave: cubic-bezier(0.12, 0.8, 0.25, 1);
+  --e-fade-late: cubic-bezier(0.6, 0, 0.85, 0.5);
+  /* Ship mode's band-aid over the shades, and the wave's rings, from the inside out. */
+  --aid: #e9bd8a;
+  --aid-pad: #f6dfc0;
+  --aid-ink: #6b4217;
+  --aid-dot: rgb(110 62 20 / 0.32);
+  --aid-edge: 0 0.5px 1px rgb(0 0 0 / 0.25), inset 0 0 0 0.5px rgb(110 62 20 / 0.25);
+  --mark-glow: rgb(0 0 0 / 0.22);
+  --wave-1: rgb(0 0 0 / 0.035);
+  --wave-2: rgb(0 0 0 / 0.07);
+  --wave-3: rgb(255 255 255 / 0.55);
+  --wave-4: rgb(0 0 0 / 0.05);
+  --wave-blend: normal;
   --r-tag: 4px;
   --r-chip: 6px;
   --r-tab: 6px;
@@ -162,6 +181,12 @@
   --on-primary: #111112;
   --on-button: #111112;
   --switch-off: rgb(255 255 255 / 0.4);
+  --mark-glow: rgb(255 255 255 / 0.35);
+  --wave-1: rgb(255 255 255 / 0.03);
+  --wave-2: rgb(255 255 255 / 0.07);
+  --wave-3: rgb(255 255 255 / 0.16);
+  --wave-4: rgb(255 255 255 / 0.05);
+  --wave-blend: screen;
   color-scheme: dark;
 }
 
