@@ -5,6 +5,7 @@ import type {
   MendLevel,
   MendOutcome,
 } from "@open-cr-agent/cloud-contract";
+import type { ShipPullView } from "./ship.js";
 
 // The fix loop of a pull request (ADR-0078): findings a person asked ocra to
 // fix, worked on a round at a time by `ocra mend` in the runner. Each edit
@@ -88,7 +89,17 @@ export type PullMendView = {
   resolves: boolean;
   /** Whether ocra may be asked only to suggest a resolution, which a person applies: an enrolled repository that does not let it merge. */
   suggests: boolean;
+  /** How Ship stands on it; null in Classic and for a repository the account did not enroll. */
+  ship: ShipPullView | null;
 };
+
+/**
+ * What POST /api/auto-review/mends/stop answers (body `{ platform, repo,
+ * number }`), as `@ocra stop` does: `stopped` a round that waited,
+ * `stopping` one under way, which commits what it fixed and is the last,
+ * `idle` when none waited or ran.
+ */
+export type MendStopView = { outcome: "stopped" | "stopping" | "idle"; mend: PullMendView };
 
 /**
  * What POST /api/auto-review/mends answers (body `{ findings }`, the ids of

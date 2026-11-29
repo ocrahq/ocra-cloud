@@ -4,7 +4,7 @@ import { type Row, type Scoped, scoped } from "../db/scoped.js";
 import { ownUser } from "../notify/pull-events.js";
 import type { BotTokens } from "../platforms/bot.js";
 import type { CodePlatform } from "../platforms/platform.js";
-import { shipOptedOut } from "../shared/index.js";
+import { type ShipLevel, type ShipPullView, shipOptedOut } from "../shared/index.js";
 
 // What the fix loop may do on one pull request: Classic reads the
 // repository's own Fixes settings; Ship mode reads its Ship level, the
@@ -119,6 +119,14 @@ function ownPolicy(settings: Row<"shipSettings">, repo: PolicyRepo): FixPolicy {
   }
 }
 
+/** How the account and the repository's lists stand to one pull request. */
+function standing(repo: PolicyRepo, pull: { author: PullAuthor | null; own: PullAuthor | null }) {
+  const own = isOwn(pull.author, pull.own);
+  const login = pull.author?.login;
+  const excluded = !own && !!login && !!repo.shipExcluded?.some((l) => sameLogin(l, login));
+  return { own, excluded, people: own || runsFor(repo, pull.author) };
+}
+
 /**
  * The loop's policy on one pull request. Outside Ship mode, Classic's.
  * In it, the account's own choice on its own pull requests, else the
@@ -131,11 +139,19 @@ export function shipPolicy(
   pull: { author: PullAuthor | null; own: PullAuthor | null; optedOut: boolean },
 ): FixPolicy {
   if (settings?.mode !== "ship") return classicPolicy(repo);
-  const own = isOwn(pull.author, pull.own);
+  const { own, people } = standing(repo, pull);
   const policy = own ? ownPolicy(settings, repo) : repoPolicy(repo);
-  const people = own || runsFor(repo, pull.author);
   return pull.optedOut || !people ? { ...policy, ...OFF } : policy;
 }
+
+const levelOf = (policy: FixPolicy): ShipLevel =>
+  policy.mend !== "commit" ? "review" : policy.findings ? "ship" : "asked";
+
+/** The author as its webhooks recorded it. */
+const authorOf = (data: Scoped, repo: Row<"reviewRepos">, number: number) =>
+  data
+    .findOne("pullFlows", { reviewRepoId: repo.id, number })
+    .then((f) => (f ? { id: f.authorId, login: f.author } : null));
 
 /**
  * Reads what shipPolicy needs of the pull request: the account's settings,
@@ -151,14 +167,32 @@ export async function fixPolicy(
 ): Promise<FixPolicy> {
   const settings = await data.findOne("shipSettings", {});
   if (settings?.mode !== "ship") return classicPolicy(repo);
-  const author =
-    known.author !== undefined
-      ? known.author
-      : await data
-          .findOne("pullFlows", { reviewRepoId: repo.id, number })
-          .then((f) => (f ? { id: f.authorId, login: f.author } : null));
+  const author = known.author !== undefined ? known.author : await authorOf(data, repo, number);
   const own = settings.mine === "repository" || !author ? null : await ownUser(db, data, repo);
   return shipPolicy(settings, repo, { author, own, optedOut: known.optedOut ?? false });
+}
+
+/**
+ * How Ship stands on one pull request, as its page shows it: null in
+ * Classic. A description that opts out is the page's to read.
+ */
+export async function shipPull(
+  db: Db,
+  data: Scoped,
+  repo: Row<"reviewRepos">,
+  number: number,
+): Promise<ShipPullView | null> {
+  const settings = await data.findOne("shipSettings", {});
+  if (settings?.mode !== "ship") return null;
+  const author = await authorOf(data, repo, number);
+  const own = settings.mine === "repository" || !author ? null : await ownUser(db, data, repo);
+  const pull = { author, own };
+  const { own: mine, excluded, people } = standing(repo, pull);
+  return {
+    level: levelOf(shipPolicy(settings, repo, { ...pull, optedOut: false })),
+    from: mine ? "yours" : "repository",
+    held: people ? null : excluded ? "excluded" : "not_listed",
+  };
 }
 
 /** The repository as a gate of the loop reads it, under the policy. */

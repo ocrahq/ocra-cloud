@@ -84,6 +84,8 @@ export type AuditDetails = {
   "pull.mend_requested": Pull & { findings: number };
   /** Findings Ship mode asked of the fix loop after a review, unasked. */
   "pull.ship_fix_requested": Pull & { findings: number };
+  /** A person stopped the pull request's fix loop from the console. */
+  "pull.mend_stopped": Pull & { outcome: string };
   /** The pull request's merge conflicts asked of its fix loop: resolved, or only a resolution suggested. */
   "pull.mend_conflicts_requested": Pull & { suggest: boolean };
   /** The bot committed a round's fixes on top of `head`. */
@@ -182,6 +184,7 @@ export const AUDIT_FIELDS: { readonly [K in AuditKind]: readonly (keyof AuditDet
   "pull.fix_answered": ["pull", "finding", "outcome"],
   "pull.mend_requested": ["pull", "findings"],
   "pull.ship_fix_requested": ["pull", "findings"],
+  "pull.mend_stopped": ["pull", "outcome"],
   "pull.mend_conflicts_requested": ["pull", "suggest"],
   "pull.mend_committed": ["pull", "head", "commit", "fixed", "merged"],
   "pull.reviewers_changed": ["pull", "added", "removed"],

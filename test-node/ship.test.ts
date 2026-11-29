@@ -299,3 +299,54 @@ describe("after a review in Ship mode", () => {
     expect(await reviewed()).toBe(0);
   });
 });
+
+describe("the setup's repositories", () => {
+  it("move in the same save, each audited, and an unknown one is passed over", async () => {
+    const put = await putShip({
+      setUp: true,
+      newRepos: "ship",
+      repos: { [t.repoId]: "ship", gone: "review" },
+    });
+    expect(put.status).toBe(200);
+    expect(await repo()).toMatchObject({ shipLevel: "ship" });
+    const changed = (await data().list("auditEvents")).filter(
+      (e) => e.kind === "auto_review.ship_changed",
+    );
+    expect(changed).toHaveLength(1);
+    const many = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`r${i}`, "ship"]));
+    expect((await putShip({ repos: many })).status).toBe(400);
+    expect((await putShip({ repos: { [t.repoId]: "turbo" } })).status).toBe(400);
+  });
+});
+
+describe("a pull request in Ship mode", () => {
+  const stop = () =>
+    t.s.call("/api/auto-review/mends/stop", {
+      method: "POST",
+      headers: t.auth,
+      json: { platform: "github", repo: "Octo/API", number: 7 },
+    });
+
+  it("says how far ocra goes on it, and Stop shipping stops the round that waits", async () => {
+    expect(await t.view()).toMatchObject({ ship: null });
+    await shipAt("ship");
+    expect(await t.view()).toMatchObject({
+      ship: { level: "ship", from: "repository", held: null },
+    });
+    await data().mends.request(
+      { reviewRepoId: t.repoId, number: 7 },
+      [{ findingId: t.first, fingerprint: "fp-warn" }],
+      10,
+      new Date(),
+      new Date(),
+    );
+    const stopped = await stop();
+    expect(stopped.status).toBe(200);
+    expect(await stopped.json()).toMatchObject({
+      outcome: "stopped",
+      mend: { ship: { level: "ship" } },
+    });
+    expect((await data().list("auditEvents")).map((e) => e.kind)).toContain("pull.mend_stopped");
+    expect(await (await stop()).json()).toMatchObject({ outcome: "idle" });
+  });
+});

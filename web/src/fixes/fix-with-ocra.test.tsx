@@ -50,6 +50,7 @@ const NO_LOOP: PullMendView = {
   conflicts: [],
   resolves: false,
   suggests: false,
+  ship: null,
 };
 
 const item = (over: Partial<MendItemView>): MendItemView => ({
@@ -72,6 +73,7 @@ const looping = (items: MendItemView[], state: "queued" | "running" | "done" = "
     conflicts: [],
     resolves: false,
     suggests: false,
+    ship: null,
   }) satisfies PullMendView;
 
 /**
