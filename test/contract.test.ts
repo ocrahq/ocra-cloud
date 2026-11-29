@@ -92,7 +92,8 @@ describe("the CLI's real upload", () => {
         ...f
       }) => f,
     );
-    // A finding uploaded without them is not low confidence, has no evidence and names no rule.
+    // A finding uploaded without them is not low confidence, has no evidence and names no rule;
+    // one that names its rule keeps it.
     expect(stored).toEqual(
       body.findingList.map((f) => ({
         redacted: false,
@@ -101,7 +102,7 @@ describe("the CLI's real upload", () => {
         ...f,
         lowConfidence: false,
         evidence: f.evidence ?? null,
-        rule: null,
+        rule: f.rule ?? null,
       })),
     );
     expect(stored.some((f) => Array.isArray(f.evidence))).toBe(true);
