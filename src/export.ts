@@ -26,6 +26,7 @@ export const EXPORTED = {
   sessions: "sessions",
   apiTokens: "apiTokens",
   preferences: "preferences",
+  shipSettings: "shipSettings",
   preferenceVersions: "preferenceVersions",
   reviews: "reviews",
   gatewayCalls: "gatewayCalls",

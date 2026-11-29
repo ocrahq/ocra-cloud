@@ -42,6 +42,7 @@ import {
   COMMENT_COMMANDS,
   DEFAULT_LEARN_MODE,
   DEFAULT_MEND_LEVEL,
+  DEFAULT_SHIP_LEVEL,
   DISMISS_REASONS,
   FEED_KINDS,
   FINDING_STATUSES,
@@ -83,6 +84,9 @@ import {
   type ReviewSettings,
   type ReviewTraceView,
   type ReviewWalkthroughView,
+  SHIP_LEVELS,
+  SHIP_MINE,
+  SHIP_MODES,
   SIGN_IN_PROVIDERS,
   STACK_MERGE_REASONS,
   STACK_MERGE_STATES,
@@ -427,6 +431,23 @@ export const preferences = sqliteTable("preferences", {
   // The id of the preference_versions row these values are: a save sets it
   // only while it is still the version the save started from (audit C6).
   version: text("version"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
+  createdAt: createdAt(),
+});
+
+// An account's Ship mode (src/shared/ship.ts), one row: which mode it is
+// in, what its setup chose, and what ocra does on its own pull requests.
+// No row is Classic, never set up.
+export const shipSettings = sqliteTable("ship_settings", {
+  accountId: accountId().primaryKey(),
+  mode: text("mode", { enum: SHIP_MODES }).notNull().default("classic"),
+  /** When the account finished Ship's setup the first time. */
+  setUpAt: integer("set_up_at", { mode: "timestamp_ms" }),
+  newRepos: text("new_repos", { enum: SHIP_LEVELS }).notNull().default(DEFAULT_SHIP_LEVEL),
+  mine: text("mine", { enum: SHIP_MINE }).notNull().default("repository"),
+  fixFindings: integer("fix_findings", { mode: "boolean" }).notNull().default(true),
+  fixChecks: integer("fix_checks", { mode: "boolean" }).notNull().default(true),
+  fixDrafts: integer("fix_drafts", { mode: "boolean" }).notNull().default(false),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
 });
@@ -966,6 +987,19 @@ export const reviewRepos = sqliteTable(
      * level `commit`.
      */
     mendConflicts: integer("mend_conflicts", { mode: "boolean" }).notNull().default(false),
+    /**
+     * How far ocra goes here in Ship mode (src/auto-review/ship.ts); Classic
+     * reads the columns above, so switching modes changes neither.
+     */
+    shipLevel: text("ship_level", { enum: SHIP_LEVELS }).notNull().default(DEFAULT_SHIP_LEVEL),
+    /** At the Ship level: failed checks, conflicts and drafts, each fixed unasked or not. */
+    shipChecks: integer("ship_checks", { mode: "boolean" }).notNull().default(true),
+    shipConflicts: integer("ship_conflicts", { mode: "boolean" }).notNull().default(true),
+    shipDrafts: integer("ship_drafts", { mode: "boolean" }).notNull().default(false),
+    /** Logins whose pull requests Ship acts on unasked; null for everyone's. */
+    shipRunsFor: text("ship_runs_for", { mode: "json" }).$type<string[]>(),
+    /** Logins whose pull requests Ship fixes only when a person asks. */
+    shipExcluded: text("ship_excluded", { mode: "json" }).$type<string[]>(),
   },
   (t) => [
     uniqueIndex("review_repos_platform_repo").on(t.platform, t.host, t.platformRepoId),
@@ -2305,6 +2339,7 @@ export const pullVersions = sqliteTable(
 
 export const accountTables = {
   sessions,
+  shipSettings,
   apiTokens,
   providerKeys,
   reviews,

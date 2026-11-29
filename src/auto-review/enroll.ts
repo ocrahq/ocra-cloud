@@ -31,8 +31,11 @@ export async function enrollRepo(
     ...where,
     platformRepoId: head.platformRepoId,
   });
+  // A new repository starts at the Ship level the account's setup chose for new ones.
+  const ship = await data.findOne("shipSettings", {});
   const id = await data.autoReview.enroll(
     {
+      ...(ship ? { shipLevel: ship.newRepos } : {}),
       ...where,
       platformRepoId: head.platformRepoId,
       fullName: head.fullName,

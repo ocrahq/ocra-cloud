@@ -27,6 +27,8 @@ export const KIND_GROUPS: { label: string; kinds: [AuditKind, string][] }[] = [
     label: "Settings",
     kinds: [
       ["settings.changed", "Review settings changed"],
+      ["ship.mode_changed", "Mode switched"],
+      ["ship.settings_changed", "Ship mode settings changed"],
       ["sharing.changed", "Sharing changed"],
       ["sharing.hosted_changed", "Hosted findings changed"],
       ["budget.changed", "Budget changed"],
@@ -69,6 +71,7 @@ export const KIND_GROUPS: { label: string; kinds: [AuditKind, string][] }[] = [
       ["auto_review.learn_changed", "Learning from declined findings changed"],
       ["auto_review.restack_changed", "Restacking after merges switched"],
       ["auto_review.mend_changed", "Fixes by ocra changed"],
+      ["auto_review.ship_changed", "Ship level changed"],
       ["auto_review.unenrolled", "Repository unenrolled"],
       ["auto_review.renamed", "Repository renamed"],
       ["auto_review.paused", "Repository paused"],
@@ -99,6 +102,7 @@ export const KIND_GROUPS: { label: string; kinds: [AuditKind, string][] }[] = [
       ["pull.fix_requested", "Fix asked of ocra"],
       ["pull.fix_answered", "Fix answered by ocra"],
       ["pull.mend_requested", "Fixes asked of ocra"],
+      ["pull.ship_fix_requested", "Fixes started by Ship"],
       ["pull.mend_conflicts_requested", "Merge conflicts asked of ocra"],
       ["pull.mend_committed", "Fixes committed by ocra"],
       ["pull.reviewers_changed", "Reviewers changed"],
@@ -165,6 +169,22 @@ const people = (d: { added?: string[]; removed?: string[] }) => {
   return parts.length ? `: ${parts.join("; ")}` : "";
 };
 
+const SHIP_LEVEL: Record<string, string> = {
+  review: "Review only",
+  asked: "Fix when asked",
+  ship: "Ship",
+};
+const shipLevel = (level: string | undefined) => (level && SHIP_LEVEL[level]) ?? "a level";
+
+const SHIP_MINE: Record<string, string> = {
+  repository: "follow each repository",
+  asked: "fix when you ask",
+  ship: "ship",
+  custom: "your own choice",
+  off: "review only",
+};
+const shipMine = (mine: string | undefined) => (mine && SHIP_MINE[mine]) ?? "a choice";
+
 const apiToken = (prefix: string | undefined) =>
   prefix ? `the API token ${prefix}` : "an API token";
 
@@ -194,6 +214,10 @@ export function describe(e: AuditEventView): string {
     }
     case "settings.changed":
       return `Changed review settings${listed(e.detail.keys)}`;
+    case "ship.mode_changed":
+      return e.detail.mode === "ship" ? "Switched to Ship mode" : "Switched back to Classic";
+    case "ship.settings_changed":
+      return `Set Ship mode to ${shipMine(e.detail.mine)} on your pull requests, and ${shipLevel(e.detail.newRepos)} on new repositories`;
     case "sharing.changed":
       if (e.detail.shareFindings === undefined) return "Changed sharing findings";
       return e.detail.shareFindings
@@ -260,6 +284,8 @@ export function describe(e: AuditEventView): string {
       return e.detail.mend === "commit"
         ? `Let ocra commit the fixes asked of it${e.detail.checks === true ? ", and fix failed checks," : ""}${e.detail.conflicts === true ? " and resolve merge conflicts" : ""} in ${named(e.detail.repo, "a repository")}`
         : `Set the fixes asked of ocra to proposals in ${named(e.detail.repo, "a repository")}`;
+    case "auto_review.ship_changed":
+      return `Set ${named(e.detail.repo, "a repository")} to ${shipLevel(e.detail.level)} in Ship mode`;
     case "auto_review.unenrolled":
       return `Stopped automatic review of ${named(e.detail.repo, "a repository")}`;
     case "auto_review.renamed":
@@ -306,6 +332,8 @@ export function describe(e: AuditEventView): string {
         : `ocra wrote no fix on ${named(e.detail.pull, "a pull request")}${noted(e.detail.outcome)}`;
     case "pull.mend_requested":
       return `Asked ocra to fix ${counted(e.detail.findings, "finding")} on ${named(e.detail.pull, "a pull request")}`;
+    case "pull.ship_fix_requested":
+      return `Ship asked ocra to fix ${counted(e.detail.findings, "finding")} on ${named(e.detail.pull, "a pull request")}`;
     case "pull.mend_conflicts_requested":
       return e.detail.suggest
         ? `Asked ocra to suggest how to resolve the merge conflicts of ${named(e.detail.pull, "a pull request")}`

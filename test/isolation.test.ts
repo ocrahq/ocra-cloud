@@ -14,6 +14,7 @@ const B = "acct-b";
 // A change to one column of each table's row.
 const changes = {
   sessions: { label: "changed" },
+  shipSettings: { mode: "ship" as const },
   apiTokens: { name: "changed" },
   providerKeys: { last4: "zzzz" },
   reviews: { findings: 9 },
@@ -154,13 +155,20 @@ it("covers every table with a foreign key to accounts, whatever the column's nam
   expect(Object.keys(rows).sort()).toEqual(Object.keys(schema.accountTables).sort());
 });
 
-// Tables whose rows have their own id; preferences and budgets are one row
-// per account, platform links one per account, platform and host, and
+// Tables whose rows have their own id; preferences, budgets and Ship's
+// settings are one row per account, platform links one per account, platform and host, and
 // usage counters one per account, kind and day.
-type Keyed = "preferences" | "budgets" | "platformLinks" | "usageCounters" | "liveEvents";
+type Keyed =
+  | "preferences"
+  | "budgets"
+  | "shipSettings"
+  | "platformLinks"
+  | "usageCounters"
+  | "liveEvents";
 const KEYED: readonly string[] = [
   "preferences",
   "budgets",
+  "shipSettings",
   "platformLinks",
   "usageCounters",
   "liveEvents",
@@ -320,6 +328,21 @@ describe("preferences, one row per account", () => {
     await b.insert("preferences", { ...rows.preferences("x"), accountId: A } as never);
     expect(await scoped(db, A).findOne("preferences", {})).toBeUndefined();
     expect(await b.findOne("preferences", {})).toMatchObject({ accountId: B });
+  });
+});
+
+describe("Ship's settings, one row per account", () => {
+  it("one account cannot read, change or delete another's row", async () => {
+    const a = scoped(db, A);
+    const b = scoped(db, B);
+    expect(await a.insert("shipSettings", rows.shipSettings("ignored") as never)).toBe(A);
+    expect(await b.findOne("shipSettings", {})).toBeUndefined();
+    expect(await b.removeWhere("shipSettings", {})).toBe(0);
+    await b.batch((w) => [w.upsert("shipSettings", changes.shipSettings, ["accountId"])]);
+    expect(await a.findOne("shipSettings", {})).toMatchObject({ mode: "classic" });
+    await a.batch((w) => [w.upsert("shipSettings", changes.shipSettings, ["accountId"])]);
+    expect(await a.count("shipSettings")).toBe(1);
+    expect(await a.findOne("shipSettings", {})).toMatchObject({ mode: "ship", newRepos: "ship" });
   });
 });
 
