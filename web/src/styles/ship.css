@@ -1,0 +1,405 @@
+/* Ship mode (beta): its mark, the mode switch at the top of the rail and its motion, the setup drawer and Settings, Ship mode. */
+
+/* The mark: the eyes in sunglasses, a band-aid marked Beta across the top right. */
+.ship-mark,
+.mode-mark {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: 20px;
+  height: 9px;
+}
+.ship-mark > svg,
+.mode-mark > svg {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+.ship-mark {
+  margin-right: 12px;
+}
+.beta-aid {
+  position: absolute;
+  left: 11px;
+  top: -8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 99px;
+  background:
+    radial-gradient(circle, var(--aid-dot) 0.55px, transparent 0.6px) 0 0 / 3px 3px var(--aid);
+  box-shadow: var(--aid-edge);
+  transform: rotate(-16deg);
+  transform-origin: 30% 60%;
+  pointer-events: none;
+}
+.beta-aid > span {
+  padding: 0 0.3em;
+  background: var(--aid-pad);
+  color: var(--aid-ink);
+  font: 700 calc(var(--text-2xs) * 0.7) / 1 var(--font);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* The rail's brand is the switch: the eyes in Classic, the shades and the band-aid in Ship mode. */
+.mode-switch {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: visible;
+}
+.mode-switch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-ctl);
+}
+.rail-mode {
+  margin-left: 6px;
+  color: var(--t2);
+  font-weight: 500;
+}
+.mode-mark .mode-shades {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+.mode-mark .beta-aid {
+  opacity: 0;
+  transform: translateY(-6px) rotate(-16deg);
+}
+.frame.ship .mode-mark {
+  margin-right: 16px;
+}
+.frame.ship .mode-mark .mode-eyes {
+  opacity: 0;
+}
+.frame.ship .mode-mark :is(.mode-shades, .beta-aid) {
+  opacity: 1;
+}
+.frame.ship .mode-mark .mode-shades {
+  transform: none;
+}
+.frame.ship .mode-mark .beta-aid {
+  transform: rotate(-16deg);
+}
+
+/* Only a switch moves the mark, never a page loading in Ship mode. In: the shades drop over the eyes, then the band-aid. */
+.frame.ship.mode-moving .mode-mark {
+  transition: margin-right var(--d-mark) var(--e-settle);
+}
+.frame.ship.mode-moving .mode-mark .mode-eyes {
+  transition: opacity var(--d-move) var(--e-std) calc(var(--d-mark) * 0.68);
+}
+.frame.ship.mode-moving .mode-mark .mode-shades {
+  transition:
+    opacity var(--d-fast) var(--e-std) var(--d-fast),
+    transform var(--d-mark) var(--e-pop) var(--d-fast);
+}
+.frame.ship.mode-moving .mode-mark .beta-aid {
+  transition:
+    opacity var(--d-press) linear calc(var(--d-mark) * 0.95),
+    transform calc(var(--d-mark) * 0.73) var(--e-pop) calc(var(--d-mark) * 0.95);
+}
+/* Out, the same in reverse: the band-aid comes off, the shades lift, the eyes are back. */
+.frame:not(.ship).mode-moving .mode-mark {
+  transition: margin-right var(--d-mark) var(--e-settle) calc(var(--d-mark) * 0.68);
+}
+.frame:not(.ship).mode-moving .mode-mark .beta-aid {
+  transition:
+    opacity var(--d-press) linear calc(var(--d-fast) * 2),
+    transform calc(var(--d-mark) * 0.73) var(--e-lift);
+}
+.frame:not(.ship).mode-moving .mode-mark .mode-shades {
+  transition:
+    opacity var(--d-fast) var(--e-std) calc(var(--d-mark) * 1.36),
+    transform var(--d-mark) var(--e-lift) calc(var(--d-mark) * 0.68);
+}
+.frame:not(.ship).mode-moving .mode-mark .mode-eyes {
+  transition: opacity var(--d-move) var(--e-std) calc(var(--d-mark) * 1.36);
+}
+/* The mark glows as Ship mode comes on and dips as the wave returns to it; two names, so a quick second switch plays again. */
+.frame.to-ship.beat-a .mode-mark {
+  animation: mode-glow-a calc(var(--d-wave) * 0.7) var(--e-std) calc(var(--d-mark) * 0.68);
+}
+.frame.to-ship.beat-b .mode-mark {
+  animation: mode-glow-b calc(var(--d-wave) * 0.7) var(--e-std) calc(var(--d-mark) * 0.68);
+}
+.frame.to-classic.beat-a .mode-mark {
+  animation: mode-dip-a calc(var(--d-mark) * 1.32) var(--e-pop) calc(var(--d-wave) * 0.96);
+}
+.frame.to-classic.beat-b .mode-mark {
+  animation: mode-dip-b calc(var(--d-mark) * 1.32) var(--e-pop) calc(var(--d-wave) * 0.96);
+}
+@keyframes mode-glow-a {
+  25% {
+    filter: drop-shadow(0 0 4px var(--mark-glow));
+  }
+}
+@keyframes mode-glow-b {
+  25% {
+    filter: drop-shadow(0 0 4px var(--mark-glow));
+  }
+}
+@keyframes mode-dip-a {
+  15% {
+    transform: scale(0.97);
+  }
+}
+@keyframes mode-dip-b {
+  15% {
+    transform: scale(0.97);
+  }
+}
+
+/* The wave: rings from the eyes across the whole frame, or back into them. */
+@property --wave-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.mode-wave {
+  --wave-at: 28px 28px;
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  mix-blend-mode: var(--wave-blend);
+  background: radial-gradient(
+    circle at var(--wave-at),
+    transparent calc(var(--wave-r) - 280px),
+    var(--wave-1) calc(var(--wave-r) - 210px),
+    var(--wave-2) calc(var(--wave-r) - 140px),
+    var(--wave-3) calc(var(--wave-r) - 70px),
+    var(--wave-4) var(--wave-r),
+    transparent calc(var(--wave-r) + 50px)
+  );
+  opacity: 0;
+  animation:
+    mode-wave-out var(--d-wave) var(--e-wave) both,
+    mode-wave-fade var(--d-wave) var(--e-fade-late) both;
+}
+.mode-wave.back {
+  animation-direction: reverse;
+}
+@keyframes mode-wave-out {
+  from {
+    --wave-r: 0px;
+  }
+  to {
+    --wave-r: 1900px;
+  }
+}
+@keyframes mode-wave-fade {
+  0% {
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The switch's tooltip: what a click does, then what it means. */
+.mode-tip {
+  display: grid;
+  gap: 2px;
+}
+.mode-tip-body {
+  opacity: 0.72;
+}
+
+/* The More place in Ship mode's rail opens a menu; its trigger looks like the places. */
+button.rail-link {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-key {
+  margin-left: auto;
+  padding-left: 16px;
+}
+.settings-beta {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 0.5px solid var(--hair2);
+  border-radius: 99px;
+  color: var(--t3);
+  font-size: var(--text-2xs);
+  font-weight: 500;
+}
+
+/* The setup drawer. */
+.ship-setup-title {
+  gap: 0;
+}
+.ship-steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.ship-meter {
+  display: flex;
+  gap: 4px;
+}
+.ship-meter > span {
+  width: 24px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--fill2);
+  transition: background-color var(--d-move) var(--e-std);
+}
+.ship-meter > span.on {
+  background: var(--t1);
+}
+.ship-step-head {
+  margin-bottom: 16px;
+}
+.ship-step-head h3 {
+  margin: 0 0 4px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.ship-points {
+  display: grid;
+  gap: 16px;
+}
+.ship-point {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.ship-point-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-ctl);
+  background: var(--fill2);
+  color: var(--t1);
+}
+.ship-choices {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.ship-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 16px;
+  border: 0.5px solid var(--hair2);
+  border-radius: var(--r-ctl);
+  cursor: pointer;
+  transition:
+    border-color var(--d-fast) var(--e-std),
+    background-color var(--d-fast) var(--e-std);
+}
+.ship-choice:hover {
+  background: var(--fill);
+}
+.ship-choice.on {
+  border-color: var(--border-strong);
+  background: var(--fill);
+}
+.ship-choice:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ship-choice input {
+  margin: 2px 0 0;
+  accent-color: var(--t1);
+}
+.ship-choice-text {
+  display: grid;
+  gap: 2px;
+}
+.ship-choice-tag {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--fill2);
+  color: var(--t2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+.ship-repos {
+  border: 0.5px solid var(--hair2);
+  border-radius: var(--r-ctl);
+}
+.ship-repos :is(th, td):first-child {
+  padding-left: 12px;
+}
+.ship-repos :is(th, td):last-child {
+  padding-right: 12px;
+}
+.ship-repos :is(th, td):not(:first-child) {
+  width: 104px;
+}
+.ship-repo-name {
+  min-width: 0;
+  max-width: 240px;
+}
+
+/* Settings, Ship mode, and a repository's Ship options. */
+.ship-mode-card {
+  margin-bottom: 16px;
+}
+.ship-seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.ship-switch-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+.ship-switch-row:has([data-disabled]) {
+  cursor: default;
+  opacity: 0.56;
+}
+.ship-level-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.ship-level-count {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .mode-wave {
+    --wave-at: 28px 24px;
+  }
+  .ship-repo-name {
+    max-width: 160px;
+  }
+}
+
+/* Without motion, each state simply stands. */
+@media (prefers-reduced-motion: reduce) {
+  .mode-wave {
+    display: none;
+  }
+  .frame.mode-moving .mode-mark,
+  .frame.mode-moving .mode-mark > *,
+  .ship-meter > span,
+  .ship-choice {
+    transition: none;
+    animation: none;
+  }
+}

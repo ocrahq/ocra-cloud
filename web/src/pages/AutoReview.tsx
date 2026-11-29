@@ -31,6 +31,9 @@ import { PLATFORM_NAME } from "../platform-names.js";
 import { pullPath } from "../pull/path.js";
 import { ReviewTargetsCard } from "../review-targets/targets-card.js";
 import { Link } from "../router.js";
+import { LevelMenu } from "../ship/level-menu.js";
+import { RepoShip } from "../ship/repo-ship.js";
+import { useShip } from "../ship/state.js";
 import { StackTable } from "../stack-table.js";
 import { ActionError, EmptyState, LoadError, Loading, PageHead, useAction } from "../ui.js";
 
@@ -41,7 +44,7 @@ import { ActionError, EmptyState, LoadError, Loading, PageHead, useAction } from
 type Repos = { repos: AutoReviewRepoView[] };
 type Job = NonNullable<AutoReviewRepoView["latest"]>;
 /** What a repository's row opens under itself. */
-type Panel = "checks" | "fixes" | "restack" | "token" | "webhook";
+type Panel = "checks" | "fixes" | "ship" | "restack" | "token" | "webhook";
 
 const STATE: Record<Job["state"], { label: string; tone: StatusTone }> = {
   queued: { label: "Queued", tone: "run" },
@@ -55,6 +58,9 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
   const { data, error, reload } = useRead<Repos>("/auto-review/repos");
   const listed = useRead<ListedRepos>("/platforms/repos").data;
   const [added, setAdded] = useState<Added | null>(null);
+  // Ship mode adds each repository's level and its Ship options in place of Classic's Fixes.
+  const { ship } = useShip(true);
+  const columns = ship ? 6 : 5;
   const [open, setOpen] = useState<{ id: string; panel: Panel } | null>(null);
   const shows = (id: string, panel: Panel) => open?.id === id && open.panel === panel;
   const toggle = (id: string, panel: Panel) => setOpen(shows(id, panel) ? null : { id, panel });
@@ -130,6 +136,7 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
                   <th>Repository</th>
                   <th>Automatic</th>
                   <th>Depth</th>
+                  {ship && <th>Ship level</th>}
                   <th>Last review</th>
                   <th>
                     <span className="sr-only">Actions</span>
@@ -162,6 +169,11 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
                       <td>
                         <DepthMenu r={r} />
                       </td>
+                      {ship && (
+                        <td>
+                          <LevelMenu r={r} onChanged={reload} />
+                        </td>
+                      )}
                       <td>
                         <LastJob r={r} />
                       </td>
@@ -175,15 +187,27 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
                         >
                           Checks
                         </Button>{" "}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          aria-expanded={shows(r.id, "fixes")}
-                          onClick={() => toggle(r.id, "fixes")}
-                        >
-                          Fixes
-                        </Button>{" "}
+                        {ship ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-expanded={shows(r.id, "ship")}
+                            onClick={() => toggle(r.id, "ship")}
+                          >
+                            Ship options
+                          </Button>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-expanded={shows(r.id, "fixes")}
+                            onClick={() => toggle(r.id, "fixes")}
+                          >
+                            Fixes
+                          </Button>
+                        )}{" "}
                         <Button
                           type="button"
                           variant="outline"
@@ -228,35 +252,42 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
                     </tr>
                     {shows(r.id, "checks") && (
                       <tr className="checks-row">
-                        <td colSpan={5}>
+                        <td colSpan={columns}>
                           <RepoChecks repoId={r.id} fullName={r.fullName} />
                         </td>
                       </tr>
                     )}
-                    {shows(r.id, "fixes") && (
+                    {!ship && shows(r.id, "fixes") && (
                       <tr className="checks-row">
-                        <td colSpan={5}>
+                        <td colSpan={columns}>
                           <RepoMend r={r} onChanged={reload} />
+                        </td>
+                      </tr>
+                    )}
+                    {ship && shows(r.id, "ship") && (
+                      <tr className="checks-row">
+                        <td colSpan={columns}>
+                          <RepoShip r={r} onChanged={reload} />
                         </td>
                       </tr>
                     )}
                     {shows(r.id, "restack") && (
                       <tr className="checks-row">
-                        <td colSpan={5}>
+                        <td colSpan={columns}>
                           <RepoRestack r={r} onChanged={reload} />
                         </td>
                       </tr>
                     )}
                     {shows(r.id, "token") && (
                       <tr className="checks-row">
-                        <td colSpan={5}>
+                        <td colSpan={columns}>
                           <AccessToken r={r} onChanged={reload} />
                         </td>
                       </tr>
                     )}
                     {shows(r.id, "webhook") && (
                       <tr className="checks-row">
-                        <td colSpan={5}>
+                        <td colSpan={columns}>
                           <RepoWebhook r={r} onChanged={reload} />
                         </td>
                       </tr>

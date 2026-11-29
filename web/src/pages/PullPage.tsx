@@ -66,6 +66,8 @@ import { type SearchFocus, useDiffSearch } from "../pull/use-diff-search.js";
 import { useVersions, versionFiles } from "../pull/versions.js";
 import { useViewed } from "../pull/viewed.js";
 import { rememberPull } from "../recent-pulls.js";
+import { ShipBox } from "../ship/ship-box.js";
+import { useShip } from "../ship/state.js";
 import { setPageTitle } from "../title.js";
 import { useToast } from "../toast.js";
 import { useLoad } from "../ui.js";
@@ -152,6 +154,7 @@ export function PullPage(props: {
     [query.toString(), head],
   );
   const readDescription = description.reload;
+  const { ship } = useShip(props.runner === true);
   const reviewed = useCallback(() => {
     readDescription();
     readFindings();
@@ -398,6 +401,9 @@ export function PullPage(props: {
               </>
             ) : undefined}
           </OcraReviewBox>
+          {props.runner && ship && !settled && (
+            <ShipBox pull={ref} description={description.data?.body} />
+          )}
           <CiBox pull={ref} head={data.head} />
           <ChecksBox pull={ref} head={data.head} />
           <PeopleCard
