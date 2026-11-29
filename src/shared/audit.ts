@@ -20,6 +20,10 @@ export type AuditDetails = {
   "token.first_used": { prefix: string };
   "platform.connected": { platform: string };
   "settings.changed": { keys: string[]; version: number };
+  /** The account switched between Classic and Ship mode. */
+  "ship.mode_changed": { mode: string };
+  /** What Ship does on new repositories and on the account's own pull requests. */
+  "ship.settings_changed": { newRepos: string; mine: string };
   "sharing.changed": { shareFindings: boolean; deleted: number };
   "sharing.hosted_changed": { hostedFindings: boolean; deleted: number };
   "budget.changed": { dailyCalls: number | null };
@@ -48,6 +52,13 @@ export type AuditDetails = {
   "auto_review.restack_changed": { repo: string; restack: boolean };
   /** How far a fix asked of ocra goes in the repository: proposed, or committed by the bot. */
   "auto_review.mend_changed": { repo: string; mend: string; checks: boolean; conflicts: boolean };
+  /** A repository's Ship level, and how many logins its people lists hold. */
+  "auto_review.ship_changed": {
+    repo: string;
+    level: string;
+    runsFor: number | null;
+    excluded: number;
+  };
   "auto_review.unenrolled": { repo: string };
   "auto_review.renamed": { repo: string; previous: string };
   "auto_review.paused": { repo: string; reason: string };
@@ -71,6 +82,8 @@ export type AuditDetails = {
   "pull.fix_answered": Pull & { finding: string; outcome: string };
   /** Findings asked of the pull request's fix loop, which commits what it fixes. */
   "pull.mend_requested": Pull & { findings: number };
+  /** Findings Ship mode asked of the fix loop after a review, unasked. */
+  "pull.ship_fix_requested": Pull & { findings: number };
   /** The pull request's merge conflicts asked of its fix loop: resolved, or only a resolution suggested. */
   "pull.mend_conflicts_requested": Pull & { suggest: boolean };
   /** The bot committed a round's fixes on top of `head`. */
@@ -120,6 +133,8 @@ export const AUDIT_FIELDS: { readonly [K in AuditKind]: readonly (keyof AuditDet
   "token.first_used": ["prefix"],
   "platform.connected": ["platform"],
   "settings.changed": ["keys", "version"],
+  "ship.mode_changed": ["mode"],
+  "ship.settings_changed": ["newRepos", "mine"],
   "sharing.changed": ["shareFindings", "deleted"],
   "sharing.hosted_changed": ["hostedFindings", "deleted"],
   "budget.changed": ["dailyCalls"],
@@ -145,6 +160,7 @@ export const AUDIT_FIELDS: { readonly [K in AuditKind]: readonly (keyof AuditDet
   "auto_review.learn_changed": ["repo", "learn"],
   "auto_review.restack_changed": ["repo", "restack"],
   "auto_review.mend_changed": ["repo", "mend", "checks", "conflicts"],
+  "auto_review.ship_changed": ["repo", "level", "runsFor", "excluded"],
   "auto_review.unenrolled": ["repo"],
   "auto_review.renamed": ["repo", "previous"],
   "auto_review.paused": ["repo", "reason"],
@@ -165,6 +181,7 @@ export const AUDIT_FIELDS: { readonly [K in AuditKind]: readonly (keyof AuditDet
   "pull.fix_requested": ["pull", "finding"],
   "pull.fix_answered": ["pull", "finding", "outcome"],
   "pull.mend_requested": ["pull", "findings"],
+  "pull.ship_fix_requested": ["pull", "findings"],
   "pull.mend_conflicts_requested": ["pull", "suggest"],
   "pull.mend_committed": ["pull", "head", "commit", "fixed", "merged"],
   "pull.reviewers_changed": ["pull", "added", "removed"],

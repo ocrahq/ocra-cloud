@@ -56,6 +56,7 @@ export * from "./reviewers.js";
 export * from "./scheduled-reports.js";
 export * from "./search.js";
 export * from "./setup.js";
+export * from "./ship.js";
 export * from "./sign-in.js";
 export * from "./stacks.js";
 export * from "./trace.js";

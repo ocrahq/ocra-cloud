@@ -310,7 +310,7 @@ export async function assign(
     await settle(source, ref, !repo ? "repo_gone" : !platform ? "platform_gone" : "no_bot", now());
     return "refused";
   }
-  const mend = kind === "mend" ? await mendInput(data, claimed.id, repo) : undefined;
+  const mend = kind === "mend" ? await mendInput(source.db, data, claimed.id, repo) : undefined;
   if (typeof mend === "string") {
     await data.mends.skip(claimed.id, claimed.attempts, mend, now());
     await unlabelJob(source, claimed.accountId, claimed.id);

@@ -11,7 +11,7 @@ import { C1, C2, C3 } from "./graph-fakes.js";
 // the loop and on each finding.
 
 const t = fixLoop();
-const { setLevel, ask, asked, loop, items, view, runRound, data, seedReview } = t;
+const { setLevel, ask, asked, loop, items, view, runRound, data, seedReview, reader } = t;
 
 describe("the repository's level", () => {
   it("proposes until the account lets the bot commit, and refuses a request before that", async () => {
@@ -234,7 +234,7 @@ describe("a failed check", () => {
   const failed = async (head = C1) => {
     const repo = await data().get("reviewRepos", t.repoId);
     if (!repo) throw new Error("no repository");
-    return mendFailedChecks(data(), repo, { head, numbers: [7] }, new Date());
+    return mendFailedChecks(reader(), data(), repo, { head, numbers: [7] }, new Date());
   };
   const check = { fingerprint: "c0ffee0123456789", check: "test", outcome: "fixed", edits: [EDIT] };
 
