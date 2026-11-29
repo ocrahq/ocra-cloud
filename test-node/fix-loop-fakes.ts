@@ -128,6 +128,8 @@ export function fixLoop() {
 
   const helpers = {
     data,
+    /** What the loop's gates read pull requests with. */
+    reader: () => ({ db: t.s.host.db, bots, platforms }),
     seedReview,
     setLevel: (mend: string, headers = t.auth, checks?: boolean, conflicts?: boolean) =>
       t.s.call(`/api/auto-review/repos/${t.repoId}/mend`, {

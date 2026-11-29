@@ -21,6 +21,7 @@ import { enrolledPull } from "./enrolled-pull.js";
 import { pullIsOpen } from "./mend-checks.js";
 import { MEND_DEBOUNCE_MS } from "./mend-round.js";
 import type { AutoReviewService } from "./service.js";
+import { fixPolicy, underPolicy } from "./ship.js";
 
 // The fix loop of a pull request (./mend-work.ts): the repository's level,
 // off the bot's commits until the account sets it to `commit`; the findings
@@ -129,14 +130,16 @@ export function mendRoute(service: AutoReviewService) {
       if (!first || asked.length < found.length) return apiError(c, "not_found");
       // One pull request a request: the findings of one review of it.
       if (asked.some((f) => f.reviewId !== first.reviewId)) return apiError(c, "not_found");
-      const pull = await enrolledPull(c, first);
-      if (!pull) return apiError(c, "not_found");
+      const enrolled = await enrolledPull(c, first);
+      if (!enrolled) return apiError(c, "not_found");
+      const policy = await fixPolicy(c.var.db, data, enrolled.repo, enrolled.number);
+      const pull = { ...enrolled, repo: underPolicy(enrolled.repo, policy) };
       const answer = async (outcome: MendRequestView["outcome"]) =>
         c.json({
           outcome,
           mend: await pullView(data, pull.repo, pull.number),
         } satisfies MendRequestView);
-      if (pull.repo.mend !== "commit") return answer("not_enabled");
+      if (policy.mend !== "commit") return answer("not_enabled");
       // A fix is asked for what is still open and the judge kept, as `ocra fix` asks.
       const wanted = asked
         .filter((f) => f.status === "open" && !f.lowConfidence)
@@ -184,8 +187,11 @@ export function mendRoute(service: AutoReviewService) {
     async (c) => {
       const data = c.var.data;
       const ref = c.req.valid("json");
-      const repo = await repoOf(c, ref);
-      if (!repo || !(await pullIsOpen(data, repo.id, ref.number))) return apiError(c, "not_found");
+      const enrolled = await repoOf(c, ref);
+      if (!enrolled || !(await pullIsOpen(data, enrolled.id, ref.number))) {
+        return apiError(c, "not_found");
+      }
+      const repo = underPolicy(enrolled, await fixPolicy(c.var.db, data, enrolled, ref.number));
       const answer = async (outcome: MendRequestView["outcome"]) =>
         c.json({
           outcome,
@@ -228,7 +234,8 @@ export function mendRoute(service: AutoReviewService) {
         resolves: false,
         suggests: false,
       } satisfies PullMendView);
-    return c.json(await pullView(c.var.data, repo, ref.data.number));
+    const policy = await fixPolicy(c.var.db, c.var.data, repo, ref.data.number);
+    return c.json(await pullView(c.var.data, underPolicy(repo, policy), ref.data.number));
   });
 
   return route;

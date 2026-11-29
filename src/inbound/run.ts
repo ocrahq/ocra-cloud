@@ -116,7 +116,9 @@ async function runStep(
     if (work.ci) {
       await tellGithubCi(db, row.host, out, row.repo, work.ci);
       const repo = await reviewRepoFor(db, "github", row.host, row.repo);
-      if (repo) await mendFailedChecks(scoped(db, repo.accountId), repo, work.ci, new Date());
+      if (repo) {
+        await mendFailedChecks(reader, scoped(db, repo.accountId), repo, work.ci, new Date());
+      }
     }
     return;
   }
@@ -149,7 +151,7 @@ async function runStep(
     if (work.ci) {
       const data = scoped(db, repo.accountId);
       await tellCiFailed(db, data, out, repo, work.ci);
-      await mendFailedChecks(data, repo, work.ci, new Date());
+      await mendFailedChecks(reader, data, repo, work.ci, new Date());
     }
   } else if (row.event === "Note Hook") {
     const startOf = onceEach(gitlabStartOf(reader, repo));

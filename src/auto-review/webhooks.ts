@@ -23,6 +23,7 @@ import { queue } from "./pull-hooks.js";
 import { gitlabNote, queueGitlabNote } from "./replies.js";
 import { recordGitlabRequests } from "./requests.js";
 import type { AutoReviewService } from "./service.js";
+import { shipsDraft } from "./ship.js";
 
 // GitLab says an update gained commits by naming the head it had before.
 const gitlabMergeRequest = z.object({
@@ -32,6 +33,7 @@ const gitlabMergeRequest = z.object({
     draft: z.boolean().optional(),
     // What GitLab before 15.0 sends instead of draft.
     work_in_progress: z.boolean().optional(),
+    description: z.string().nullish(),
     oldrev: z.string().optional(),
     last_commit: z.object({ id: z.string() }),
     title: z.string().optional(),
@@ -49,12 +51,14 @@ type MergeRequestChange = z.infer<typeof gitlabMergeRequest>["object_attributes"
 
 const isDraft = (a: MergeRequestChange) => a.draft ?? a.work_in_progress ?? false;
 
-const gitlabQueues = (a: MergeRequestChange) =>
-  !isDraft(a) &&
+/** Whether the change queues a review; a draft's only where Ship takes it (`drafts`). */
+const gitlabQueues = (a: MergeRequestChange, drafts: boolean) =>
+  (drafts || !isDraft(a)) &&
   (a.action === "open" || a.action === "reopen" || (a.action === "update" && !!a.oldrev));
 
 /** An update without new commits: its title or description may have changed. */
-const gitlabEdited = (a: MergeRequestChange) => !isDraft(a) && a.action === "update" && !a.oldrev;
+const gitlabEdited = (a: MergeRequestChange, drafts: boolean) =>
+  (drafts || !isDraft(a)) && a.action === "update" && !a.oldrev;
 
 /** GitLab's merge request hooks, each proven by the secret of the repository it names. */
 export function autoReviewWebhooks(service: AutoReviewService) {
@@ -124,11 +128,15 @@ export function autoReviewWebhooks(service: AutoReviewService) {
       await automatePullEvents(c, await gitlabPullEvents(c.var.db, repo, kind, body));
       if (mr && (await recordGitlabClose(c.var.db, repo, client.url, body))) return 0;
       const event = mr?.data;
-      if (event && gitlabEdited(event.object_attributes)) {
-        service.checkPull?.(repo.accountId, repo.id, event.object_attributes.iid);
-      }
-      if (!event || !gitlabQueues(event.object_attributes)) return 0;
+      if (!event) return 0;
       const a = event.object_attributes;
+      const author =
+        a.action === "open" && event.user ? { id: null, login: event.user.username } : undefined;
+      const drafts =
+        isDraft(a) &&
+        (await shipsDraft(c.var.db, repo, a.iid, { author, description: a.description }));
+      if (gitlabEdited(a, drafts)) service.checkPull?.(repo.accountId, repo.id, a.iid);
+      if (!gitlabQueues(a, drafts)) return 0;
       return queue(c, service, repo, {
         fullName: event.project.path_with_namespace,
         number: a.iid,

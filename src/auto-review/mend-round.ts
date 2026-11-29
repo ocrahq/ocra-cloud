@@ -1,6 +1,8 @@
 import { SEVERITIES } from "@open-cr-agent/cloud-contract";
+import type { Db } from "../db/client.js";
 import type { Row, Scoped } from "../db/scoped.js";
 import { findingInput } from "../findings.js";
+import { fixPolicy, underPolicy } from "./ship.js";
 import type { AnsweredRun } from "./work.js";
 
 // What a round of a pull request's fix loop (./mend-work.ts) is given: the
@@ -24,12 +26,13 @@ const MEND_SKIPS = ["switched_off", "nothing_waiting", "stopped"] as const;
  * printed, `--checks` when the head's failed checks wait too, and
  * `--conflicts` where the repository lets the bot merge its base branch), or why
  * it has none to run: `@ocra stop` came during the last round, the
- * repository's level is no longer `commit`, or nothing waits.
+ * pull request's policy (./ship.ts) no longer commits, or nothing waits.
  */
 export async function mendInput(
+  db: Db,
   data: Scoped,
   jobId: string,
-  repo: Row<"reviewRepos">,
+  enrolled: Row<"reviewRepos">,
 ): Promise<AnsweredRun | (typeof MEND_SKIPS)[number]> {
   const job = await data.get("mendJobs", jobId);
   if (job?.stop) return "stopped";
@@ -40,6 +43,9 @@ export async function mendInput(
       switches: ["--conflicts"],
     };
   }
+  const repo = job
+    ? underPolicy(enrolled, await fixPolicy(db, data, enrolled, job.number))
+    : enrolled;
   if (repo.mend !== "commit") return "switched_off";
   const waiting = job ? await data.mends.waitingFindings(job.id, MAX_ROUND_FINDINGS) : [];
   // A finding decided since it was asked for needs no fix.

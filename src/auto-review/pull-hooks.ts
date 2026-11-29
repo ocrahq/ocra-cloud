@@ -9,11 +9,13 @@ import { githubHostOf } from "../platforms/registry.js";
 import type { AppEnv } from "../types.js";
 import { renameRepository } from "./lifecycle.js";
 import type { AutoReviewService } from "./service.js";
+import { shipsDraft } from "./ship.js";
 
 // A pull request of an enrolled repository is queued for review when it
 // opens, reopens, leaves draft or gains commits (ADR-0046, 2). A draft is
-// not. Its pre-merge checks are evaluated then, and again when its title or
-// description is edited; its later events run the automation rules on it
+// not, unless Ship mode takes drafts on it (./ship.ts). Its pre-merge
+// checks are evaluated then, and again when its title or description is
+// edited; its later events run the automation rules on it
 // (src/automations/pull-events.ts). GitLab's note hook, on the same
 // address, queues answers (./replies.ts); its merge request and pipeline
 // hooks also move the intents armed to merge when ready
@@ -43,7 +45,8 @@ const githubPull = z.object({
     draft: z.boolean().optional(),
     head: z.object({ sha: z.string() }),
     title: z.string().optional(),
-    user: z.object({ login: z.string() }).optional(),
+    user: z.object({ login: z.string(), id: z.number().optional() }).optional(),
+    body: z.string().nullish(),
     base: z.object({ ref: z.string() }).optional(),
     labels: z.array(z.object({ name: z.string() })).optional(),
   }),
@@ -60,7 +63,7 @@ export async function queueGithubPull(
   if (!parsed.success) return 0;
   const { action, number, pull_request: pull, repository } = parsed.data;
   const reviews = GITHUB_ACTIONS.has(action);
-  if ((!reviews && action !== "edited") || pull.draft) return 0;
+  if (!reviews && action !== "edited") return 0;
   const repo = await reviewRepoFor(
     c.var.db,
     "github",
@@ -68,6 +71,13 @@ export async function queueGithubPull(
     String(repository.id),
   );
   if (!repo) return 0;
+  if (pull.draft) {
+    const author = pull.user
+      ? { id: pull.user.id === undefined ? null : String(pull.user.id), login: pull.user.login }
+      : null;
+    const known = { author, description: pull.body };
+    if (!(await shipsDraft(c.var.db, repo, number, known))) return 0;
+  }
   if (repo.fullName !== repository.full_name) {
     await renameRepository(c.var.db, githubSite(c), repo.platformRepoId, repository.full_name);
   }
