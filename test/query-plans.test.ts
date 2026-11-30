@@ -1,15 +1,16 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { getTableName } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { remoteReviews } from "../src/auto-review/remote.js";
+import { accountTables } from "../src/db/account-tables.js";
 import { apiTokenByHash } from "../src/db/api-tokens.js";
 import { accountsWithRules } from "../src/db/automations.js";
 import { claimInboundRetry } from "../src/db/inbound-events.js";
 import { CLAIM_KINDS, pendingWork, recoverJobs } from "../src/db/job-recovery.js";
 import { enforceRetention } from "../src/db/retention.js";
-import { accountTables } from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
 import app from "../src/index.js";
 import { type CallInit, call, ORIGIN, request, resetDb, signIn, signInCli } from "./helpers.js";
@@ -54,79 +55,6 @@ async function plan(q: Captured): Promise<string> {
 }
 
 const names = Object.keys(accountTables) as (keyof typeof accountTables)[];
-const TABLE: Record<string, string> = {
-  sessions: "sessions",
-  apiTokens: "api_tokens",
-  providerKeys: "provider_keys",
-  reviews: "reviews",
-  auditEvents: "audit_events",
-  gatewayCalls: "gateway_calls",
-  preferences: "preferences",
-  shipSettings: "ship_settings",
-  preferenceVersions: "preference_versions",
-  findings: "findings",
-  accountMemory: "account_memory",
-  usageCounters: "usage_counters",
-  repositories: "repositories",
-  budgets: "budgets",
-  platformLinks: "platform_links",
-  pullViews: "pull_views",
-  pullSeen: "pull_seen",
-  pullFileViews: "pull_file_views",
-  graphRepos: "graph_repos",
-  graphBuilds: "graph_builds",
-  graphChunks: "graph_chunks",
-  pullImpacts: "pull_impacts",
-  reviewRepos: "review_repos",
-  autoEnrollInstallations: "auto_enroll_installations",
-  autoEnrollGroups: "auto_enroll_groups",
-  reviewJobs: "review_jobs",
-  notifyChannels: "notify_channels",
-  notifySends: "notify_sends",
-  notifyHeld: "notify_held",
-  notifyDeliveries: "notify_deliveries",
-  notificationFeed: "notification_feed",
-  releaseDrafts: "release_drafts",
-  closedPulls: "closed_pulls",
-  pullFlows: "pull_flows",
-  pullIndex: "pull_index",
-  pullReviews: "pull_reviews",
-  reviewThreads: "review_threads",
-  findingThreads: "finding_threads",
-  pullPaths: "pull_paths",
-  pullVersions: "pull_versions",
-  reviewRequests: "review_requests",
-  reviewTeams: "review_teams",
-  reviewTargets: "review_targets",
-  replyJobs: "reply_jobs",
-  generateJobs: "generate_jobs",
-  restackJobs: "restack_jobs",
-  fixJobs: "fix_jobs",
-  mendJobs: "mend_jobs",
-  mendItems: "mend_items",
-  learnJobs: "learn_jobs",
-  pullCommands: "pull_commands",
-  pausedPulls: "paused_pulls",
-  reviewWalkthroughs: "review_walkthroughs",
-  reviewTraces: "review_traces",
-  automationRules: "automation_rules",
-  automationRuns: "automation_runs",
-  automationAssignments: "automation_assignments",
-  scheduledReports: "scheduled_reports",
-  scheduledReportSends: "scheduled_report_sends",
-  mergeChecks: "merge_checks",
-  mergeCheckRuns: "merge_check_runs",
-  mergeIntents: "merge_intents",
-  stackMerges: "stack_merges",
-  stackMergeLayers: "stack_merge_layers",
-  reviewChatMessages: "review_chat_messages",
-  pullChatMessages: "pull_chat_messages",
-  findingIssues: "finding_issues",
-  liveRuns: "live_runs",
-  liveEvents: "live_events",
-  liveGrants: "live_grants",
-  liveComments: "live_comments",
-};
 
 describe("query plans", () => {
   it("finds a personal API token by its hash through the unique index", async () => {
@@ -161,7 +89,8 @@ describe("query plans", () => {
     const seen: Captured[] = [];
     await scoped(drizzle(recording(seen)), "acct").list(name);
     const p = await plan(seen[0] as Captured);
-    expect(p).toMatch(new RegExp(`SEARCH ${TABLE[name]} USING (COVERING )?INDEX`));
+    const table = getTableName(accountTables[name]);
+    expect(p).toMatch(new RegExp(`SEARCH ${table} USING (COVERING )?INDEX`));
     expect(p).not.toMatch(/\bSCAN\b/);
   });
 
@@ -172,10 +101,11 @@ describe("query plans", () => {
       const d = scoped(drizzle(recording(seen)), "acct");
       await d.countSince(name, new Date(0));
       await d.listSince(name, new Date(0), 10);
+      const table = getTableName(accountTables[name]);
       for (const q of seen) {
         const p = await plan(q);
         expect(p).toMatch(
-          new RegExp(`SEARCH ${TABLE[name]} USING (COVERING )?INDEX \\w+_account_created`),
+          new RegExp(`SEARCH ${table} USING (COVERING )?INDEX \\w+_account_created`),
         );
         expect(p).not.toMatch(/\bSCAN\b|TEMP B-TREE/);
       }

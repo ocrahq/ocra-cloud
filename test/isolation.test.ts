@@ -3,6 +3,7 @@ import { getTableName, is } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { getTableConfig, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { beforeEach, describe, expect, it } from "vitest";
+import { accountTables } from "../src/db/account-tables.js";
 import * as schema from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
 import { rows } from "./table-rows.js";
@@ -129,7 +130,7 @@ const accountReferences = (t: SQLiteTable) =>
 
 it("covers every table with a foreign key to accounts, whatever the column's name", () => {
   const referencing = schemaTables.filter((t) => accountReferences(t).length > 0);
-  const scopedSet = new Set<SQLiteTable>(Object.values(schema.accountTables));
+  const scopedSet = new Set<SQLiteTable>(Object.values(accountTables));
   // The check sees a reference under another name (device_codes.approved_account_id).
   expect(referencing.map((t) => getTableName(t))).toContain("device_codes");
   for (const t of referencing) {
@@ -152,7 +153,7 @@ it("covers every table with a foreign key to accounts, whatever the column's nam
       name,
     ).toContain(name);
   }
-  expect(Object.keys(rows).sort()).toEqual(Object.keys(schema.accountTables).sort());
+  expect(Object.keys(rows).sort()).toEqual(Object.keys(accountTables).sort());
 });
 
 // Tables whose rows have their own id; preferences, budgets and Ship's

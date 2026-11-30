@@ -11,7 +11,7 @@ const REPO = join(import.meta.dirname, "..");
 const LIMIT = 500;
 
 const OVER: Record<string, number> = {
-  "src/db/schema.ts": 2377,
+  "src/db/schema.ts": 2338,
   "src/db/scoped.ts": 677,
   "src/db/retention.ts": 502,
   "web/src/styles/pages.css": 2130,
@@ -19,10 +19,9 @@ const OVER: Record<string, number> = {
   "web/src/styles/shell.css": 659,
   "web/src/styles/code-graph.css": 554,
   "web/src/styles/live.css": 537,
-  "test/query-plans.test.ts": 895,
+  "test/query-plans.test.ts": 826,
   "test/retention.test.ts": 735,
   "test/gateway.test.ts": 515,
-  "test/table-rows.ts": 503,
   "test-node/review-runner.test.ts": 608,
 };
 
