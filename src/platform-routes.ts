@@ -11,6 +11,7 @@ import { repoHashOf } from "./platforms/platform.js";
 import { platformLimitedUntil } from "./platforms/rate-limit.js";
 import { platformsOf } from "./platforms/registry.js";
 import { indexedListing, verifyListing } from "./pull-index/inbox.js";
+import { pullLoops } from "./pull-loops.js";
 import { sectionsOf } from "./pull-sections.js";
 import { pullTeams, teamAsks } from "./pull-teams.js";
 import { pullRepliesWaiting, pullSeenStates } from "./pull-unread.js";
@@ -18,7 +19,13 @@ import { pullVerdicts } from "./pull-verdicts.js";
 import { perMinute } from "./rate.js";
 import { MAX_NAMED } from "./repo-names.js";
 import { requireSession } from "./session.js";
-import { type PullItem, type PullsChange, pullUnread, stackPlaces } from "./shared/index.js";
+import {
+  type PullItem,
+  type PullsChange,
+  pullStanding,
+  pullUnread,
+  stackPlaces,
+} from "./shared/index.js";
 import type { AppEnv } from "./types.js";
 
 // What the signed-in user reaches on each connected code platform, read
@@ -137,9 +144,10 @@ platformsRoute.get("/pulls", requireSession(), perMinute("platform"), timing(), 
     return rateLimited(c, limited);
   }
   const teamOf = pullTeams(listed);
-  startTime(c, "marks", "verdicts, read marks, replies");
-  const [reviewsOf, seenOf, since] = await Promise.all([
+  startTime(c, "marks", "verdicts, fix loops, read marks, replies");
+  const [reviewsOf, loopOf, seenOf, since] = await Promise.all([
     pullVerdicts(c.var.data, listed),
+    pullLoops(c.var.data, listed),
     pullSeenStates(c.var.data, listed),
     c.var.data.pullSeen.baseline(c.var.session.account.inboxSince, config(c.env).retentionDays),
   ]);
@@ -160,11 +168,11 @@ platformsRoute.get("/pulls", requireSession(), perMinute("platform"), timing(), 
         const stack = placeOf.get(`${p.repo}#${p.number}`);
         const repliesWaiting = repliesOf(platform, pull);
         const requestedTeam = teamOf(platform, pull);
+        const item = { ...p, verdict, repliesWaiting };
         return {
-          ...p,
+          ...item,
           ...(requestedTeam ? { requestedTeam } : {}),
-          verdict,
-          repliesWaiting,
+          standing: pullStanding(item, loopOf(platform, pull)),
           ...pullUnread(p, seenOf(platform, pull), reviewedAt, since, repliesWaiting),
           ...(stack ? { stack } : {}),
         };

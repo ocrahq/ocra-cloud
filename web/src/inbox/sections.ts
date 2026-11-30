@@ -3,6 +3,7 @@ import {
   matchesPullFilters,
   type PullFilters,
   type PullItem,
+  type PullStage,
   type PullsChange,
   type PullView,
 } from "../../../src/shared/index.js";
@@ -40,7 +41,8 @@ export const rowsOf = (answer: InboxAnswer): Row[] =>
     p.pulls.map((pull) => ({ ...pull, host: p.host, platform: p.platform })),
   );
 
-export type ShownSection = { key: string; title: string; rows: Row[]; view: PullView };
+/** A section of the inbox: one of the account's views, or one group of the inbox grouped by status. */
+export type ShownSection = { key: string; title: string; rows: Row[]; view?: PullView };
 
 /** The views that are not hidden, in their order, each with the rows it matches. */
 export function inboxSections(rows: Row[], f: Filters, views: PullView[]): ShownSection[] {
@@ -52,6 +54,26 @@ export function inboxSections(rows: Row[], f: Filters, views: PullView[]): Shown
       rows: stacksTogether(rows.filter((r) => matchesView(r, view.filters) && matches(r, f))),
       view,
     }));
+}
+
+/** How the inbox is sectioned: by the account's views, or by what each pull request waits for. */
+export type InboxGrouping = "views" | "status";
+
+const STAGE_TITLES: [PullStage, string][] = [
+  ["needs_you", "Needs you"],
+  ["fixing", "ocra is fixing"],
+  ["ready", "Ready to merge"],
+  ["waiting", "Waiting on others"],
+  ["merged", "Merged this week"],
+];
+
+/** The groups by status that hold a pull request, in their order, each with its rows. */
+export function statusSections(rows: Row[], f: Filters): ShownSection[] {
+  return STAGE_TITLES.map(([stage, title]) => ({
+    key: `stage:${stage}`,
+    title,
+    rows: stacksTogether(rows.filter((r) => r.standing.stage === stage && matches(r, f))),
+  })).filter((s) => s.rows.length > 0);
 }
 
 const stackKey = (r: Row) => (r.stack ? `${r.host}:${r.stack.id}` : null);

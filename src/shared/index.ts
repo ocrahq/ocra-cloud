@@ -42,6 +42,7 @@ export * from "./pull-guides.js";
 export * from "./pull-page.js";
 export * from "./pull-people.js";
 export * from "./pull-review-changes.js";
+export * from "./pull-stages.js";
 export * from "./pull-threads.js";
 export * from "./pull-versions.js";
 export * from "./pulls.js";

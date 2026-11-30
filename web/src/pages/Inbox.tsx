@@ -10,6 +10,7 @@ import { ago } from "../format.js";
 import { usePullsChanged } from "../inbox/changes.js";
 import { useCollapsed } from "../inbox/collapsed.js";
 import { inboxCommands } from "../inbox/commands.js";
+import { useGrouping } from "../inbox/grouping.js";
 import { useHeldOrder } from "../inbox/hold-order.js";
 import { KeyHints } from "../inbox/key-hints.js";
 import { rememberQueue } from "../inbox/queue.js";
@@ -18,12 +19,14 @@ import { SectionMenu } from "../inbox/section-menu.js";
 import {
   type Filters,
   type InboxAnswer,
+  type InboxGrouping,
   inboxSections,
   reposOf,
   reviewAsked,
   rowsOf,
   type ShownSection,
   stackRun,
+  statusSections,
 } from "../inbox/sections.js";
 import { useUnreadMarks } from "../inbox/unread.js";
 import { ViewDrawer } from "../inbox/view-drawer.js";
@@ -33,13 +36,19 @@ import { usePageCommands } from "../page-commands.js";
 import { platformsText } from "../platform-names.js";
 import { pullPath } from "../pull/path.js";
 import { Link, navigate } from "../router.js";
+import { useShip } from "../ship/state.js";
 import { useTitleCount } from "../title.js";
-import { EmptyState, LoadError, Loading, PageHead } from "../ui.js";
+import { EmptyState, LoadError, Loading, PageHead, Seg } from "../ui.js";
 
 type Editing = { draft: ViewDraft; view?: PullView };
 const BLANK: ViewDraft = { name: "", filters: { roles: ["author"], states: ["open"] } };
 
 /** A list read a while ago may show a pull request as it was then, not as it is. */
+const GROUPINGS: { value: InboxGrouping; label: string }[] = [
+  { value: "status", label: "By status" },
+  { value: "views", label: "By section" },
+];
+
 const readBefore = (at: number | undefined) =>
   at !== undefined && Date.now() - at > 60_000
     ? `This list was read ${ago(new Date(at).toISOString())}.`
@@ -57,12 +66,18 @@ export function Inbox(props: { me?: Me }) {
   const [offered, setOffered] = useState(() => sharedView(location.search));
   const [failed, setFailed] = useState<unknown>(null);
   const { collapsed, toggle } = useCollapsed();
+  const { ship } = useShip(props.me?.autoReview === true);
+  const { grouping, pick } = useGrouping(ship);
+  const byStatus = grouping === "status";
   const finder = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
   const rows = useMemo(() => (data ? rowsOf(data) : []), [data]);
   const sections = useHeldOrder(
-    useMemo(() => inboxSections(rows, filters, views.views), [rows, filters, views.views]),
+    useMemo(
+      () => (byStatus ? statusSections(rows, filters) : inboxSections(rows, filters, views.views)),
+      [byStatus, rows, filters, views.views],
+    ),
     list,
   );
   const visible = sections.flatMap((s) => (collapsed.has(s.key) ? [] : s.rows));
@@ -74,6 +89,12 @@ export function Inbox(props: { me?: Me }) {
     setFailed(null);
     change.catch(setFailed);
   };
+  const arrangeOf = (view: PullView, place: number) => ({
+    edit: () => setEditing({ draft: view, view }),
+    up: place > 0 ? () => arrange(views.move(view, -1)) : undefined,
+    down: place < sections.length - 1 ? () => arrange(views.move(view, 1)) : undefined,
+    hide: () => arrange(views.setHidden(view, true)),
+  });
 
   useEffect(() => {
     rememberQueue(visible.map((r) => pullPath(r.platform, r.repo, r.number)));
@@ -171,14 +192,17 @@ export function Inbox(props: { me?: Me }) {
             Mark all read
           </Button>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setEditing({ draft: BLANK })}
-        >
-          New section
-        </Button>
+        <Seg label="Group the inbox" value={grouping} options={GROUPINGS} onChange={pick} />
+        {!byStatus && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setEditing({ draft: BLANK })}
+          >
+            New section
+          </Button>
+        )}
       </div>
       {error && data ? (
         <p className="error small row-gap inbox-old" role="alert">
@@ -234,12 +258,7 @@ export function Inbox(props: { me?: Me }) {
               menu={
                 <SectionMenu
                   title={s.title}
-                  edit={() => setEditing({ draft: s.view, view: s.view })}
-                  up={place > 0 ? () => arrange(views.move(s.view, -1)) : undefined}
-                  down={
-                    place < sections.length - 1 ? () => arrange(views.move(s.view, 1)) : undefined
-                  }
-                  hide={() => arrange(views.setHidden(s.view, true))}
+                  {...(s.view && { arrange: arrangeOf(s.view, place) })}
                   markRead={
                     s.rows.some((r) => r.unread) ? () => marks.mark(s.rows, true) : undefined
                   }
@@ -258,6 +277,7 @@ export function Inbox(props: { me?: Me }) {
                       run={stackRun(s.rows, at)}
                       onOpen={() => marks.opened(r)}
                       onMark={(read) => marks.mark([r], read)}
+                      byStatus={byStatus}
                     />
                   );
                 })}
@@ -266,7 +286,7 @@ export function Inbox(props: { me?: Me }) {
         </div>
       )}
       {data && views.ready && <KeyHints commands={commands} />}
-      {hidden.length > 0 && (
+      {!byStatus && hidden.length > 0 && (
         <p className="inbox-hidden muted small">
           Hidden:
           {hidden.map((v) => (

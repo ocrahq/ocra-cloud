@@ -114,6 +114,7 @@ export type SearchPullResult = Omit<
   | "unreadReason"
   | "repliesWaiting"
   | "requestedTeam"
+  | "standing"
 > & {
   platform: CodePlatformKind;
   host: string;

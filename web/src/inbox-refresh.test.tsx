@@ -44,6 +44,7 @@ const answer = {
           head: null,
           unread: false,
           repliesWaiting: 0,
+          standing: { stage: "waiting", reason: null },
         },
       ],
     },

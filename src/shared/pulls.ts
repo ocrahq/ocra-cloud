@@ -1,5 +1,6 @@
 import type { CodePlatformKind } from "./domain.js";
 import type { QueueState } from "./pull-page.js";
+import type { PullStanding } from "./pull-stages.js";
 import type { PullStackPlace } from "./stacks.js";
 
 /**
@@ -85,6 +86,8 @@ export type PullItem = {
   queued?: QueueState;
   /** Its review threads and how many are resolved; none when it has none, or the platform's listing does not say (GitLab). */
   threads?: { resolved: number; total: number };
+  /** The group of the inbox grouped by what it waits for (./pull-stages.ts). */
+  standing: PullStanding;
 };
 
 /**

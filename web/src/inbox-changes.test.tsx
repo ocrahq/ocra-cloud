@@ -68,6 +68,7 @@ const listing = (changedAt: string | null, title: string) => ({
           head: null,
           unread: false,
           repliesWaiting: 0,
+          standing: { stage: "waiting", reason: null },
         },
       ],
     },

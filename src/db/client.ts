@@ -30,3 +30,6 @@ export function changedRows(result: RunResult): number {
 
 /** A query's first row, as SQLite's `.get()` answers it, on any dialect: `.limit(1).then(first)`. */
 export const first = <T>(rows: readonly T[]): T | undefined => rows[0];
+
+/** Pull requests named per statement by repository and number, within D1's hundred bound parameters. */
+export const PULLS_PER_STATEMENT = 40;
