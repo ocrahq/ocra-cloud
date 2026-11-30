@@ -3,12 +3,13 @@ import type { Db } from "../db/client.js";
 import { type AttemptResult, claimDeliveryRetry } from "../db/notify-deliveries.js";
 import { type Row, type Scoped, scoped } from "../db/scoped.js";
 import { errorName, logError } from "../log.js";
+import { retrySchedule } from "../retry-schedule.js";
 import type { NotifyDeliveryError, NotifyDeliveryEvent, NotifyWhen } from "../shared/index.js";
 
 // Every channel's deliveries, whatever its kind: one row per message or
 // webhook event, its id the same on every attempt. An attempt the channel's
 // kind calls transient (no answer, a 408, 429 or 5xx, an SMTP 4xx, a chat's
-// rate limit) is tried again after its backoff until MAX_ATTEMPTS, by the
+// rate limit) is tried again after its backoff until its attempts are spent, by the
 // retry sweep (retryDeliveries); a permanent one is given up at once. The
 // body is kept only until then, and a channel keeps only its newest
 // KEPT_DELIVERIES, pending or not. A message only some settings of `when`
@@ -36,10 +37,8 @@ type Delivery = { id: string; event: NotifyDeliveryEvent; payload: string };
 /** Makes one attempt; never throws. */
 export type Attempt = (delivery: Delivery, now: Date) => Promise<Outcome>;
 
-/** Attempts in all, the first included. */
-const MAX_ATTEMPTS = 5;
-/** How long after a failed attempt (the first, second, ...) the next one is due. */
-const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 60 * 60_000];
+/** Five attempts in all. */
+const RETRIES = retrySchedule([60_000, 5 * 60_000, 30 * 60_000, 2 * 60 * 60_000]);
 /** A sender that dies mid-attempt leaves the delivery to the sweep after this. */
 const LEASE_MS = 2 * 60_000;
 /** Deliveries a channel keeps, newest first. */
@@ -67,11 +66,8 @@ async function attemptOnce(
   const latencyMs = Date.now() - started;
   const base = { status: o.status, error: o.error, latencyMs };
   if (o.error === null) return { ...base, state: "delivered", retryAt: null };
-  const delay = RETRY_DELAYS_MS[attempts - 1];
-  if (o.transient && attempts < MAX_ATTEMPTS && delay !== undefined) {
-    return { ...base, state: "pending", retryAt: new Date(now.getTime() + delay) };
-  }
-  return { ...base, state: "failed", retryAt: null };
+  const retryAt = o.transient ? RETRIES.retryAt(attempts, now) : null;
+  return retryAt ? { ...base, state: "pending", retryAt } : { ...base, state: "failed", retryAt };
 }
 
 /** Runs a write to the delivery log; whether it went. Its failure is logged by kind only. */

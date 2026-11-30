@@ -25,6 +25,7 @@ import { tellGithubHook, tellGitlabHook, tellGitlabNote } from "../notify/pull-h
 import type { WebhookPost } from "../notify/webhooks.js";
 import type { BotTokens } from "../platforms/bot.js";
 import { platformsOf } from "../platforms/registry.js";
+import { retrySchedule } from "../retry-schedule.js";
 import {
   type MergedPull,
   moveGithubStacks,
@@ -40,7 +41,7 @@ import type { AppBindings } from "../types.js";
 // request's directories, and enrolling the repositories added to a GitHub
 // App installation. Each is safe to run again (the notices' keys, the
 // intents' compare-and-set, the paths' head), so a step that throws is
-// tried again with backoff, by the sweep, until MAX_ATTEMPTS; the steps
+// tried again with backoff, by the sweep, until MAX_INBOUND_ATTEMPTS; the steps
 // that succeeded are not. A restart mid-way leaves the row pending, and the
 // sweep takes it once its lease is over.
 
@@ -75,10 +76,9 @@ export type InboundRunner = {
   webhookPost?: WebhookPost | undefined;
 };
 
+const RETRIES = retrySchedule([60_000, 5 * 60_000, 30 * 60_000]);
 /** Attempts in all, the first included. */
-export const MAX_INBOUND_ATTEMPTS = 4;
-/** How long after a failed attempt (the first, second, third) the next one is due. */
-const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000];
+export const MAX_INBOUND_ATTEMPTS = RETRIES.maxAttempts;
 /** How long an attempt is held: past it, after a restart, the sweep takes it. */
 export const INBOUND_LEASE_MS = 10 * 60_000;
 /** Attempts one sweep makes at most. */
@@ -228,16 +228,12 @@ export async function runInbound(
     await giveBackInbound(runner.db, row.id, row.attempts, { ...work, steps: failed }, now());
     return failed;
   }
-  const delay = RETRY_DELAYS_MS[row.attempts - 1];
+  const retryAt = RETRIES.retryAt(row.attempts, now());
   const outcome: InboundOutcome =
     failed.length === 0
       ? { state: "done" }
-      : row.attempts < MAX_INBOUND_ATTEMPTS && delay !== undefined
-        ? {
-            state: "pending",
-            work: { ...work, steps: failed },
-            retryAt: new Date(now().getTime() + delay),
-          }
+      : retryAt
+        ? { state: "pending", work: { ...work, steps: failed }, retryAt }
         : { state: "failed" };
   await finishInbound(runner.db, row.id, row.attempts, outcome);
   return failed;
