@@ -112,7 +112,7 @@ const hookPull = (n: number, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const repository = { id: 11, full_name: "octo/api" };
-/** How long a matching live listing vouches for the index (src/pull-index/inbox.ts). */
+/** How long a matching live listing vouches for the index (src/pull/index/inbox.ts). */
 const VERIFIED_FOR_MS = 5 * 60_000;
 
 async function setUp(lists: () => Record<string, unknown[]>) {

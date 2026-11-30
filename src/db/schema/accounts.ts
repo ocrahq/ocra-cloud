@@ -330,7 +330,7 @@ export const platformLinks = sqliteTable(
     login: text("login"),
     // When a live inbox listing last matched what pull_index answers for the
     // user, and when a webhook last changed what it cannot hold
-    // (src/pull-index/inbox.ts): the inbox is read from the index only
+    // (src/pull/index/inbox.ts): the inbox is read from the index only
     // while the first is newer and recent.
     pullsVerifiedAt: integer("pulls_verified_at", { mode: "timestamp_ms" }),
     pullsStaleAt: integer("pulls_stale_at", { mode: "timestamp_ms" }),

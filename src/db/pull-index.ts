@@ -5,9 +5,9 @@ import { jsonHoldsText } from "./dialect.js";
 import { platformLinks, pullIndex, reviewRepos } from "./schema.js";
 
 // The inbox's index of the account's enrolled repositories' pull requests
-// (src/pull-index/), and when a live listing last vouched for it. A write
+// (src/pull/index/), and when a live listing last vouched for it. A write
 // replaces the row it read only while its revision still holds, so two
-// sources never interleave; which values win is ../pull-index/facts.ts's.
+// sources never interleave; which values win is ../pull/index/facts.ts's.
 
 export type IndexRow = typeof pullIndex.$inferSelect;
 export type IndexValues = Omit<IndexRow, "id" | "accountId" | "revision" | "createdAt">;

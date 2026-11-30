@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Db } from "../db/client.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
 import { type Scoped, scoped } from "../db/scoped.js";
-import { sha } from "../pull-ref.js";
+import { sha } from "../pull/ref.js";
 import { plain } from "./channels.js";
 import type { Outbox } from "./notify.js";
 import { type EventRepo, tellPullEvent } from "./pull-events.js";

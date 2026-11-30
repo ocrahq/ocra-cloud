@@ -8,7 +8,7 @@ import { tellGithubHook, tellGitlabNote } from "../src/notify/pull-hooks.js";
 import { keepGithubThread } from "../src/notify/thread-hooks.js";
 import type { CodePlatform } from "../src/platforms/platform.js";
 import type { PlatformPull } from "../src/platforms/pulls.js";
-import { pullRepliesWaiting } from "../src/pull-unread.js";
+import { pullRepliesWaiting } from "../src/pull/unread.js";
 import { type NotifyEvent, pullUnread } from "../src/shared/index.js";
 import { call, db, resetDb, signIn } from "./helpers.js";
 

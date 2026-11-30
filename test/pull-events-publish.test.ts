@@ -18,11 +18,11 @@ const callers = (pattern: RegExp) =>
 
 describe("the inbox's change time", () => {
   it("is moved by webhooks only where the move is published", () => {
-    expect(callers(/\btouchPulls\b/)).toEqual(["pull-events/publish.ts"]);
-    expect(sources["../src/pull-events/publish.ts"]).toMatch(/touchPulls[\s\S]*hub\.publish/);
+    expect(callers(/\btouchPulls\b/)).toEqual(["pull/events/publish.ts"]);
+    expect(sources["../src/pull/events/publish.ts"]).toMatch(/touchPulls[\s\S]*hub\.publish/);
     expect(callers(/\btouchAndPublish\(/)).toEqual([
       "auto-review/webhooks.ts",
-      "pull-events/publish.ts",
+      "pull/events/publish.ts",
       "webhooks.ts",
     ]);
   });

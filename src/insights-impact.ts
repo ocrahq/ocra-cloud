@@ -4,7 +4,7 @@ import { spread, weekStart } from "./flow-stats.js";
 import { apiError, queryDays } from "./http.js";
 import { repoIdentity } from "./platforms/platform.js";
 import { platformsOf } from "./platforms/registry.js";
-import { repoName } from "./pull-ref.js";
+import { repoName } from "./pull/ref.js";
 import { requireSession } from "./session.js";
 import type { FlowSpread, ImpactCounts, InsightsImpactView } from "./shared/index.js";
 import { DAY } from "./time.js";

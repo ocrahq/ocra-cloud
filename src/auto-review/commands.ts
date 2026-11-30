@@ -10,7 +10,7 @@ import { COMMIT_ID } from "../platforms/contents.js";
 import { type CodePlatform, repoIdentity } from "../platforms/platform.js";
 import { platformsOf } from "../platforms/registry.js";
 import { findingStarting } from "../platforms/threads.js";
-import { openAtHead } from "../pull-open-findings.js";
+import { openAtHead } from "../pull/open-findings.js";
 import { type CommentCommand, MAX_DAILY_FIX_REQUESTS, MAX_MEND_REQUEST } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 import { FIXING_LABEL, unlabelIdle } from "./fix-label.js";

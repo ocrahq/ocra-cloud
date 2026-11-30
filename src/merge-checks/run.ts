@@ -2,7 +2,7 @@ import { sha256Hex } from "../crypto.js";
 import type { Row, Scoped } from "../db/scoped.js";
 import type { PostedStatus, PullFacts } from "../platforms/merge-status.js";
 import { type CodePlatform, repoIdentity } from "../platforms/platform.js";
-import { openAtHead } from "../pull-open-findings.js";
+import { openAtHead } from "../pull/open-findings.js";
 import {
   type MergeChecksReportView,
   pullPath,

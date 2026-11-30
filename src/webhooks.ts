@@ -20,10 +20,10 @@ import { githubSteps } from "./inbound/steps.js";
 import { rerunGithubChecks } from "./merge-checks/rerun.js";
 import { githubCiFailure } from "./notify/ci-hooks.js";
 import { githubHostOf } from "./platforms/registry.js";
-import { githubPullsTouched } from "./pull-changes.js";
-import { touchAndPublish } from "./pull-events/publish.js";
-import { githubMovesChecks, indexGithubEvent } from "./pull-index/hooks.js";
-import { recordGithubVersion } from "./pull-versions/hooks.js";
+import { githubPullsTouched } from "./pull/changes.js";
+import { touchAndPublish } from "./pull/events/publish.js";
+import { githubMovesChecks, indexGithubEvent } from "./pull/index/hooks.js";
+import { recordGithubVersion } from "./pull/versions/hooks.js";
 import type { AppEnv } from "./types.js";
 
 // The GitHub App's one webhook, proven by its signature: a push queues

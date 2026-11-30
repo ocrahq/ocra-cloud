@@ -27,7 +27,7 @@ import { runScheduledReports } from "../notify/scheduled-reports.js";
 import type { WebhookPost } from "../notify/webhooks.js";
 import { botTokens } from "../platforms/bot-tokens.js";
 import { githubHostOf, platformsOf } from "../platforms/registry.js";
-import { memoryHub } from "../pull-events/hub.js";
+import { memoryHub } from "../pull/events/hub.js";
 import { NODE_RECONCILE_CALLS, reconcileRepos } from "../reconcile.js";
 import { sweepStackMerges } from "../stack-merge/advance.js";
 import { clientAddress } from "./client-address.js";

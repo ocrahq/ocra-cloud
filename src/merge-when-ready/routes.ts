@@ -6,9 +6,9 @@ import { apiError, jsonBody } from "../http.js";
 import { publicOutbox } from "../notify/notify.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import { platformsOf } from "../platforms/registry.js";
-import { mergeMethodsOf, methodNotAllowed } from "../pull-merge.js";
-import { byKind, reach } from "../pull-reach.js";
-import { pullRef, sha } from "../pull-ref.js";
+import { mergeMethodsOf, methodNotAllowed } from "../pull/merge.js";
+import { byKind, reach } from "../pull/reach.js";
+import { pullRef, sha } from "../pull/ref.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
 import {

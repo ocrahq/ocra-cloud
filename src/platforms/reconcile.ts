@@ -26,7 +26,7 @@ export type ReconciledPull = {
   closedAt: Date | null;
   /** Whose review it asks now, users and (on GitHub) teams, as a listing names them. */
   asks: ReconciledAsk[];
-  /** What the inbox's index keeps of it besides (src/pull-index/), where the listing says. */
+  /** What the inbox's index keeps of it besides (src/pull/index/), where the listing says. */
   listed?: ReconciledListed;
 };
 

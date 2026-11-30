@@ -151,8 +151,8 @@ export const pullFlows = sqliteTable(
 
 // The open pull requests of an enrolled repository, and those that closed
 // lately, as its webhooks, the daily reconciliation and the account's own
-// live inbox listings last said (src/pull-index/), so the inbox can be
-// answered without asking the platform (src/pull-index/inbox.ts). A source
+// live inbox listings last said (src/pull/index/), so the inbox can be
+// answered without asking the platform (src/pull/index/inbox.ts). A source
 // older than the row (its platform update time, changedAt) changes nothing;
 // every write compares revision, so two never interleave. Checks and the
 // review decision are only ever the live listing's.
@@ -389,9 +389,9 @@ export const pullChatMessages = sqliteTable(
 
 /** The tables scoped by account, by the name scoped() uses. */
 // Each head an enrolled repository's pull request has had, from its
-// platform's webhooks (src/pull-versions/hooks.ts): one row per head, the
+// platform's webhooks (src/pull/versions/hooks.ts): one row per head, the
 // first push of it kept, for the pull request page's versions
-// (src/pull-versions.ts), which adds what the platform still lists.
+// (src/pull/versions.ts), which adds what the platform still lists.
 export const pullVersions = sqliteTable(
   "pull_versions",
   {

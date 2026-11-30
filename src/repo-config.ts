@@ -3,7 +3,7 @@ import { z } from "zod";
 import { apiError, jsonBody } from "./http.js";
 import { COMMIT_ID } from "./platforms/contents.js";
 import { proposalBranch } from "./platforms/files.js";
-import { repoRef } from "./pull-ref.js";
+import { repoRef } from "./pull/ref.js";
 import { perMinute } from "./rate.js";
 import {
   checkRepoConfig,

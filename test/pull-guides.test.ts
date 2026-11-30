@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
-import type { PullGuideRequest, PullGuides } from "../src/pull-guide-service.js";
+import type { PullGuideRequest, PullGuides } from "../src/pull/guide-service.js";
 import type { PullHighlightsView, PullTourView } from "../src/shared/index.js";
 import { ORIGIN, request, resetDb } from "./helpers.js";
 import { githubFake, signInWithGithub } from "./platform-fakes.js";

@@ -5,7 +5,7 @@ import { MAX_FINDINGS } from "@open-cr-agent/cloud-contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_RETENTION_DAYS as RETENTION_DAYS } from "../src/config.js";
 import app from "../src/index.js";
-import { MAX_STREAMS, STREAM_MS } from "../src/pull-events/hub.js";
+import { MAX_STREAMS, STREAM_MS } from "../src/pull/events/hub.js";
 import { DAY, utcDayStart } from "../src/time.js";
 import wrangler from "../wrangler.jsonc?raw";
 import { type CallInit, call, ORIGIN, request, resetDb, signIn, signInCli } from "./helpers.js";

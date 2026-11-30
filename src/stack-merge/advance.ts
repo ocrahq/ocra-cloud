@@ -11,7 +11,7 @@ import { tellOwnPullEvent } from "../notify/pull-events.js";
 import { accessToken } from "../platforms/links.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import { type LayerStanding, MAX_STACK, type OpenPull } from "../platforms/stacks.js";
-import { mergeMethodsOf, mergeOne } from "../pull-merge.js";
+import { mergeMethodsOf, mergeOne } from "../pull/merge.js";
 import type { StackMergeLayer, StackMergeReason, StackMergeStep } from "../shared/index.js";
 import { enrolledRepo, mergeKey, queueRestacks } from "./restack.js";
 

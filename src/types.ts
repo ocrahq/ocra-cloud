@@ -6,8 +6,8 @@ import type { Scoped } from "./db/scoped.js";
 import type { Mailer } from "./notify/email.js";
 import type { WebhookPost } from "./notify/webhooks.js";
 import type { BotTokens } from "./platforms/bot.js";
-import type { PullsHub } from "./pull-events/hub.js";
-import type { PullGuides } from "./pull-guide-service.js";
+import type { PullsHub } from "./pull/events/hub.js";
+import type { PullGuides } from "./pull/guide-service.js";
 
 export type AppEnv = {
   Bindings: AppBindings;

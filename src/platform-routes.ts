@@ -10,12 +10,12 @@ import type { CodePlatform, PlatformRepo } from "./platforms/platform.js";
 import { repoHashOf } from "./platforms/platform.js";
 import { platformLimitedUntil } from "./platforms/rate-limit.js";
 import { platformsOf } from "./platforms/registry.js";
-import { indexedListing, verifyListing } from "./pull-index/inbox.js";
-import { pullLoops } from "./pull-loops.js";
-import { sectionsOf } from "./pull-sections.js";
-import { pullTeams, teamAsks } from "./pull-teams.js";
-import { pullRepliesWaiting, pullSeenStates } from "./pull-unread.js";
-import { pullVerdicts } from "./pull-verdicts.js";
+import { indexedListing, verifyListing } from "./pull/index/inbox.js";
+import { pullLoops } from "./pull/loops.js";
+import { sectionsOf } from "./pull/sections.js";
+import { pullTeams, teamAsks } from "./pull/teams.js";
+import { pullRepliesWaiting, pullSeenStates } from "./pull/unread.js";
+import { pullVerdicts } from "./pull/verdicts.js";
 import { perMinute } from "./rate.js";
 import { MAX_NAMED } from "./repo-names.js";
 import { requireSession } from "./session.js";
@@ -105,7 +105,7 @@ platformsRoute.get("/repos", requireSession(), async (c) => {
 // Server-Timing says how long the platforms' listing took against the rest,
 // the inbox's slowest read. A platform whose listing a recent live one
 // vouched for is answered from the index of enrolled repositories' pull
-// requests instead, with no platform call (src/pull-index/inbox.ts).
+// requests instead, with no platform call (src/pull/index/inbox.ts).
 platformsRoute.get("/pulls", requireSession(), perMinute("platform"), timing(), async (c) => {
   const group = c.req.query("group");
   if (group !== undefined && group !== "views") {

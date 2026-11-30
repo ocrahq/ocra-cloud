@@ -5,7 +5,7 @@ import { reviewRepoFor } from "../db/review-jobs.js";
 import { type Row, scoped } from "../db/scoped.js";
 import { errorName, logError } from "../log.js";
 import { accessToken } from "../platforms/links.js";
-import { sha } from "../pull-ref.js";
+import { sha } from "../pull/ref.js";
 import { advance, type IntentScope, type MergeRunner, recordEnd } from "./advance.js";
 
 // What the platforms' webhooks for an enrolled repository say that may let

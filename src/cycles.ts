@@ -5,7 +5,7 @@ import { apiError, queryDays } from "./http.js";
 import { MAX_CYCLE_PULLS, type MergedPull } from "./platforms/cycles.js";
 import { accessToken } from "./platforms/links.js";
 import { platformsOf } from "./platforms/registry.js";
-import { repoRef } from "./pull-ref.js";
+import { repoRef } from "./pull/ref.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
 import type { CyclePull, CycleView } from "./shared/index.js";

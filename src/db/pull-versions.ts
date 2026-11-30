@@ -3,7 +3,7 @@ import { changedRows, type Db } from "./client.js";
 import { pullVersions } from "./schema.js";
 
 // The heads an enrolled repository's pull request was pushed to, as its
-// webhooks said (src/pull-versions/hooks.ts). A head pushed again keeps its
+// webhooks said (src/pull/versions/hooks.ts). A head pushed again keeps its
 // first push: the unique index decides, not a read before the write.
 
 /** Heads kept per pull request; the oldest past this are not read. */

@@ -15,7 +15,7 @@ import type { BotTokens } from "./platforms/bot.js";
 import { accessToken } from "./platforms/links.js";
 import type { CodePlatform } from "./platforms/platform.js";
 import type { ReconciledPull } from "./platforms/reconcile.js";
-import { indexReconciled } from "./pull-index/reconcile.js";
+import { indexReconciled } from "./pull/index/reconcile.js";
 import { reconcileReviews } from "./reconcile-reviews.js";
 
 // The daily reconciliation of enrolled repositories: what their webhooks
@@ -27,7 +27,7 @@ import { reconcileReviews } from "./reconcile-reviews.js";
 // one with no flow, or a draft state the platform changed since, is merged
 // into its flow, and the open ones changed lately get their asks of a
 // review and their reviews (./reconcile-reviews.ts). Both listings also
-// fill the inbox's index of pull requests (./pull-index/reconcile.ts),
+// fill the inbox's index of pull requests (./pull/index/reconcile.ts),
 // with no call of their own; the reactions on ocra's comments of findings
 // of open and lately merged ones are read last (./finding-reactions.ts),
 // and the budget running out among them does not give the repository back.
