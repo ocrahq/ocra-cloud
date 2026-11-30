@@ -21,7 +21,7 @@ import { fixPolicy, type ShipReader } from "./ship.js";
 export type CurrentSignal = { number: number } | { head: string } | { base: string };
 
 /** Pull requests one push to a base branch looks at, at most. */
-export const MAX_CURRENT_PER_PUSH = 20;
+const MAX_CURRENT_PER_PUSH = 20;
 
 const githubPush = z.object({
   ref: z.string().startsWith("refs/heads/"),
@@ -63,7 +63,7 @@ export async function shipsCurrent(data: Scoped): Promise<boolean> {
 }
 
 /** Whether the platform holds the merge back for nothing but the base's new commits. */
-export function onlyBehind(facts: ReadinessFacts, ready: ReturnType<typeof worstOf>): boolean {
+function onlyBehind(facts: ReadinessFacts, ready: ReturnType<typeof worstOf>): boolean {
   return (
     facts.state === "open" && facts.behind === true && facts.conflicts === false && ready === "met"
   );
