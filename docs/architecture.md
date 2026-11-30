@@ -12,7 +12,7 @@ Each layer imports only the ones below it.
 | Routes | modules that mount a Hono router (`src/app.ts`, `*-routes.ts`, a root module named for its resource) | Read the request through `src/http.ts`, call the domain, answer with a projection |
 | Domain | the feature folders (`src/auto-review/`, `src/notify/`, `src/graph/`, ...) and the root modules that mount nothing | Rules, queues, webhooks' side effects, sweeps; what runs the same in a request, a cron and a runner |
 | Platforms | `src/platforms/` | GitHub and GitLab behind `CodePlatform` |
-| Database | `src/db/` | The tables, `scoped()`, every query; D1, SQLite and Postgres through `dialect.ts` |
+| Database | `src/db/` | The tables (one file per feature in `src/db/schema/`, read by everyone through `src/db/schema.ts`, which drizzle-kit also takes), `scoped()`, every query; D1, SQLite and Postgres through `dialect.ts` |
 | Shared | `src/shared/` | Words and shapes the web console also uses; no Drizzle, no zod |
 
 The web console (`web/src/`) is its own program: it sees the server only through `/api` and `src/shared/`.
