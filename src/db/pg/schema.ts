@@ -3,8 +3,8 @@ import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as sqlite from "../schema.js";
 import { postgresTable } from "./tables.js";
 
-// The Postgres tables, in ../schema.ts's order (a table after those it
-// references), for drizzle-kit (drizzle.pg.config.ts). The test
+// The Postgres tables of ../schema/, a table after those it
+// references, for drizzle-kit (drizzle.pg.config.ts). The test
 // test-node/postgres-schema.test.ts fails when one is missing.
 
 const made = new Map<SQLiteTable, PgTable>();

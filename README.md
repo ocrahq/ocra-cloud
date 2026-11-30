@@ -29,7 +29,7 @@ The layers and the checks that keep them are in [docs/architecture.md](docs/arch
 | `src/node/` | The self-hosted server: the app on Node with Postgres or libSQL (SQLite), rate limits in memory or the database, the web app from disk (`docs/self-hosting.md`, `Dockerfile`) |
 | `src/auto-review/` | Pull requests reviewed by the deployment itself: the queue, the server's half of a job (`work.ts`) and the API remote runners take jobs through (`runner-api.ts`); the machine's half is `src/node/review-runner.ts`, run in the self-hosted server or by a remote runner (`src/node/runner.ts`, `docs/runner.md`), which is how the Worker reviews |
 | `src/db/client.ts` | `Db`, the common query interface for D1, libSQL and Postgres, and `changedRows` |
-| `src/db/schema.ts` | D1 tables (Drizzle, SQLite dialect; the same ORM targets Postgres) |
+| `src/db/schema/` | D1 tables (Drizzle, SQLite dialect; the same ORM targets Postgres) |
 | `src/db/scoped.ts` | The only way to touch an account's rows: every query filters by the account |
 | `src/shared/` | What the Worker and the web share, with no Drizzle: the domain's types (from the contract where it has them), the `ocra-<provider>/<model>` form (`parseModelId`, `formatModelId`), the engine's reviewers and roles, the effort hint table. The web imports `src/` only from here, and only types from the contract (`test/shared-boundary.test.ts`) |
 | `src/audit-log.ts` | `GET /api/audit?kind=&since=&until=&after=&limit=`, the account's own audit log (web session): newest first, 50 a page by a cursor, each event with only its kind's fields (`AUDIT_FIELDS` in `src/shared/audit.ts`) |
