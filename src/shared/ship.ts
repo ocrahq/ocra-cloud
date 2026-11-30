@@ -65,7 +65,10 @@ export type ShipRepoView = {
   level: ShipLevel;
   /** At the Ship level: whether failed checks are fixed unasked. */
   checks: boolean;
-  /** At the Ship level: whether conflicts with the base branch are resolved unasked. */
+  /**
+   * At the Ship level: whether conflicts with the base branch are resolved
+   * unasked, and a branch brought up to date when that is all its merge waits for.
+   */
   conflicts: boolean;
   /** At the Ship level: whether drafts are reviewed and fixed too. */
   drafts: boolean;

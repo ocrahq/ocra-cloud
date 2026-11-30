@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { GITLAB_FINDING_THREAD_FIELDS } from "../auto-review/finding-threads.js";
+import { GITHUB_CURRENT_FIELDS } from "../auto-review/ship-current.js";
 import { GITHUB_SIGNAL_FIELDS } from "../merge-when-ready/hooks.js";
 import { GITHUB_COMMENT_FIELDS, GITLAB_COMMENT_FIELDS } from "../notify/comment-hooks.js";
 import { GITHUB_HOOK_FIELDS, GITLAB_HOOK_FIELDS } from "../notify/pull-hooks.js";
@@ -18,6 +19,7 @@ const GITHUB: readonly z.ZodType[] = [
   ...GITHUB_THREAD_FIELDS,
   ...GITHUB_SIGNAL_FIELDS,
   ...GITHUB_STACK_FIELDS,
+  ...GITHUB_CURRENT_FIELDS,
 ];
 const GITLAB: readonly z.ZodType[] = [
   ...GITLAB_HOOK_FIELDS,
