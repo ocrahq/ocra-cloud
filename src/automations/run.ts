@@ -9,6 +9,7 @@ import type { BotCredential, BotTokens } from "../platforms/bot.js";
 import { accessToken } from "../platforms/links.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import { platformsOf } from "../platforms/registry.js";
+import { retrySchedule } from "../retry-schedule.js";
 import { pullPageUrl } from "../review-pull.js";
 import {
   type AutomationAction,
@@ -21,6 +22,7 @@ import {
   type AutomationTrigger,
   MAX_AUTOMATION_PATHS,
 } from "../shared/index.js";
+
 import type { AppEnv } from "../types.js";
 import { assignReviewers } from "./assign.js";
 import { type ChangedPaths, pathsHold } from "./paths.js";
@@ -62,10 +64,9 @@ export type Runner = {
   env: Parameters<typeof accessToken>[1];
 };
 
+const RETRIES = retrySchedule([60_000, 5 * 60_000]);
 /** A transient failure is tried this many times in all, the first attempt included. */
-export const MAX_ATTEMPTS = 3;
-/** How long after a failed attempt (the first, the second) the next one is due. */
-const RETRY_DELAYS_MS = [60_000, 5 * 60_000];
+export const MAX_ATTEMPTS = RETRIES.maxAttempts;
 
 type Rule = Row<"automationRules">;
 export type Matched = { rules: Rule[]; skipped: { rule: Rule; reason: AutomationSkipReason }[] };
@@ -234,13 +235,12 @@ export function resultOf(
   now: Date,
 ): RunResult {
   const ok = actions.filter((d) => OK.includes(d.outcome)).length;
-  const delay = RETRY_DELAYS_MS[attempts - 1];
-  const again = retry && attempts < MAX_ATTEMPTS && delay !== undefined ? retry : null;
+  const retryAt = retry ? RETRIES.retryAt(attempts, now) : null;
   return {
     outcome: ok === actions.length ? "done" : ok === 0 ? "failed" : "partial",
     actions,
-    retry: again,
-    retryAt: again && delay !== undefined ? new Date(now.getTime() + delay) : null,
+    retry: retryAt ? retry : null,
+    retryAt,
   };
 }
 
