@@ -16,6 +16,7 @@ import {
 } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 import { MAX_REVIEW_REPOS } from "./enroll.js";
+import { shipRepoView } from "./ship.js";
 
 // Ship mode's settings (src/shared/ship.ts): the account's mode, what its
 // setup chose, and each enrolled repository's level and people lists. What
@@ -81,15 +82,6 @@ const settingsView = (row: Row<"shipSettings"> | undefined): ShipSettingsView =>
     checks: row?.fixChecks ?? true,
     drafts: row?.fixDrafts ?? false,
   },
-});
-
-export const shipRepoView = (r: Row<"reviewRepos">): ShipRepoView => ({
-  level: r.shipLevel,
-  checks: r.shipChecks,
-  conflicts: r.shipConflicts,
-  drafts: r.shipDrafts,
-  runsFor: r.shipRunsFor,
-  excluded: r.shipExcluded ?? [],
 });
 
 const shipChanged = (r: Row<"reviewRepos">) =>
