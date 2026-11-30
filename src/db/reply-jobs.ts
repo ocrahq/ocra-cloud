@@ -5,7 +5,7 @@ import { recoverLapsed } from "./job-recovery.js";
 import { repoRuns } from "./repo-lifecycle.js";
 import { replyJobs } from "./schema.js";
 
-// Answers to @ocra comments (reached through scoped() for an account's own,
+// Answers to @ocra-cloud comments (reached through scoped() for an account's own,
 // claimJob-style from the queue): one per comment, by the unique index, and
 // each claimed by one runner, by a compare-and-set on its state.
 

@@ -551,7 +551,7 @@ describe("review threads", () => {
   });
 });
 
-describe("@ocra commands", () => {
+describe("@ocra-cloud commands", () => {
   it("lists a pull request's commands, ends its pause and fails the stuck ones through an index", async () => {
     const seen: Captured[] = [];
     const db = drizzle(recording(seen));

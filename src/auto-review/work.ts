@@ -35,7 +35,7 @@ import { readHostedConfig, tightenedBy, underServer } from "./hosted-config.js";
 import { mendInput } from "./mend-round.js";
 
 // The server's half of a hosted job (ADR-0046, 4): claiming the next queued
-// review, answer to an @ocra comment, request for tests or docstrings,
+// review, answer to an @ocra-cloud comment, request for tests or docstrings,
 // round of a pull request's fix loop (./mend-work.ts),
 // pull request whose declined findings become learnings, or request for a
 // fix of a stored finding (./fix-work.ts), giving its run

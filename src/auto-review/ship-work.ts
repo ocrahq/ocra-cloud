@@ -14,7 +14,7 @@ import { fixPolicy, roundsSpent, type ShipReader } from "./ship.js";
 
 // Ship mode's step after a review: where the pull request's policy fixes
 // findings unasked, the review's open critical findings and warnings are
-// asked of its fix loop, as `@ocra fix` would ask them. Suggestions stay
+// asked of its fix loop, as `@ocra-cloud fix` would ask them. Suggestions stay
 // for people. The loop's round commits, the new head is reviewed again,
 // and this asks again, until nothing is left or the loop's own caps end it.
 

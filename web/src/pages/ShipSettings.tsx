@@ -25,7 +25,11 @@ const MINE: { value: ShipMine; label: string; says: string }[] = [
     label: "Follow repository",
     says: "What each repository's level says.",
   },
-  { value: "asked", label: "When I ask", says: "Commits fixes only when you comment @ocra fix." },
+  {
+    value: "asked",
+    label: "When I ask",
+    says: "Commits fixes only when you comment @ocra-cloud fix.",
+  },
   {
     value: "ship",
     label: "Ship",

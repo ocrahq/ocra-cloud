@@ -32,7 +32,7 @@ import type { AppEnv } from "./types.js";
 // reviewed one changes, and its user told of what concerns them; what
 // people do to the thread of a finding's comment is kept, and its merge,
 // approval, failed CI, label or leaving draft runs the automation rules on
-// it), an @ocra
+// it), an @ocra-cloud
 // comment its answer and a re-run of the pre-merge check its evaluation,
 // where the host does them. A pull request's change, review, check or status also moves the
 // intents armed to merge it when ready, and a failed check suite tells the

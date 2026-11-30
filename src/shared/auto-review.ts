@@ -20,7 +20,7 @@ export type LearnMode = (typeof LEARN_MODES)[number];
 export const DEFAULT_LEARN_MODE: LearnMode = "merge";
 
 /**
- * What a comment that is an `@ocra` command asks of a pull request
+ * What a comment that is an `@ocra-cloud` command asks of a pull request
  * (src/auto-review/commands.ts); any other mention is a question.
  */
 export const COMMENT_COMMANDS = [
@@ -39,7 +39,7 @@ export type CommentCommand = (typeof COMMENT_COMMANDS)[number];
 export const COMMENT_COMMAND_OUTCOMES = ["pending", "done", "refused", "failed"] as const;
 export type CommentCommandOutcome = (typeof COMMENT_COMMAND_OUTCOMES)[number];
 
-/** An `@ocra` command on a pull request as the console lists it: never its comment or who wrote it. */
+/** An `@ocra-cloud` command on a pull request as the console lists it: never its comment or who wrote it. */
 export type PullCommandView = {
   command: CommentCommand;
   outcome: CommentCommandOutcome;

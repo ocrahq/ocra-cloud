@@ -18,7 +18,7 @@ import { MEND_DEBOUNCE_MS } from "./mend-round.js";
 import type { AutoReviewService } from "./service.js";
 import { fixPolicy } from "./ship.js";
 
-// A comment with a line that is only `@ocra <command>` is a command, read
+// A comment with a line that is only `@ocra-cloud <command>` is a command, read
 // here before the question path (./replies.ts) and run once per comment,
 // after the webhook's answer. Only a person the platform says may push to
 // the repository is obeyed, as the bot reads it; a refusal is recorded and
@@ -27,7 +27,7 @@ import { fixPolicy } from "./ship.js";
 
 /** Platform calls one command makes: a token, the author's access, the work and the answer. */
 const MAX_CALLS = 40;
-/** Threads one `@ocra resolve` resolves; a second resolves the rest. */
+/** Threads one `@ocra-cloud resolve` resolves; a second resolves the rest. */
 const MAX_RESOLVED = 20;
 
 const WORDS: Record<string, CommentCommand> = {
@@ -42,10 +42,10 @@ const WORDS: Record<string, CommentCommand> = {
   "generate docstrings": "generate_docstrings",
 };
 
-const LINE = /^@ocra\s+([a-z]+(?:\s+[a-z]+)?)[.!]?$/i;
+const LINE = /^@ocra(?:-cloud)?\s+([a-z]+(?:\s+[a-z]+)?)[.!]?$/i;
 const FENCE = /^(```|~~~)/;
 
-/** The command of the first line outside a code block that is only `@ocra <command>`; null for a question. */
+/** The command of the first line outside a code block that is only `@ocra-cloud <command>`; null for a question. */
 export function parseCommand(body: string): CommentCommand | null {
   let fenced = false;
   for (const raw of body.split(/\r?\n/)) {
@@ -62,16 +62,16 @@ export function parseCommand(body: string): CommentCommand | null {
 const HELP = [
   "Commands for ocra, each on a line of its own (people with write access only):",
   "",
-  "- `@ocra review`: review the pull request's current head now",
-  "- `@ocra pause`: stop reviewing this pull request as it gains commits",
-  "- `@ocra resume`: review it as it gains commits again",
-  "- `@ocra resolve`: resolve ocra's open review threads",
-  "- `@ocra fix`: commit fixes for the open findings, where the repository lets ocra commit",
-  "- `@ocra stop`: stop fixing; a fix under way is the last",
-  "- `@ocra generate tests` or `@ocra generate docstrings`: commit them to the branch",
-  "- `@ocra help`: this list",
+  "- `@ocra-cloud review`: review the pull request's current head now",
+  "- `@ocra-cloud pause`: stop reviewing this pull request as it gains commits",
+  "- `@ocra-cloud resume`: review it as it gains commits again",
+  "- `@ocra-cloud resolve`: resolve ocra's open review threads",
+  "- `@ocra-cloud fix`: commit fixes for the open findings, where the repository lets ocra commit",
+  "- `@ocra-cloud stop`: stop fixing; a fix under way is the last",
+  "- `@ocra-cloud generate tests` or `@ocra-cloud generate docstrings`: commit them to the branch",
+  "- `@ocra-cloud help`: this list",
   "",
-  "Any other `@ocra` comment is a question ocra answers in its thread.",
+  "Any other `@ocra-cloud` comment is a question ocra answers in its thread.",
 ].join("\n");
 
 type Command = {
@@ -148,8 +148,8 @@ async function perform(run: Run, { command, number }: Command): Promise<Answer> 
       return {
         ok: true,
         text: (await data.commands.pause(repo.id, number))
-          ? "Paused: ocra no longer reviews this pull request as it gains commits. `@ocra review` still reviews it, `@ocra resume` turns this back on."
-          : "This pull request was paused already. `@ocra resume` turns its reviews back on.",
+          ? "Paused: ocra no longer reviews this pull request as it gains commits. `@ocra-cloud review` still reviews it, `@ocra-cloud resume` turns this back on."
+          : "This pull request was paused already. `@ocra-cloud resume` turns its reviews back on.",
       };
     case "resume":
       return {
@@ -222,11 +222,11 @@ async function resolve({ platform, bot, repo }: Run, number: number): Promise<An
   const text =
     open.length === 0
       ? "ocra has no open threads on this pull request."
-      : `Resolved ${resolved} of ocra's open threads.${left > 0 ? ` ${left} still open: \`@ocra resolve\` again for the rest.` : ""}`;
+      : `Resolved ${resolved} of ocra's open threads.${left > 0 ? ` ${left} still open: \`@ocra-cloud resolve\` again for the rest.` : ""}`;
   return { ok: left === 0 || resolved > 0, text };
 }
 
-const STOP_HINT = "`@ocra stop` stops it.";
+const STOP_HINT = "`@ocra-cloud stop` stops it.";
 
 /** Asks the loop to fix the open findings of the head that the judge kept. */
 async function fix(run: Run, number: number): Promise<Answer> {
@@ -234,7 +234,7 @@ async function fix(run: Run, number: number): Promise<Answer> {
   if ((await fixPolicy(run.db, data, repo, number)).mend !== "commit") {
     return {
       ok: true,
-      text: `ocra does not commit fixes to this repository yet: an admin turns on its Fixes on [Auto review](${run.consoleUrl}/auto-review), and \`@ocra fix\` then commits them.`,
+      text: `ocra does not commit fixes to this repository yet: an admin turns on its Fixes on [Auto review](${run.consoleUrl}/auto-review), and \`@ocra-cloud fix\` then commits them.`,
     };
   }
   const head = await headOf(run, number);
@@ -274,7 +274,7 @@ async function fix(run: Run, number: number): Promise<Answer> {
   const more = limited
     ? " Today's fixes ran out before the rest."
     : left > 0
-      ? ` ${left} more wait for another \`@ocra fix\`.`
+      ? ` ${left} more wait for another \`@ocra-cloud fix\`.`
       : "";
   return {
     ok: true,
@@ -297,9 +297,9 @@ async function stop(run: Run, number: number): Promise<Answer> {
   }
   const text = {
     stopped:
-      "Stopped: ocra runs no more fix rounds on this pull request. `@ocra fix` starts them again.",
+      "Stopped: ocra runs no more fix rounds on this pull request. `@ocra-cloud fix` starts them again.",
     stopping:
-      "Stopping: the round under way finishes and commits what it fixed, and ocra runs none after it. `@ocra fix` starts them again.",
+      "Stopping: the round under way finishes and commits what it fixed, and ocra runs none after it. `@ocra-cloud fix` starts them again.",
     idle: "ocra is not fixing this pull request.",
   }[stopped];
   return { ok: true, text };

@@ -13,8 +13,8 @@ import { useRead } from "../cache.js";
 import { ago } from "../format.js";
 import { useAction } from "../ui.js";
 
-// What `@ocra` comments asked of this pull request, and its pause: set and
-// lifted here as `@ocra pause` and `@ocra resume` do, without a comment.
+// What `@ocra-cloud` comments asked of this pull request, and its pause: set and
+// lifted here as `@ocra-cloud pause` and `@ocra-cloud resume` do, without a comment.
 // Shown only for a repository this account enrolled for reviews.
 
 const COMMAND: Record<CommentCommand, string> = {
@@ -93,7 +93,7 @@ function Commands(props: { repo: AutoReviewRepoView; number: number }) {
           <ul className="pull-command-rows small">
             {data.commands.map((c) => (
               <li key={`${c.createdAt}:${c.command}`}>
-                <span className="mono">@ocra {COMMAND[c.command]}</span>
+                <span className="mono">@ocra-cloud {COMMAND[c.command]}</span>
                 <span className={OUTCOME[c.outcome].tone}>{OUTCOME[c.outcome].text}</span>
                 <span className="subtle">{ago(c.createdAt)}</span>
               </li>

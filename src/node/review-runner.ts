@@ -126,7 +126,7 @@ async function runNext(runner: ReviewRunner, kind: WorkKind): Promise<boolean> {
 }
 
 export const runNextReview = (runner: ReviewRunner) => runNext(runner, "review");
-/** An answer to an @ocra comment. */
+/** An answer to an @ocra-cloud comment. */
 export const runNextReply = (runner: ReviewRunner) => runNext(runner, "reply");
 /** A request for tests or docstrings. */
 export const runNextGeneration = (runner: ReviewRunner) => runNext(runner, "generate");

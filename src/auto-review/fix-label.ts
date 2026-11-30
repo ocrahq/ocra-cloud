@@ -3,7 +3,7 @@ import { errorName, logError } from "../log.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import type { WorkSource } from "./work.js";
 
-// The label a pull request carries while its fix loop works for `@ocra fix`
+// The label a pull request carries while its fix loop works for `@ocra-cloud fix`
 // (./commands.ts): put on when the command queues a round, and taken off
 // once no round waits or runs, so whoever opens it sees that ocra is fixing.
 

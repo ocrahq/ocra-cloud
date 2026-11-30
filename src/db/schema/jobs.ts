@@ -52,7 +52,7 @@ export const reviewJobs = sqliteTable(
   ],
 );
 
-// An answer to an @ocra comment on an enrolled repository's pull request,
+// An answer to an @ocra-cloud comment on an enrolled repository's pull request,
 // one per comment: a webhook retried or delivered twice queues it once.
 export const replyJobs = sqliteTable(
   "reply_jobs",
@@ -271,7 +271,7 @@ export const mendJobs = sqliteTable(
     conflictItems: text("conflict_items", { mode: "json" }).$type<
       (Omit<MendConflictView, "regions"> & Partial<Pick<MendConflictView, "regions">>)[]
     >(),
-    /** `@ocra stop` came during a round: the loop runs none after it until it is asked again. */
+    /** `@ocra-cloud stop` came during a round: the loop runs none after it until it is asked again. */
     stop: integer("stop", { mode: "boolean" }).notNull().default(false),
     /** The bot put the fixing label on the pull request, which it takes off once no round waits or runs. */
     labeled: integer("labeled", { mode: "boolean" }).notNull().default(false),

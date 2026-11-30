@@ -4,7 +4,7 @@ import { gitlabHeaders } from "./gitlab-changes.js";
 import { platformSend } from "./http.js";
 import { LOGIN } from "./reviewers.js";
 
-// Whether a person may push to a repository, read as the bot: what an @ocra
+// Whether a person may push to a repository, read as the bot: what an @ocra-cloud
 // command asks of its comment's author (src/auto-review/commands.ts). The
 // platform answers from its own records; nothing in the comment is trusted.
 // And whether the signed-in user administers one, read with their own token:

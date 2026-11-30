@@ -36,7 +36,7 @@ function serve(view: PullCommandsView, repo: { automatic: boolean } | null, refu
 const press = (name: string) =>
   act(async () => void fireEvent.click(screen.getByRole("button", { name })));
 
-describe("the pull request's @ocra commands", () => {
+describe("the pull request's @ocra-cloud commands", () => {
   it("shows nothing for a repository this account has not enrolled", async () => {
     serve({ paused: false, commands: [] }, null);
     const { container } = render(<OcraCommands pull={pull} />);
@@ -93,9 +93,9 @@ describe("the pull request's @ocra commands", () => {
     const rows = [...(head.closest("details")?.querySelectorAll("li") ?? [])].map(
       (li) => li.textContent,
     );
-    expect(rows[0]).toContain("@ocra generate tests");
+    expect(rows[0]).toContain("@ocra-cloud generate tests");
     expect(rows[0]).toContain("Refused");
-    expect(rows[1]).toContain("@ocra review");
+    expect(rows[1]).toContain("@ocra-cloud review");
     expect(rows[1]).toContain("Done");
     expect(head.closest("details")?.textContent).toContain("may not push to the repository");
   });

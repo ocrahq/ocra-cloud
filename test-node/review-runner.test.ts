@@ -451,7 +451,7 @@ describe("a review job's run", () => {
     ]);
   });
 
-  it("answers an @ocra comment with `ocra reply` on it, after the review", async () => {
+  it("answers an @ocra-cloud comment with `ocra reply` on it, after the review", async () => {
     await scoped(s.host.db, accountId).replies.queue(repoId, 7, "502", true);
     await scoped(s.host.db, accountId).mergeChecks.add(
       repoId,

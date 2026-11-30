@@ -12,9 +12,9 @@ import {
 } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 
-// An enrolled repository's pull request as `@ocra` commands left it
+// An enrolled repository's pull request as `@ocra-cloud` commands left it
 // (./commands.ts): its newest commands and its pause, which the console
-// sets and lifts as `@ocra pause` and `@ocra resume` do, without a comment.
+// sets and lifts as `@ocra-cloud pause` and `@ocra-cloud resume` do, without a comment.
 
 /** A pull request's number as the platforms make them. */
 const number = z.coerce
