@@ -1,4 +1,5 @@
 import { audit } from "../audit.js";
+import type { AppBindings } from "../bindings.js";
 import { type CallBudget, item, uncapped, withCallLimit } from "../calls.js";
 import type { Db } from "../db/client.js";
 import { type Scoped, scoped } from "../db/scoped.js";
@@ -12,7 +13,6 @@ import type { CodePlatform } from "../platforms/platform.js";
 import { type LayerStanding, MAX_STACK, type OpenPull } from "../platforms/stacks.js";
 import { mergeMethodsOf, mergeOne } from "../pull-merge.js";
 import type { StackMergeLayer, StackMergeReason, StackMergeStep } from "../shared/index.js";
-import type { AppBindings } from "../types.js";
 import { enrolledRepo, mergeKey, queueRestacks } from "./restack.js";
 
 // A stack merge moved on, one claimed step at a time: the layer it is on is

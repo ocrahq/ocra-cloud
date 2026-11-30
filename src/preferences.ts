@@ -6,13 +6,14 @@ import type {
 } from "@open-cr-agent/cloud-contract";
 import { Hono } from "hono";
 import type { z } from "zod";
+import type { AppBindings } from "./bindings.js";
 import { catalogOf } from "./catalog.js";
 import { newId, type Scoped } from "./db/scoped.js";
 import { apiError, jsonBody } from "./http.js";
 import { preferencesBody, startingModels } from "./model-preferences.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
-import type { AppBindings, AppEnv } from "./types.js";
+import type { AppEnv } from "./types.js";
 
 // Default models for a review that configures none (ADR-0024 zero
 // configuration). The CLI reads them; only the web changes them.

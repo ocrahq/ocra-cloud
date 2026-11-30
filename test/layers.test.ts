@@ -41,6 +41,18 @@ const DB_MAY_IMPORT = [
   "src/time.ts",
 ];
 
+/** What the platform layer takes from outside itself and src/shared/; the database only as the scoped data's type. */
+const PLATFORMS_MAY_IMPORT = [
+  "src/bindings.ts",
+  "src/calls.ts",
+  "src/codeowners.ts",
+  "src/crypto.ts",
+  "src/deadline.ts",
+  "src/keyring.ts",
+  "src/time.ts",
+  "src/db/scoped.ts",
+];
+
 describe("the Worker's layers", () => {
   it("keep route modules at the edge: only routes and the hosts' entries import them", () => {
     expect(Object.keys(files).filter(mountsRoutes).length).toBeGreaterThan(50);
@@ -60,6 +72,23 @@ describe("the Worker's layers", () => {
         !DB_MAY_IMPORT.includes(to),
     );
     expect(outward).toEqual([]);
+  });
+
+  it("keep the platform layer below the features that use it", () => {
+    const outward = imports.filter(
+      ([from, to]) =>
+        from.startsWith("src/platforms/") &&
+        !to.startsWith("src/platforms/") &&
+        !to.startsWith("src/shared/") &&
+        !PLATFORMS_MAY_IMPORT.includes(to),
+    );
+    expect(outward).toEqual([]);
+    const values = Object.entries(files)
+      .filter(([file]) => file.startsWith("src/platforms/"))
+      .flatMap(([file, text]) =>
+        [...text.matchAll(/^import (?!type\b)[^;]*from "\.\.\/db\//gm)].map(() => file),
+      );
+    expect(values).toEqual([]);
   });
 
   it("keep those leaves free of the rest of the Worker", () => {

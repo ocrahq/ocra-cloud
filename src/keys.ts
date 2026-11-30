@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { audit, auditRow } from "./audit.js";
+import type { AppBindings } from "./bindings.js";
 import { catalogOf } from "./catalog.js";
 import { config } from "./config.js";
 import { encryptSecret, keyBinding } from "./crypto.js";
@@ -12,7 +13,7 @@ import type { Provider } from "./providers.js";
 import { perMinute } from "./rate.js";
 import { needsRecentSignIn, requireSession } from "./session.js";
 import { DAY } from "./time.js";
-import type { AppBindings, AppEnv } from "./types.js";
+import type { AppEnv } from "./types.js";
 
 // The user's model keys: stored encrypted, one per provider, never returned.
 // A provider the server holds the key for (MODEL_ENDPOINTS) is listed as

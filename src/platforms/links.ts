@@ -1,8 +1,8 @@
+import type { AppBindings } from "../bindings.js";
 import { callsRefused } from "../calls.js";
 import { decryptWithAny, encryptSecret, type MasterKeys, platformTokenBinding } from "../crypto.js";
 import type { Scoped } from "../db/scoped.js";
 import { masterKeys } from "../keyring.js";
-import type { AppBindings } from "../types.js";
 import type { CodePlatform, LinkedUser, TokenAnswer } from "./platform.js";
 
 // The account's token on each code platform: stored when the user connects

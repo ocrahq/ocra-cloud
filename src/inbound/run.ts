@@ -2,6 +2,7 @@ import { type EnrollWork, enrollAdded } from "../auto-review/auto-enroll.js";
 import { keepGitlabFindingThread, onceEach } from "../auto-review/finding-threads.js";
 import { mendFailedChecks } from "../auto-review/mend-checks.js";
 import { keepReviewedPaths, type PathReader } from "../auto-review/paths.js";
+import type { AppBindings } from "../bindings.js";
 import { type CallBudget, item, uncapped } from "../calls.js";
 import type { Db } from "../db/client.js";
 import {
@@ -32,7 +33,6 @@ import {
   moveStacks,
   type RetargetedPull,
 } from "../stack-merge/hooks.js";
-import type { AppBindings } from "../types.js";
 
 // A delivery's side effects after its answer: telling the account's
 // channels (and, of a GitLab note, keeping what it says of a finding's

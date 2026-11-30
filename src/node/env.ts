@@ -1,5 +1,6 @@
 import { createPrivateKey } from "node:crypto";
 import { botSettingsFrom, gitlabReviews, runnerTokenFrom } from "../auto-review/remote.js";
+import type { AppBindings } from "../bindings.js";
 import { catalogOf } from "../catalog.js";
 import { retentionDaysOf } from "../config.js";
 import { graphPolicy } from "../graph/policy.js";
@@ -7,7 +8,6 @@ import { instanceAdminsOf } from "../instance-admins.js";
 import { startingModels } from "../model-preferences.js";
 import { githubHostOf } from "../platforms/registry.js";
 import { allowEntriesOf } from "../sign-in-allow.js";
-import type { AppBindings } from "../types.js";
 import { rateLimits } from "./limits.js";
 
 // A self-hosted server's settings come from its environment variables, with

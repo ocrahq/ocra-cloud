@@ -1,4 +1,4 @@
-import type { AppBindings } from "../types.js";
+import type { AppBindings } from "../bindings.js";
 import { type GithubClient, github } from "./github.js";
 import { GITHUB_COM, type GithubHost, githubHost } from "./github-host.js";
 import { type GitlabClient, gitlab } from "./gitlab.js";
