@@ -18,7 +18,7 @@ import { LearningForm } from "../learnings/learning-form.js";
 import { ChangeOutcome } from "../learnings/outcome.js";
 import { Proposals } from "../learnings/proposals.js";
 import { type RepoChoice, useRepoChoice } from "../repo-choice.js";
-import { ActionError, LoadError, Loading, PageHead, useAction, useLoad } from "../ui.js";
+import { ActionError, LoadError, Loading, PageHead, useAction } from "../ui.js";
 
 // A repository's learnings, read live from its default branch as the user,
 // with the pull requests proposing more. Every change is a commit of the
@@ -51,10 +51,7 @@ export function Learnings() {
 function RepoLearnings(props: { at: RepoChoice }) {
   const query = new URLSearchParams(props.at).toString();
   const [after, setAfter] = useState<string | null>(null);
-  const page = useLoad(
-    () => api<LearningsView>(`/learnings?${query}${after ? `&after=${after}` : ""}`),
-    [query, after],
-  );
+  const page = useRead<LearningsView>(`/learnings?${query}${after ? `&after=${after}` : ""}`);
   const proposals = useRead<LearningProposalsView>(`/learnings/proposals?${query}`);
   const [editing, setEditing] = useState<LearningView | "new" | null>(null);
   const [change, setChange] = useState<LearningChangeView | null>(null);

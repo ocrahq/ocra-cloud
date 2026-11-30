@@ -14,7 +14,7 @@ import { api } from "../api.js";
 import { useCached } from "../cache.js";
 import { count, time } from "../format.js";
 import { AddGlyph } from "../glyphs.js";
-import { ActionError, LoadError, Loading, useAction, useLoad } from "../ui.js";
+import { ActionError, LoadError, Loading, useAction } from "../ui.js";
 import { ReportEditor, reportBody, whenOf } from "./report-editor.js";
 
 // Reports the account defines itself: each goes on its own cadence, counts
@@ -31,12 +31,10 @@ export function ScheduledReports(props: {
   const list = useCached("/scheduled-reports", () =>
     api<ScheduledReportsView>("/scheduled-reports"),
   );
-  const repos = useLoad(
-    () =>
-      props.enrolls
-        ? api<{ repos: AutoReviewRepoView[] }>("/auto-review/repos")
-        : Promise.resolve({ repos: [] }),
-    [props.enrolls],
+  const repos = useCached(props.enrolls ? "/auto-review/repos" : "auto-review:off", () =>
+    props.enrolls
+      ? api<{ repos: AutoReviewRepoView[] }>("/auto-review/repos")
+      : Promise.resolve({ repos: [] }),
   );
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
