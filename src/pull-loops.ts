@@ -9,7 +9,7 @@ import type { AppEnv } from "./types.js";
 
 const UNRESOLVED = new Set(["proposed", "rejected", "deferred", "needs_human"]);
 
-function loopFacts(job: Row<"mendJobs">): PullLoopFacts {
+export function loopFacts(job: Row<"mendJobs">): PullLoopFacts {
   return {
     running: job.state === "running" || (job.state === "queued" && !job.stop),
     failed: job.state === "failed" || job.state === "superseded",

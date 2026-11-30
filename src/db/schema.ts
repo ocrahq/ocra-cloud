@@ -437,8 +437,8 @@ export const preferences = sqliteTable("preferences", {
 });
 
 // An account's Ship mode (src/shared/ship.ts), one row: which mode it is
-// in, what its setup chose, and what ocra does on its own pull requests.
-// No row is Classic, never set up.
+// in, what its setup chose, and what ocra does on its own pull requests,
+// merging them as the user included. No row is Classic, never set up.
 export const shipSettings = sqliteTable("ship_settings", {
   accountId: accountId().primaryKey(),
   mode: text("mode", { enum: SHIP_MODES }).notNull().default("classic"),
@@ -449,6 +449,7 @@ export const shipSettings = sqliteTable("ship_settings", {
   fixFindings: integer("fix_findings", { mode: "boolean" }).notNull().default(true),
   fixChecks: integer("fix_checks", { mode: "boolean" }).notNull().default(true),
   fixDrafts: integer("fix_drafts", { mode: "boolean" }).notNull().default(false),
+  mergeMine: integer("merge_mine", { mode: "boolean" }).notNull().default(false),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
 });
@@ -982,18 +983,15 @@ export const reviewRepos = sqliteTable(
      * `commit`.
      */
     mendChecks: integer("mend_checks", { mode: "boolean" }).notNull().default(false),
-    /**
-     * Whether a round resolves a pull request's merge conflicts and pushes
-     * them as a merge commit of the base branch (ADR-0079). Only at the
-     * level `commit`.
-     */
+    /** Whether a round pushes merge conflicts resolved as a merge of the base (ADR-0079); `commit` only. */
     mendConflicts: integer("mend_conflicts", { mode: "boolean" }).notNull().default(false),
     /** How far ocra goes in Ship mode (src/auto-review/ship.ts); Classic reads the ones above. */
     shipLevel: text("ship_level", { enum: SHIP_LEVELS }).notNull().default(DEFAULT_SHIP_LEVEL),
-    /** At the Ship level: failed checks, conflicts and drafts, each fixed unasked or not. */
+    /** At the Ship level: failed checks, conflicts, drafts each fixed unasked or not, and merging. */
     shipChecks: integer("ship_checks", { mode: "boolean" }).notNull().default(true),
     shipConflicts: integer("ship_conflicts", { mode: "boolean" }).notNull().default(true),
     shipDrafts: integer("ship_drafts", { mode: "boolean" }).notNull().default(false),
+    shipMerge: integer("ship_merge", { mode: "boolean" }).notNull().default(false),
     /** Logins whose pull requests Ship acts on unasked; null for everyone's. */
     shipRunsFor: text("ship_runs_for", { mode: "json" }).$type<string[]>(),
     /** Logins whose pull requests Ship fixes only when a person asks. */

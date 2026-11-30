@@ -58,6 +58,8 @@ export type ShipSettingsView = {
   newRepos: ShipLevel;
   mine: ShipMine;
   custom: ShipCustom;
+  /** The user lets Ship merge their own pull requests as them, where a repository's Ship merges. */
+  mergeMine: boolean;
 };
 
 /** A repository's Ship settings, as the console shows and changes them. */
@@ -78,6 +80,11 @@ export type ShipRepoView = {
   excluded: string[];
   /** Fix rounds Ship starts unasked on one pull request, 1 to MAX_SHIP_ROUNDS. */
   rounds: number;
+  /**
+   * At the Ship level: whether a pull request Ship is done with is set to
+   * merge when ready, as its author and only where they let it (`mergeMine`).
+   */
+  merge: boolean;
 };
 
 /**

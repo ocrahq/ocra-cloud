@@ -108,7 +108,7 @@ export async function keepCurrent(
 }
 
 /** The open pull requests the signal is of: the one it names, those at its head, or those on its base. */
-async function pullsOf(data: Scoped, repo: Row<"reviewRepos">, signal: CurrentSignal) {
+export async function pullsOf(data: Scoped, repo: Row<"reviewRepos">, signal: CurrentSignal) {
   if ("number" in signal) return [signal.number];
   const where =
     "head" in signal

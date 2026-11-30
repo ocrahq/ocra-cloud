@@ -6,6 +6,7 @@ import {
 } from "@open-cr-agent/cloud-contract";
 import { type Context, Hono } from "hono";
 import type { z } from "zod";
+import { shipMerge } from "./auto-review/ship-merge.js";
 import { shipReviewed } from "./auto-review/ship-work.js";
 import { reviewedEvent } from "./automations/reviewed.js";
 import { automate } from "./automations/run.js";
@@ -208,8 +209,9 @@ async function announce(c: Context<AppEnv>, id: string) {
 /**
  * Evaluates the pre-merge checks of the reviewed pull request again, now
  * that its head has a review, and in Ship mode asks its fix loop for what
- * the review found (./auto-review/ship-work.ts), when this account enrolled
- * its repository on a platform this deployment serves; a review naming any
+ * the review found (./auto-review/ship-work.ts), or with nothing to fix
+ * sets it to merge where Ship merges (./auto-review/ship-merge.ts), when
+ * this account enrolled its repository on a platform this deployment serves; a review naming any
  * other host is not one.
  */
 async function recheckPull(c: Context<AppEnv>, id: string) {
@@ -225,7 +227,10 @@ async function recheckPull(c: Context<AppEnv>, id: string) {
   service.checkPull?.(c.var.data.accountId, repo.id, pull.number);
   const reader = { db: c.var.db, bots: c.var.bots, platforms };
   const shipped = { number: pull.number, head: pull.head, repository: review.prRepository ?? "" };
-  await shipReviewed(reader, c.var.data, repo, shipped, service.kick, new Date());
+  const asked = await shipReviewed(reader, c.var.data, repo, shipped, service.kick, new Date());
+  if (asked > 0) return;
+  const merges = { db: c.var.db, env: c.env, platforms, out: publicOutbox(c) };
+  await shipMerge(merges, c.var.data, repo, pull.number);
 }
 
 // One review with its findings, for the web's detail page.

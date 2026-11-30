@@ -18,7 +18,8 @@ import { fixPolicy, roundsSpent, type ShipReader } from "./ship.js";
 // for people. The loop's round commits, the new head is reviewed again,
 // and this asks again, until nothing is left or the loop's own caps end it.
 
-const severe = (f: Row<"findings">) =>
+/** A finding Ship fixes unasked. */
+export const severe = (f: Row<"findings">) =>
   (SHIP_SEVERITIES as readonly string[]).includes(f.severity) && !f.lowConfidence;
 
 /**

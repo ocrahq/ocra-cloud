@@ -57,6 +57,7 @@ describe("the settings", () => {
       newRepos: "asked",
       mine: "repository",
       custom: { findings: true, checks: true, drafts: false },
+      mergeMine: false,
     });
     const put = await putShip({
       mode: "ship",
@@ -103,6 +104,7 @@ describe("the settings", () => {
       runsFor: ["mona", "hubot"],
       excluded: ["octocat"],
       rounds: 6,
+      merge: false,
     });
     expect(await repo()).toMatchObject({ mend: "propose", shipLevel: "ship" });
     expect(await (await putRepo({ rounds: 3 })).json()).toMatchObject({ rounds: 3 });

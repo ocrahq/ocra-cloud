@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, lt, or, type SQL, sql } from "drizzle-orm";
 import type { MergeIntentReason, MergeIntentState } from "../shared/index.js";
 import { changedRows, type Db, first } from "./client.js";
 import { closedPulls, mergeIntents, reviewRepos } from "./schema.js";
@@ -32,6 +32,38 @@ export function accountMergeIntents(db: Db, accountId: string) {
     );
   const claimedBy = (id: string, claim: Date) =>
     and(eq(t.accountId, accountId), eq(t.id, id), eq(t.state, "merging"), eq(t.claimedAt, claim));
+  const upsert = async (intent: Arming, now: Date, replaces: SQL) => {
+    const fields = {
+      method: intent.method,
+      mode: intent.mode,
+      head: intent.head,
+      keepOnPush: intent.keepOnPush,
+      armedBy: intent.armedBy,
+      state: "armed" as const,
+      reason: null,
+      claimedAt: null,
+      finishedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await db
+      .insert(t)
+      .values({
+        id: crypto.randomUUID(),
+        accountId,
+        platform: intent.platform,
+        host: intent.host,
+        fullName: intentPath(intent.fullName),
+        number: intent.number,
+        ...fields,
+      })
+      .onConflictDoUpdate({
+        target: [t.accountId, t.platform, t.host, t.fullName, t.number],
+        set: fields,
+        // The conflict is on a key that starts with the account: the row is its own.
+        setWhere: replaces,
+      });
+  };
   return {
     of: (key: PullKey, number: number): Promise<MergeIntent | undefined> =>
       db
@@ -60,38 +92,28 @@ export function accountMergeIntents(db: Db, accountId: string) {
      * now stands.
      */
     async arm(intent: Arming, now: Date): Promise<MergeIntent | undefined> {
-      const fields = {
-        method: intent.method,
-        mode: intent.mode,
-        head: intent.head,
-        keepOnPush: intent.keepOnPush,
-        armedBy: intent.armedBy,
-        state: "armed" as const,
-        reason: null,
-        claimedAt: null,
-        finishedAt: null,
-        createdAt: now,
-        updatedAt: now,
-      };
-      await db
-        .insert(t)
-        .values({
-          id: crypto.randomUUID(),
-          accountId,
-          platform: intent.platform,
-          host: intent.host,
-          fullName: intentPath(intent.fullName),
-          number: intent.number,
-          ...fields,
-        })
-        .onConflictDoUpdate({
-          target: [t.accountId, t.platform, t.host, t.fullName, t.number],
-          set: fields,
-          // The conflict is on a key that starts with the account: the row is its own.
-          // A merge whose claim lapsed (its runner died) is armed again.
-          setWhere: sql`(${t.state} <> 'merging' OR ${t.claimedAt} < ${now.getTime() - MERGE_LEASE_MS})`,
-        });
+      // A merge whose claim lapsed (its runner died) is armed again.
+      await upsert(
+        intent,
+        now,
+        sql`(${t.state} <> 'merging' OR ${t.claimedAt} < ${now.getTime() - MERGE_LEASE_MS})`,
+      );
       return this.of(intent, intent.number);
+    },
+
+    /**
+     * Arms the pull request at a head it was never armed at, while nothing
+     * of it is armed or merging: one a person cancelled at that head stays
+     * so. The new row; undefined when it was not armed.
+     */
+    async armOnce(intent: Arming, now: Date): Promise<MergeIntent | undefined> {
+      await upsert(
+        intent,
+        now,
+        sql`${t.head} <> ${intent.head} AND ${t.state} NOT IN ('armed', 'merging')`,
+      );
+      const row = await this.of(intent, intent.number);
+      return row?.state === "armed" && row.createdAt.getTime() === now.getTime() ? row : undefined;
     },
 
     /**

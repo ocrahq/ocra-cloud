@@ -75,7 +75,9 @@ export function useShip(able: boolean) {
   return { ...now, mode, ship: mode === "ship" };
 }
 
-export type ShipPatch = Partial<Pick<ShipSettingsView, "mode" | "newRepos" | "mine">> & {
+export type ShipPatch = Partial<
+  Pick<ShipSettingsView, "mode" | "newRepos" | "mine" | "mergeMine">
+> & {
   setUp?: true;
   custom?: Partial<ShipCustom>;
   /** New levels of enrolled repositories, by id. */
