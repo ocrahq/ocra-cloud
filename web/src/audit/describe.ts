@@ -29,6 +29,7 @@ export const KIND_GROUPS: { label: string; kinds: [AuditKind, string][] }[] = [
       ["settings.changed", "Review settings changed"],
       ["ship.mode_changed", "Mode switched"],
       ["ship.settings_changed", "Ship mode settings changed"],
+      ["ship.merge_mine_changed", "Ship merges changed"],
       ["sharing.changed", "Sharing changed"],
       ["sharing.hosted_changed", "Hosted findings changed"],
       ["budget.changed", "Budget changed"],
@@ -104,6 +105,7 @@ export const KIND_GROUPS: { label: string; kinds: [AuditKind, string][] }[] = [
       ["pull.mend_requested", "Fixes asked of ocra"],
       ["pull.ship_fix_requested", "Fixes started by Ship"],
       ["pull.ship_branch_updated", "Branch updated by Ship"],
+      ["pull.ship_merge_armed", "Set to merge by Ship"],
       ["pull.mend_stopped", "Fixes stopped"],
       ["pull.mend_conflicts_requested", "Merge conflicts asked of ocra"],
       ["pull.mend_committed", "Fixes committed by ocra"],
@@ -220,6 +222,10 @@ export function describe(e: AuditEventView): string {
       return e.detail.mode === "ship" ? "Switched to Ship mode" : "Switched back to Classic";
     case "ship.settings_changed":
       return `Set Ship mode to ${shipMine(e.detail.mine)} on your pull requests, and ${shipLevel(e.detail.newRepos)} on new repositories`;
+    case "ship.merge_mine_changed":
+      return e.detail.on
+        ? "Let Ship merge your pull requests as you, where a repository allows it"
+        : "Stopped Ship from merging your pull requests";
     case "sharing.changed":
       if (e.detail.shareFindings === undefined) return "Changed sharing findings";
       return e.detail.shareFindings
@@ -340,6 +346,8 @@ export function describe(e: AuditEventView): string {
       return `Ship asked ocra to fix ${counted(e.detail.findings, "finding")} on ${named(e.detail.pull, "a pull request")}`;
     case "pull.ship_branch_updated":
       return `Ship brought ${named(e.detail.pull, "a pull request")} up to date with its base${noted(e.detail.head?.slice(0, 7))}`;
+    case "pull.ship_merge_armed":
+      return `Ship set ${named(e.detail.pull, "a pull request")} to merge when ready, as you${noted(e.detail.head?.slice(0, 7))}`;
     case "pull.mend_conflicts_requested":
       return e.detail.suggest
         ? `Asked ocra to suggest how to resolve the merge conflicts of ${named(e.detail.pull, "a pull request")}`

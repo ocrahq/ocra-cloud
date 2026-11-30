@@ -144,6 +144,20 @@ export function ShipSettings() {
           <p className="subtle small m-0">
             A repository at Review only stays there, whatever you choose.
           </p>
+          <div className="ship-switch-row">
+            <Switch
+              aria-label="Merge my pull requests when ready"
+              checked={settings.mergeMine}
+              onCheckedChange={(on) => save.run({ mergeMine: on })}
+            />
+            <span className="stack-tight">
+              <span>Merge my pull requests when ready</span>
+              <span className="subtle small">
+                Where a repository turned on Merge when ready, ocra sets a pull request it is done
+                with to merge as you, once checks and required reviews pass. A push disarms it.
+              </span>
+            </span>
+          </div>
         </div>
       </section>
 
@@ -173,7 +187,7 @@ export function ShipSettings() {
         <div className="card-pad row-gap center wrap">
           <span className="grow subtle small">
             ocra never approves a pull request. It merges one only where someone turned on Merge
-            when ready.
+            when ready, and then as its author.
           </span>
           {settings.setUp && (
             <Button type="button" variant="outline" onClick={openShipSetup}>

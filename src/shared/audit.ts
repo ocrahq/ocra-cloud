@@ -24,6 +24,8 @@ export type AuditDetails = {
   "ship.mode_changed": { mode: string };
   /** What Ship does on new repositories and on the account's own pull requests. */
   "ship.settings_changed": { newRepos: string; mine: string };
+  /** Whether Ship may merge the user's own pull requests as them. */
+  "ship.merge_mine_changed": { on: boolean };
   "sharing.changed": { shareFindings: boolean; deleted: number };
   "sharing.hosted_changed": { hostedFindings: boolean; deleted: number };
   "budget.changed": { dailyCalls: number | null };
@@ -59,6 +61,7 @@ export type AuditDetails = {
     runsFor: number | null;
     excluded: number;
     rounds: number;
+    merge: boolean;
   };
   "auto_review.unenrolled": { repo: string };
   "auto_review.renamed": { repo: string; previous: string };
@@ -87,6 +90,8 @@ export type AuditDetails = {
   "pull.ship_fix_requested": Pull & { findings: number };
   /** Ship mode brought a branch up to date, when being behind its base was all that held the merge. */
   "pull.ship_branch_updated": Pull & { head: string };
+  /** Ship mode set a pull request it was done with to merge when ready, as its author. */
+  "pull.ship_merge_armed": Pull & { head: string; method: string };
   /** A person stopped the pull request's fix loop from the console. */
   "pull.mend_stopped": Pull & { outcome: string };
   /** The pull request's merge conflicts asked of its fix loop: resolved, or only a resolution suggested. */
@@ -140,6 +145,7 @@ export const AUDIT_FIELDS: { readonly [K in AuditKind]: readonly (keyof AuditDet
   "settings.changed": ["keys", "version"],
   "ship.mode_changed": ["mode"],
   "ship.settings_changed": ["newRepos", "mine"],
+  "ship.merge_mine_changed": ["on"],
   "sharing.changed": ["shareFindings", "deleted"],
   "sharing.hosted_changed": ["hostedFindings", "deleted"],
   "budget.changed": ["dailyCalls"],
@@ -165,7 +171,7 @@ export const AUDIT_FIELDS: { readonly [K in AuditKind]: readonly (keyof AuditDet
   "auto_review.learn_changed": ["repo", "learn"],
   "auto_review.restack_changed": ["repo", "restack"],
   "auto_review.mend_changed": ["repo", "mend", "checks", "conflicts"],
-  "auto_review.ship_changed": ["repo", "level", "runsFor", "excluded", "rounds"],
+  "auto_review.ship_changed": ["repo", "level", "runsFor", "excluded", "rounds", "merge"],
   "auto_review.unenrolled": ["repo"],
   "auto_review.renamed": ["repo", "previous"],
   "auto_review.paused": ["repo", "reason"],
@@ -188,6 +194,7 @@ export const AUDIT_FIELDS: { readonly [K in AuditKind]: readonly (keyof AuditDet
   "pull.mend_requested": ["pull", "findings"],
   "pull.ship_fix_requested": ["pull", "findings"],
   "pull.ship_branch_updated": ["pull", "head"],
+  "pull.ship_merge_armed": ["pull", "head", "method"],
   "pull.mend_stopped": ["pull", "outcome"],
   "pull.mend_conflicts_requested": ["pull", "suggest"],
   "pull.mend_committed": ["pull", "head", "commit", "fixed", "merged"],

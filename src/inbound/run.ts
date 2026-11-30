@@ -3,6 +3,7 @@ import { keepGitlabFindingThread, onceEach } from "../auto-review/finding-thread
 import { mendFailedChecks } from "../auto-review/mend-checks.js";
 import { keepReviewedPaths, type PathReader } from "../auto-review/paths.js";
 import { githubCurrent, keepCurrentOn } from "../auto-review/ship-current.js";
+import { shipMergeOn } from "../auto-review/ship-merge.js";
 import type { AppBindings } from "../bindings.js";
 import { type CallBudget, item, uncapped } from "../calls.js";
 import type { Db } from "../db/client.js";
@@ -133,7 +134,9 @@ async function runStep(
     const current = githubCurrent(row.event, body);
     const repo = current && (await reviewRepoFor(db, "github", row.host, current.repoId));
     if (current && repo) {
-      await keepCurrentOn(reader, scoped(db, repo.accountId), repo, current.signal);
+      const data = scoped(db, repo.accountId);
+      await keepCurrentOn(reader, data, repo, current.signal);
+      await shipMergeOn(merges, data, repo, current.signal);
     }
     return;
   }

@@ -29,6 +29,7 @@ const REPO: AutoReviewRepoView = {
     runsFor: null,
     excluded: [],
     rounds: 6,
+    merge: false,
   },
   hasAccessToken: false,
   accessTokenBot: null,

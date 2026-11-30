@@ -34,6 +34,7 @@ const settingsBody = z
       .object({ findings: z.boolean(), checks: z.boolean(), drafts: z.boolean() })
       .partial()
       .strict(),
+    mergeMine: z.boolean(),
     /** Levels for repositories the account enrolled, by id, as the setup's last step sets them. */
     repos: z
       .record(z.string().max(64), z.enum(SHIP_LEVELS))
@@ -59,6 +60,7 @@ const repoBody = z
     runsFor: logins.nullable(),
     excluded: logins,
     rounds: z.number().int().min(1).max(MAX_SHIP_ROUNDS),
+    merge: z.boolean(),
   })
   .partial()
   .strict();
@@ -84,6 +86,7 @@ const settingsView = (row: Row<"shipSettings"> | undefined): ShipSettingsView =>
     checks: row?.fixChecks ?? true,
     drafts: row?.fixDrafts ?? false,
   },
+  mergeMine: row?.mergeMine ?? false,
 });
 
 const shipChanged = (r: Row<"reviewRepos">) =>
@@ -93,6 +96,7 @@ const shipChanged = (r: Row<"reviewRepos">) =>
     runsFor: r.shipRunsFor?.length ?? null,
     excluded: r.shipExcluded?.length ?? 0,
     rounds: r.shipRounds,
+    merge: r.shipMerge,
   });
 
 const readSettings = (c: Context<AppEnv>) => c.var.data.findOne("shipSettings", {});
@@ -123,6 +127,7 @@ export function shipRoute() {
           checks: body.custom?.checks ?? before.custom.checks,
           drafts: body.custom?.drafts ?? before.custom.drafts,
         },
+        mergeMine: body.mergeMine ?? before.mergeMine,
       };
       const row = {
         mode: after.mode,
@@ -131,10 +136,12 @@ export function shipRoute() {
         fixFindings: after.custom.findings,
         fixChecks: after.custom.checks,
         fixDrafts: after.custom.drafts,
+        mergeMine: after.mergeMine,
         updatedAt: now,
         ...(body.setUp && !before.setUp ? { setUpAt: now } : {}),
       };
       const moved = after.mode !== before.mode;
+      const merging = after.mergeMine !== before.mergeMine;
       const chose = after.newRepos !== before.newRepos || after.mine !== before.mine;
       const levels = body.repos ?? {};
       // A repository removed since the setup read the list is left out.
@@ -152,6 +159,9 @@ export function shipRoute() {
         w.upsert("shipSettings", row, ["accountId"]),
         ...(moved
           ? [w.insert("auditEvents", auditRow("ship.mode_changed", { mode: after.mode }))]
+          : []),
+        ...(merging
+          ? [w.insert("auditEvents", auditRow("ship.merge_mine_changed", { on: after.mergeMine }))]
           : []),
         ...(chose
           ? [
@@ -184,6 +194,7 @@ export function shipRoute() {
         shipRunsFor: runsFor && distinct(runsFor),
         shipExcluded: distinct(body.excluded ?? repo.shipExcluded ?? []),
         shipRounds: body.rounds ?? repo.shipRounds,
+        shipMerge: body.merge ?? repo.shipMerge,
       };
       const kept = { ...repo, ...changes };
       await c.var.data.batch((w) => [

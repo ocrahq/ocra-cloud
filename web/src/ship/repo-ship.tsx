@@ -18,7 +18,7 @@ import { LEVEL } from "./levels.js";
 
 type Runs = "all" | "listed";
 
-const FIXES: { key: "checks" | "conflicts" | "drafts"; name: string; says: string }[] = [
+const FIXES: { key: "checks" | "conflicts" | "drafts" | "merge"; name: string; says: string }[] = [
   {
     key: "checks",
     name: "Fix failed checks",
@@ -33,6 +33,11 @@ const FIXES: { key: "checks" | "conflicts" | "drafts"; name: string; says: strin
     key: "drafts",
     name: "Ship drafts too",
     says: "Off: a draft waits until it is ready for review.",
+  },
+  {
+    key: "merge",
+    name: "Merge when ready",
+    says: "Once a pull request has nothing left to fix, ocra sets it to merge when ready as its author, where the author allowed it. A push disarms it.",
   },
 ];
 
