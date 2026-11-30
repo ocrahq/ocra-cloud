@@ -1,0 +1,1 @@
+ALTER TABLE `review_repos` ADD `ship_rounds` integer DEFAULT 6 NOT NULL;

@@ -8,6 +8,7 @@ import { requireSession } from "../session.js";
 import {
   DEFAULT_SHIP_LEVEL,
   MAX_SHIP_PEOPLE,
+  MAX_SHIP_ROUNDS,
   SHIP_LEVELS,
   SHIP_MINE,
   SHIP_MODES,
@@ -57,6 +58,7 @@ const repoBody = z
     drafts: z.boolean(),
     runsFor: logins.nullable(),
     excluded: logins,
+    rounds: z.number().int().min(1).max(MAX_SHIP_ROUNDS),
   })
   .partial()
   .strict();
@@ -90,6 +92,7 @@ const shipChanged = (r: Row<"reviewRepos">) =>
     level: r.shipLevel,
     runsFor: r.shipRunsFor?.length ?? null,
     excluded: r.shipExcluded?.length ?? 0,
+    rounds: r.shipRounds,
   });
 
 const readSettings = (c: Context<AppEnv>) => c.var.data.findOne("shipSettings", {});
@@ -180,6 +183,7 @@ export function shipRoute() {
         shipDrafts: body.drafts ?? repo.shipDrafts,
         shipRunsFor: runsFor && distinct(runsFor),
         shipExcluded: distinct(body.excluded ?? repo.shipExcluded ?? []),
+        shipRounds: body.rounds ?? repo.shipRounds,
       };
       const kept = { ...repo, ...changes };
       await c.var.data.batch((w) => [

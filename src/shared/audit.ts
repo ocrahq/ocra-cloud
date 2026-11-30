@@ -58,6 +58,7 @@ export type AuditDetails = {
     level: string;
     runsFor: number | null;
     excluded: number;
+    rounds: number;
   };
   "auto_review.unenrolled": { repo: string };
   "auto_review.renamed": { repo: string; previous: string };
@@ -162,7 +163,7 @@ export const AUDIT_FIELDS: { readonly [K in AuditKind]: readonly (keyof AuditDet
   "auto_review.learn_changed": ["repo", "learn"],
   "auto_review.restack_changed": ["repo", "restack"],
   "auto_review.mend_changed": ["repo", "mend", "checks", "conflicts"],
-  "auto_review.ship_changed": ["repo", "level", "runsFor", "excluded"],
+  "auto_review.ship_changed": ["repo", "level", "runsFor", "excluded", "rounds"],
   "auto_review.unenrolled": ["repo"],
   "auto_review.renamed": ["repo", "previous"],
   "auto_review.paused": ["repo", "reason"],

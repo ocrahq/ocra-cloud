@@ -71,6 +71,8 @@ type MendLoopView = {
   /** Why the round failed, was not run, or waits for a retry; null otherwise. */
   error: string | null;
   finishedAt: string | null;
+  /** Rounds the loop has run on the pull request. */
+  rounds: number;
 };
 
 /**

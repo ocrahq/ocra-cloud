@@ -25,6 +25,20 @@ const repo = async () => {
   return r;
 };
 
+/** The loop of pull request 7, asked for one finding, as though it had run `rounds` rounds. */
+async function ranRounds(rounds: number) {
+  await data().mends.request(
+    { reviewRepoId: t.repoId, number: 7 },
+    [{ findingId: t.first, fingerprint: "fp-warn" }],
+    10,
+    new Date(),
+    new Date(),
+  );
+  const job = await loop();
+  if (!job) throw new Error("no loop");
+  await data().update("mendJobs", job.id, { loop: { rounds, costUsd: 0, items: {} } });
+}
+
 /** Ship mode on, set up, with the repository at `level`. */
 async function shipAt(level: string, more: Record<string, unknown> = {}) {
   await putShip({ mode: "ship", setUp: true });
@@ -70,6 +84,8 @@ describe("the settings", () => {
     expect((await putShip({ admins: [] })).status).toBe(400);
     expect((await putRepo({ level: "drafts" })).status).toBe(400);
     expect((await putRepo({ excluded: ["not a login"] })).status).toBe(400);
+    expect((await putRepo({ rounds: 0 })).status).toBe(400);
+    expect((await putRepo({ rounds: 7 })).status).toBe(400);
   });
 
   it("keep a repository's level and people once each, beside Classic's", async () => {
@@ -86,8 +102,10 @@ describe("the settings", () => {
       drafts: true,
       runsFor: ["mona", "hubot"],
       excluded: ["octocat"],
+      rounds: 6,
     });
     expect(await repo()).toMatchObject({ mend: "propose", shipLevel: "ship" });
+    expect(await (await putRepo({ rounds: 3 })).json()).toMatchObject({ rounds: 3 });
     expect((await putRepo({ runsFor: null })).status).toBe(200);
     expect(await repo()).toMatchObject({ shipRunsFor: null, shipExcluded: ["octocat"] });
   });
@@ -225,6 +243,14 @@ describe("a failed check in Ship mode", () => {
     expect(await failed()).toBe(1);
     expect(await loop()).toMatchObject({ state: "queued", checks: true });
   });
+
+  it("is left to people once the loop ran the repository's rounds", async () => {
+    await shipAt("ship", { rounds: 2 });
+    await ranRounds(2);
+    expect(await failed()).toBe(0);
+    await putRepo({ rounds: 3 });
+    expect(await failed()).toBe(1);
+  });
 });
 
 describe("after a review in Ship mode", () => {
@@ -298,6 +324,16 @@ describe("after a review in Ship mode", () => {
     expect(await data().mends.stop(t.repoId, 7, new Date())).toBe("stopped");
     expect(await reviewed()).toBe(0);
   });
+
+  it("waits for a person once the loop ran the repository's rounds", async () => {
+    await shipAt("ship", { rounds: 1 });
+    await ranRounds(1);
+    expect(await reviewed()).toBe(0);
+    expect(await t.view()).toMatchObject({ loop: { rounds: 1 }, ship: { rounds: 1 } });
+    await putRepo({ rounds: 2 });
+    // The finding asked already waits; the other is asked now.
+    expect(await reviewed()).toBe(1);
+  });
 });
 
 describe("the setup's repositories", () => {
@@ -331,7 +367,7 @@ describe("a pull request in Ship mode", () => {
     expect(await t.view()).toMatchObject({ ship: null });
     await shipAt("ship");
     expect(await t.view()).toMatchObject({
-      ship: { level: "ship", from: "repository", held: null },
+      ship: { level: "ship", from: "repository", held: null, rounds: 6 },
     });
     await data().mends.request(
       { reviewRepoId: t.repoId, number: 7 },

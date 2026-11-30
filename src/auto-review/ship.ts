@@ -197,6 +197,7 @@ export async function shipPull(
     level: levelOf(shipPolicy(settings, repo, { ...pull, optedOut: false })),
     from: mine ? "yours" : "repository",
     held: people ? null : excluded ? "excluded" : "not_listed",
+    rounds: repo.shipRounds,
   };
 }
 
@@ -252,4 +253,14 @@ export const shipRepoView = (r: Row<"reviewRepos">): ShipRepoView => ({
   drafts: r.shipDrafts,
   runsFor: r.shipRunsFor,
   excluded: r.shipExcluded ?? [],
+  rounds: r.shipRounds,
 });
+
+/**
+ * Whether the pull request's loop has run the rounds Ship may start there
+ * unasked: what a review finds and a failed check then wait for a person.
+ */
+export const roundsSpent = (
+  repo: Pick<Row<"reviewRepos">, "shipRounds">,
+  loop: { rounds: number } | null | undefined,
+) => (loop?.rounds ?? 0) >= repo.shipRounds;

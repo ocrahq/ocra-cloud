@@ -1,0 +1,1 @@
+ALTER TABLE "review_repos" ADD COLUMN "ship_rounds" bigint DEFAULT 6 NOT NULL;

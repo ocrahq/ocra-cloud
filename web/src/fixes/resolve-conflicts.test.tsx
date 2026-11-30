@@ -20,7 +20,13 @@ const mend = (over: Partial<PullMendView> = {}): PullMendView => ({
   ship: null,
   ...over,
 });
-const QUEUED = { state: "queued", outcome: null, error: null, finishedAt: null } as const;
+const QUEUED = {
+  state: "queued",
+  outcome: null,
+  error: null,
+  finishedAt: null,
+  rounds: 0,
+} as const;
 
 /** Answers the loop with `views` in turn (the last one stays), and keeps what was posted. */
 function serve(views: PullMendView[], refuse?: number) {
