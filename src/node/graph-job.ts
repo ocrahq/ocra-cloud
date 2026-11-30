@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { GraphAssignment } from "../graph/assign.js";
 import type { BuildFailure } from "../graph/runner.js";
-import type { GraphAssignment } from "../graph/runner-api.js";
 import { errorName, logError } from "../log.js";
 import { baseEnv, cloneAsBot, type Exec, spawnExec } from "./checkout.js";
 import { type GitRead, localGraph } from "./local-graph.js";

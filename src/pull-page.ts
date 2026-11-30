@@ -5,9 +5,6 @@ import { changeCounts, ignoreWhitespace } from "./diff-whitespace.js";
 import { apiError, jsonBody } from "./http.js";
 import type { PatchedFile } from "./platforms/changes.js";
 import { fixMessage, repoFilePath } from "./platforms/fix.js";
-import { accessToken } from "./platforms/links.js";
-import type { CodePlatform } from "./platforms/platform.js";
-import { platformsOf } from "./platforms/registry.js";
 import {
   MAX_SUGGESTION_CHARS,
   MAX_SUGGESTION_LINES,
@@ -15,6 +12,8 @@ import {
   suggestionLineCount,
   withSuggestion,
 } from "./platforms/suggestions.js";
+import { mergeMethodsOf, mergeOne, methodNotAllowed } from "./pull-merge.js";
+import { byKind, reach } from "./pull-reach.js";
 import { pullRef, sha } from "./pull-ref.js";
 import { markViewed, viewedOf } from "./pull-viewed.js";
 import { perMinute } from "./rate.js";
@@ -24,7 +23,6 @@ import { requireSession } from "./session.js";
 import {
   MAX_VIEWED_PATHS,
   MERGE_METHODS,
-  type MergeMethod,
   type MergeQueueView,
   PULL_VERDICTS,
   type PullActionOutcome,
@@ -110,46 +108,6 @@ const viewedBody = z.object({
   paths: z.array(z.string().min(1).max(4096)).min(1).max(MAX_VIEWED_PATHS),
   viewed: z.boolean(),
 });
-
-type Ref = z.output<typeof filesQuery>;
-
-/** What the repository allows, its default first; the platform's own list where its settings are unreadable. */
-export async function mergeMethodsOf(
-  platform: CodePlatform,
-  token: string,
-  repo: string,
-): Promise<readonly MergeMethod[]> {
-  return (await platform.actions.allowedMergeMethods(token, repo)) ?? platform.actions.mergeMethods;
-}
-
-/** The refusal of a method the repository does not allow, before anything is sent. */
-export const methodNotAllowed = (c: Context<AppEnv>) =>
-  apiError(c, "invalid_body", {
-    issues: [{ path: ["method"], message: "not a merge method this repository allows" }],
-  });
-
-/** One merge as the user, of the head they saw; a method not in `allowed` is refused unsent. */
-export async function mergeOne(
-  platform: CodePlatform,
-  token: string,
-  pull: { repo: string; number: number; method: MergeMethod; head: string },
-  allowed: readonly MergeMethod[],
-): Promise<PullActionOutcome | null> {
-  if (!allowed.includes(pull.method)) return "refused";
-  const { method, head } = pull;
-  return platform.actions.merge(token, pull.repo, pull.number, { method, head });
-}
-
-/** The platform and the user's token on it, or the refusal to answer. */
-export async function reach(c: Context<AppEnv>, which: (p: CodePlatform) => boolean) {
-  const platform = platformsOf(c.env, c.req.url).find(which);
-  if (!platform) return { refusal: apiError(c, "not_found") } as const;
-  const token = await accessToken(c.var.data, c.env, platform);
-  if (!token) return { refusal: apiError(c, "github_user") } as const;
-  return { platform, token } as const;
-}
-
-export const byKind = (ref: Ref) => (p: CodePlatform) => p.kind === ref.platform;
 
 const answer = (c: Context<AppEnv>, outcome: PullActionOutcome | null) =>
   outcome ? c.json({ outcome }) : apiError(c, "upstream_unreachable");

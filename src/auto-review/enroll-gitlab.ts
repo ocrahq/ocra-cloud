@@ -2,7 +2,7 @@ import { randomToken, sha256Hex } from "../crypto.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import type { AutoReviewWebhookView } from "../shared/index.js";
 import { type Enrolled, enrollRepo } from "./enroll.js";
-import { enrolledGitlabHook, type HookScope } from "./hook-routes.js";
+import { enrolledGitlabHook, type HookScope } from "./enrolled-hook.js";
 
 /**
  * Calls one GitLab project's enrollment makes at most: the project and its

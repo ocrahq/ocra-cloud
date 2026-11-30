@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { githubIdentity, upsertAccount } from "../src/db/accounts.js";
+import { startingModels } from "../src/model-preferences.js";
 import { bindingsFrom } from "../src/node/env.js";
 import { openHost } from "../src/node/host.js";
-import { startingModels } from "../src/preferences.js";
 import { startCliSession, startWebSession } from "../src/session.js";
 
 // A company's own model endpoint on a self-hosted server: declared by the

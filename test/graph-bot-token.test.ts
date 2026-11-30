@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { scoped } from "../src/db/scoped.js";
-import { assignBuild } from "../src/graph/runner-api.js";
+import { assignBuild } from "../src/graph/assign.js";
 import { botTokens } from "../src/platforms/bot-tokens.js";
 import { platformsOf } from "../src/platforms/registry.js";
 import { sealRepoToken } from "../src/platforms/repo-token.js";

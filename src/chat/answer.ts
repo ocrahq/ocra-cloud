@@ -1,8 +1,8 @@
 import type { Context } from "hono";
+import { END_STATUS } from "../call-status.js";
 import { keepLargest, NO_USAGE, type Usage } from "../call-usage.js";
 import type { Row } from "../db/scoped.js";
 import { defer } from "../defer.js";
-import { END_STATUS } from "../gateway.js";
 import type { AppEnv } from "../types.js";
 import {
   type ChatModel,

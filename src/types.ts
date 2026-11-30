@@ -1,4 +1,4 @@
-import type { AutoReviewService } from "./auto-review/routes.js";
+import type { AutoReviewService } from "./auto-review/service.js";
 import type { SessionAccount } from "./db/accounts.js";
 import type { Db } from "./db/client.js";
 import type { Scoped } from "./db/scoped.js";
@@ -6,7 +6,7 @@ import type { Mailer } from "./notify/email.js";
 import type { WebhookPost } from "./notify/webhooks.js";
 import type { BotTokens } from "./platforms/bot.js";
 import type { PullsHub } from "./pull-events/hub.js";
-import type { PullGuides } from "./pull-guides.js";
+import type { PullGuides } from "./pull-guide-service.js";
 
 /**
  * What the app reads from its host: settings, secrets and rate limiters,

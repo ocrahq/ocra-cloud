@@ -20,6 +20,8 @@ Model keys are encrypted at rest. The gateway forwards prompts and responses wit
 
 ## Layout
 
+The layers and the checks that keep them are in [docs/architecture.md](docs/architecture.md).
+
 | Path | What |
 |---|---|
 | `src/app.ts` | The API under `/api` (Hono), the same on every host: `createApp(openDb)` |

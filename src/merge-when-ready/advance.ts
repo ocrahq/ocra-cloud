@@ -9,7 +9,7 @@ import type { Outbox } from "../notify/notify.js";
 import { tellOwnPullEvent } from "../notify/pull-events.js";
 import { accessToken } from "../platforms/links.js";
 import type { CodePlatform } from "../platforms/platform.js";
-import { mergeMethodsOf, mergeOne } from "../pull-page.js";
+import { mergeMethodsOf, mergeOne } from "../pull-merge.js";
 import type { MergeIntentReason, MergeIntentState } from "../shared/index.js";
 import type { AppBindings } from "../types.js";
 

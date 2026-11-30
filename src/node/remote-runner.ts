@@ -6,7 +6,7 @@ import {
   WORK_KINDS,
   type WorkRef,
 } from "../auto-review/work.js";
-import type { GraphAssignment } from "../graph/runner-api.js";
+import type { GraphAssignment } from "../graph/assign.js";
 import { logError } from "../log.js";
 import { COMMIT_ID } from "../platforms/contents.js";
 import { CODE_PLATFORMS } from "../shared/index.js";

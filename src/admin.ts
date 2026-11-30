@@ -3,7 +3,7 @@ import manifest from "../package.json" with { type: "json" };
 import { hasIdentity } from "./db/accounts.js";
 import { instanceStats } from "./db/instance-stats.js";
 import { SCHEMA_TAG } from "./db/migrations.js";
-import { RUNNER_STALE_MS } from "./health.js";
+import { RUNNER_STALE_MS } from "./deep-health.js";
 import { apiError } from "./http.js";
 import { instanceAdminsOf } from "./instance-admins.js";
 import { requireSession } from "./session.js";

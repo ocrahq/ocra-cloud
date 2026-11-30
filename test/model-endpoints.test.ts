@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalogOf } from "../src/catalog.js";
 import { modelEndpoints } from "../src/model-endpoints.js";
-import { preferencesBody } from "../src/preferences.js";
+import { preferencesBody } from "../src/model-preferences.js";
 import { chatRoute } from "../src/providers.js";
 
 const taken = new Set(["openai"]);

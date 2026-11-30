@@ -20,7 +20,7 @@ import type { AppEnv } from "../types.js";
 import { enrolledPull } from "./fix-routes.js";
 import { pullIsOpen } from "./mend-checks.js";
 import { MEND_DEBOUNCE_MS } from "./mend-round.js";
-import type { AutoReviewService } from "./routes.js";
+import type { AutoReviewService } from "./service.js";
 
 // The fix loop of a pull request (./mend-work.ts): the repository's level,
 // off the bot's commits until the account sets it to `commit`; the findings

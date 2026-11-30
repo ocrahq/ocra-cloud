@@ -14,7 +14,7 @@ import { type CommentCommand, MAX_DAILY_FIX_REQUESTS, MAX_MEND_REQUEST } from ".
 import type { AppEnv } from "../types.js";
 import { FIXING_LABEL, unlabelIdle } from "./fix-label.js";
 import { MEND_DEBOUNCE_MS } from "./mend-round.js";
-import type { AutoReviewService } from "./routes.js";
+import type { AutoReviewService } from "./service.js";
 
 // A comment with a line that is only `@ocra <command>` is a command, read
 // here before the question path (./replies.ts) and run once per comment,

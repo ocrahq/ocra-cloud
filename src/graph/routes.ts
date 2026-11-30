@@ -11,28 +11,11 @@ import { type CodePlatform, repoIdentity } from "../platforms/platform.js";
 import { platformsOf } from "../platforms/registry.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
-import { CODE_PLATFORMS, type GraphPolicy, type GraphRepoView } from "../shared/index.js";
+import { CODE_PLATFORMS, type GraphRepoView } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 import { gunzip } from "./gzip.js";
+import type { GraphService } from "./service.js";
 import { graphWebhooks } from "./webhooks.js";
-
-/** What a host that keeps graphs gives the API. */
-export type GraphService = {
-  policy: Exclude<GraphPolicy, "off">;
-  /** Wakes the build runner after a build is queued. */
-  kick: () => void;
-  /** GET /repos/:id/impact, as this host answers it: from the graph, or from what a runner kept. */
-  impact: Hono<AppEnv>;
-  /** Set where remote runners build the graphs (./runner-api.ts) and the database is small. */
-  remote?: RemoteGraphs;
-};
-
-export type RemoteGraphs = {
-  /** Repositories an account may keep a graph of. */
-  maxRepos: number;
-  /** The largest gzipped graph kept. */
-  maxGraphBytes: number;
-};
 
 const addSchema = z.object({
   platform: z.enum(CODE_PLATFORMS),

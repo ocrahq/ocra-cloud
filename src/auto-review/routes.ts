@@ -24,27 +24,17 @@ import {
 import type { AppEnv } from "../types.js";
 import { enrollRepo, MAX_REVIEW_REPOS } from "./enroll.js";
 import { enrollRoute } from "./enroll-routes.js";
+import { enrolledGitlabHook, hookScopeOf } from "./enrolled-hook.js";
 import { fixRoute } from "./fix-routes.js";
 import { generateRoute } from "./generate.js";
 import { groupRoute } from "./group-routes.js";
-import { enrolledGitlabHook, gitlabHookRoute, removeEnrolledHook } from "./hook-routes.js";
+import { gitlabHookRoute, removeEnrolledHook } from "./hook-routes.js";
 import { mendRoute } from "./mend-routes.js";
 import { pullCommandRoute } from "./pull-command-routes.js";
 import { repoTokenRoute } from "./repo-token-routes.js";
 import { restackRoute } from "./restack-routes.js";
+import type { AutoReviewService } from "./service.js";
 import { autoReviewWebhooks } from "./webhooks.js";
-
-/** What a host that runs reviews itself gives the API (ADR-0046). */
-export type AutoReviewService = {
-  /** Wakes the review runner after a job is queued. */
-  kick: () => void;
-  /** Whether jobs wait for a remote runner to ask for them (./runner-api.ts). */
-  remote?: true;
-  /** Evaluates a pull request's pre-merge checks and posts them as the bot, after the answer. */
-  checkPull?: (accountId: string, reviewRepoId: string, number: number) => void;
-  /** The GitHub App the checks are posted as, whose re-runs of them are taken (src/merge-checks/rerun.ts). */
-  githubAppId?: string;
-};
 
 const enrollSchema = z.object({
   platform: z.enum(CODE_PLATFORMS),
@@ -156,7 +146,7 @@ export function autoReviewRoute(service: AutoReviewService) {
       }
       const repo = enrolled.repo;
       const webhook = secret
-        ? await enrolledGitlabHook(c, repo, platform, secret)
+        ? await enrolledGitlabHook(hookScopeOf(c), repo, platform, secret)
         : { url: new URL("/api/webhooks/github", c.req.url).toString() };
       const kept = (await c.var.data.get("reviewRepos", repo.id)) ?? repo;
       return c.json({

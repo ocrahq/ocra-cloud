@@ -1,6 +1,6 @@
 import { gunzipSync, gzipSync } from "node:zlib";
+import type { GraphAssignment } from "../graph/assign.js";
 import type { BuildFailure } from "../graph/runner.js";
-import type { GraphAssignment } from "../graph/runner-api.js";
 import type { ImpactView } from "../shared/index.js";
 import type { LocalGraph } from "./local-graph.js";
 import type { ReviewGraphs } from "./review-graph.js";

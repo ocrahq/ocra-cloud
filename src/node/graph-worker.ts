@@ -1,8 +1,8 @@
 import type { Db } from "../db/client.js";
 import type { GraphBuilder } from "../graph/builder.js";
-import { type GraphParser, impactRoute } from "../graph/impact-route.js";
-import type { GraphService } from "../graph/routes.js";
+import { impactRoute } from "../graph/impact-route.js";
 import { runNextBuild } from "../graph/runner.js";
+import type { GraphParser, GraphService } from "../graph/service.js";
 import { errorName, logError } from "../log.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import { platformsOf } from "../platforms/registry.js";

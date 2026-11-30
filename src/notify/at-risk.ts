@@ -1,9 +1,9 @@
+import { type AtRisk, readAtRisk } from "../at-risk.js";
 import type { CallBudget } from "../calls.js";
 import type { Db } from "../db/client.js";
 import { targetAccounts } from "../db/review-targets.js";
 import { scoped } from "../db/scoped.js";
 import { consolePullUrl } from "../merge-checks/run.js";
-import { type AtRisk, readAtRisk } from "../review-targets.js";
 import { DAY } from "../time.js";
 import { type Message, plain } from "./channels.js";
 import { forAccounts, plural } from "./digest.js";

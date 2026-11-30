@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { readText } from "./body.js";
+import { END_STATUS, HEADERS_TIMEOUT_MS, PENDING, TIMED_OUT } from "./call-status.js";
 import { NO_USAGE, parseUsage, priceCall, type Usage } from "./call-usage.js";
 import { outboundFetch } from "./calls.js";
 import { catalogOf } from "./catalog.js";
@@ -23,12 +24,6 @@ import type { AppEnv } from "./types.js";
 
 const MAX_BODY = 8 * 1024 * 1024;
 const EDGE = 16 * 1024;
-/**
- * How long a provider may take to start answering (audit C5). Long: a
- * reasoning model's whole answer can come before its headers when the
- * client does not stream. Once it starts, the answer may take its time.
- */
-export const HEADERS_TIMEOUT_MS = 5 * 60_000;
 
 export const gateway = new Hono<AppEnv>().use(requireSession(["web", "cli"]), perMinute("gateway"));
 
@@ -127,13 +122,6 @@ gateway.post("/:provider/*", async (c) => {
   );
   return new Response(metered, { status: upstream.status, headers: out });
 });
-
-/** The status of a call still being forwarded. */
-export const PENDING = 0;
-/** Recorded when the client went away (499) or upstream broke off (502) mid-answer. */
-export const END_STATUS = { cancelled: 499, failed: 502 } as const;
-/** Recorded when the provider did not start answering within HEADERS_TIMEOUT_MS. */
-export const TIMED_OUT = 504;
 
 /**
  * Passes the answer through unchanged, keeping its first and last EDGE

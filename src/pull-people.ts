@@ -4,7 +4,7 @@ import { audit } from "./audit.js";
 import { apiError, jsonBody } from "./http.js";
 import { LOGIN } from "./platforms/reviewers.js";
 import { type PeopleEdit, sameLogin } from "./platforms/roster.js";
-import { byKind, reach } from "./pull-page.js";
+import { byKind, reach } from "./pull-reach.js";
 import { pullRef, repoRef } from "./pull-ref.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";

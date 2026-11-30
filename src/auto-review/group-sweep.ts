@@ -11,7 +11,7 @@ import type { CodePlatform } from "../platforms/platform.js";
 import type { AppBindings } from "../types.js";
 import { MAX_REVIEW_REPOS } from "./enroll.js";
 import { enrollGitlabProject, GITLAB_ENROLL_CALLS } from "./enroll-gitlab.js";
-import { gitlabHookUrl } from "./hook-routes.js";
+import { gitlabHookUrl } from "./enrolled-hook.js";
 
 // The GitLab groups whose switch an account turned on (./group-routes.ts)
 // get their new projects enrolled for that account, as one enrollment

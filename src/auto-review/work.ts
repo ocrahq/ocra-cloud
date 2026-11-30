@@ -10,7 +10,7 @@ import { claimJob } from "../db/review-jobs.js";
 import { type Row, type Scoped, scoped } from "../db/scoped.js";
 import { findingInput } from "../findings.js";
 import { reviewGraphRepo } from "../graph/review-graph.js";
-import type { GraphService } from "../graph/routes.js";
+import type { GraphService } from "../graph/service.js";
 import { errorName, logError } from "../log.js";
 import { engineMergeChecks } from "../merge-checks/instruction.js";
 import { checksOf } from "../merge-checks/run.js";

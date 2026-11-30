@@ -3,7 +3,7 @@ import type { scoped } from "../db/scoped.js";
 import type { BotCredential } from "../platforms/bot.js";
 import { COMMIT_ID } from "../platforms/contents.js";
 import type { CodePlatform } from "../platforms/platform.js";
-import type { GraphService } from "./routes.js";
+import type { GraphService } from "./service.js";
 
 type ReviewedRepo = { platform: CodePlatform["kind"]; platformRepoId: string; fullName: string };
 
