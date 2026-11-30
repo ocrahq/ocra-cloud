@@ -69,6 +69,33 @@ describe("useCached", () => {
     const { result } = renderHook(() => useCached("k", () => new Promise<string>(() => {})));
     expect(result.current).toMatchObject({ data: undefined, loading: true });
   });
+
+  it("is how a page reads, but for what must start from nothing", () => {
+    // useLoad keeps no answer: for a pull request's live state at its head,
+    // a run under way, a health check, and the keys' own one-minute share.
+    const live = ["./pull/", "./fixes/", "./live/", "./ship/ship-box.tsx", "./setup/checks.tsx"];
+    const keysOrProviders = [
+      "./ui.tsx",
+      "./auto-review/no-key.tsx",
+      "./first-run/get-started.tsx",
+      "./pages/Agents.tsx",
+      "./pages/Defaults.tsx",
+      "./pages/Keys.tsx",
+      "./pages/Overview.tsx",
+      "./pages/PullPage.tsx",
+    ];
+    const sources = import.meta.glob(["./**/*.{ts,tsx}", "!./**/*.test.{ts,tsx}"], {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }) as Record<string, string>;
+    expect(Object.keys(sources).length).toBeGreaterThan(100);
+    const uncached = Object.entries(sources)
+      .filter(([, text]) => /\buseLoad\(/.test(text))
+      .map(([file]) => file)
+      .filter((file) => !live.some((at) => file.startsWith(at)) && !keysOrProviders.includes(file));
+    expect(uncached).toEqual([]);
+  });
 });
 
 describe("a finding decision shown before the server answers", () => {

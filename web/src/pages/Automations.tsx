@@ -18,15 +18,7 @@ import { type Choice, RuleForm } from "../automations/rule-form.js";
 import { Runs } from "../automations/runs.js";
 import { useCached, useRead } from "../cache.js";
 import { AddGlyph } from "../glyphs.js";
-import {
-  ActionError,
-  EmptyState,
-  LoadError,
-  Loading,
-  PageHead,
-  useAction,
-  useLoad,
-} from "../ui.js";
+import { ActionError, EmptyState, LoadError, Loading, PageHead, useAction } from "../ui.js";
 
 // Rules the account sets for its pull requests: at a moment of one (queued,
 // reviewed, approved, merged, gone quiet, ...) that matches, ocra labels it,
@@ -41,12 +33,10 @@ export function Automations(props: { me: Me }) {
   );
   const runs = useRead<{ runs: AutomationRunView[] }>("/automations/runs");
   const channels = useRead<{ channels: NotifyChannelView[] }>("/notifications/channels");
-  const repos = useLoad(
-    () =>
-      queued
-        ? api<{ repos: AutoReviewRepoView[] }>("/auto-review/repos")
-        : Promise.resolve({ repos: [] }),
-    [queued],
+  const repos = useCached(queued ? "/auto-review/repos" : "auto-review:off", () =>
+    queued
+      ? api<{ repos: AutoReviewRepoView[] }>("/auto-review/repos")
+      : Promise.resolve({ repos: [] }),
   );
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const toggle = useAction((r: AutomationRuleView) =>
