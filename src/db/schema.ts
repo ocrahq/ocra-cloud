@@ -51,6 +51,7 @@ import {
   LIVE_ROLES,
   LIVE_STATES,
   type LinkedTaskView,
+  MAX_SHIP_ROUNDS,
   MERGE_CHECK_KINDS,
   MERGE_CHECK_MODES,
   MERGE_INTENT_MODES,
@@ -987,10 +988,7 @@ export const reviewRepos = sqliteTable(
      * level `commit`.
      */
     mendConflicts: integer("mend_conflicts", { mode: "boolean" }).notNull().default(false),
-    /**
-     * How far ocra goes here in Ship mode (src/auto-review/ship.ts); Classic
-     * reads the columns above, so switching modes changes neither.
-     */
+    /** How far ocra goes in Ship mode (src/auto-review/ship.ts); Classic reads the ones above. */
     shipLevel: text("ship_level", { enum: SHIP_LEVELS }).notNull().default(DEFAULT_SHIP_LEVEL),
     /** At the Ship level: failed checks, conflicts and drafts, each fixed unasked or not. */
     shipChecks: integer("ship_checks", { mode: "boolean" }).notNull().default(true),
@@ -1000,6 +998,8 @@ export const reviewRepos = sqliteTable(
     shipRunsFor: text("ship_runs_for", { mode: "json" }).$type<string[]>(),
     /** Logins whose pull requests Ship fixes only when a person asks. */
     shipExcluded: text("ship_excluded", { mode: "json" }).$type<string[]>(),
+    /** Fix rounds Ship starts unasked on one pull request; a person's ask may run more. */
+    shipRounds: integer("ship_rounds").notNull().default(MAX_SHIP_ROUNDS),
   },
   (t) => [
     uniqueIndex("review_repos_platform_repo").on(t.platform, t.host, t.platformRepoId),

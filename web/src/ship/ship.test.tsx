@@ -1,10 +1,11 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AutoReviewRepoView } from "../../../src/shared/index.js";
 import type { Me } from "../api.js";
 import { matchRoute } from "../routes.js";
 import { Frame } from "../shell.js";
 import { LevelMenu } from "./level-menu.js";
+import { RepoShip } from "./repo-ship.js";
 import { ShipBox } from "./ship-box.js";
 import { forgetShip } from "./state.js";
 
@@ -45,6 +46,7 @@ const REPO = {
     drafts: false,
     runsFor: null,
     excluded: [],
+    rounds: 6,
   },
 };
 
@@ -174,12 +176,24 @@ describe("Ship on a pull request", () => {
     conflicts: [],
     resolves: true,
     suggests: false,
-    ship: { level: "ship", from: "repository", held: null },
+    ship: { level: "ship", from: "repository", held: null, rounds: 3 },
   });
 
   it("stops the fixes under way", async () => {
-    const running = mend({ state: "running", outcome: null, error: null, finishedAt: null });
-    const stopped = mend({ state: "done", outcome: "stopped", error: null, finishedAt: "x" });
+    const running = mend({
+      state: "running",
+      outcome: null,
+      error: null,
+      finishedAt: null,
+      rounds: 0,
+    });
+    const stopped = mend({
+      state: "done",
+      outcome: "stopped",
+      error: null,
+      finishedAt: "x",
+      rounds: 1,
+    });
     let reads = 0;
     const sent: Sent[] = [];
     vi.stubGlobal(
@@ -202,6 +216,24 @@ describe("Ship on a pull request", () => {
     expect(await screen.findByText("Stopped")).toBeTruthy();
     expect(reads).toBeGreaterThan(1);
     expect(screen.queryByRole("button", { name: "Stop shipping" })).toBeNull();
+  });
+
+  it("counts the rounds against the repository's, and says when they are used", async () => {
+    const views = [
+      mend({ state: "running", outcome: null, error: null, finishedAt: null, rounds: 1 }),
+      mend({ state: "done", outcome: "committed", error: null, finishedAt: "x", rounds: 3 }),
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(views.shift())),
+    );
+    const { unmount } = render(<ShipBox pull={PULL} description="" />);
+    expect(await screen.findByText("Round 2 of 3")).toBeTruthy();
+    unmount();
+    render(<ShipBox pull={PULL} description="" />);
+    expect(await screen.findByText("Rounds used")).toBeTruthy();
+    expect(screen.getByText("3 of 3 rounds run")).toBeTruthy();
+    expect(screen.getByText(/fixes more only when someone asks/)).toBeTruthy();
   });
 
   it("says why ocra only fixes when asked on a pull request that opts out", async () => {
@@ -248,5 +280,30 @@ describe("a repository's Ship level", () => {
       await screen.findByRole("button", { name: "Ship level of octo/api: Ship" }),
     ).toBeTruthy();
     expect(screen.getByRole("alert")).toBeTruthy();
+  });
+});
+
+describe("a repository's Ship options", () => {
+  it("save the rounds Ship starts on one pull request", async () => {
+    const sent: Sent[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body));
+        sent.push({ method: String(init?.method), url, body });
+        return Response.json({ ...REPO.ship, level: "ship", ...body });
+      }),
+    );
+    const r = { ...REPO, ship: { ...REPO.ship, level: "ship" } };
+    render(<RepoShip r={r as unknown as AutoReviewRepoView} onChanged={() => {}} />);
+    const rounds = screen.getByRole("group", {
+      name: "Fix rounds Ship starts on one pull request in octo/api",
+    });
+    await act(async () => {
+      fireEvent.click(within(rounds).getByRole("button", { name: "3" }));
+    });
+    expect(sent).toEqual([
+      { method: "PUT", url: "/api/auto-review/repos/rr1/ship", body: { rounds: 3 } },
+    ]);
   });
 });

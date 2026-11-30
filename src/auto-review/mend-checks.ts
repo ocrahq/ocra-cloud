@@ -2,7 +2,7 @@ import type { Row, Scoped } from "../db/scoped.js";
 import type { CiFailure } from "../notify/ci-hooks.js";
 import { MAX_DAILY_FIX_REQUESTS } from "../shared/index.js";
 import { MEND_DEBOUNCE_MS } from "./mend-round.js";
-import { fixPolicy, optsOut, type ShipReader } from "./ship.js";
+import { fixPolicy, optsOut, roundsSpent, type ShipReader } from "./ship.js";
 
 // The repository's own CI failing on a pull request's head starts a round
 // of its fix loop over the failed checks (`ocra mend --checks`), where the
@@ -26,7 +26,8 @@ export async function pullIsOpen(data: Scoped, reviewRepoId: string, number: num
 /**
  * Queues a round for each pull request the failure names whose policy
  * fixes failed checks; how many it queued. In Ship mode, a pull request
- * whose description opts out is left to people.
+ * whose description opts out, or whose loop ran the rounds the repository
+ * lets Ship start, is left to people.
  */
 export async function mendFailedChecks(
   reader: ShipReader,
@@ -42,6 +43,9 @@ export async function mendFailedChecks(
     if (!(await pullIsOpen(data, repo.id, number))) continue;
     const policy = await fixPolicy(reader.db, data, repo, number);
     if (!policy.checks) continue;
+    if (policy.ship && roundsSpent(repo, (await data.mends.forPull(repo.id, number))?.job.loop)) {
+      continue;
+    }
     if (policy.ship && (await optsOut(reader, repo, number))) continue;
     const asked = await data.mends.askChecks(
       { reviewRepoId: repo.id, number, head: failure.head },

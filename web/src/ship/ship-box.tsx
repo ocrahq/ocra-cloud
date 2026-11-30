@@ -18,14 +18,37 @@ const turning = (loop: PullMendView["loop"]) =>
 const stopped = (loop: PullMendView["loop"]) =>
   loop?.outcome === "stopped" || loop?.error === "stopped";
 
-function standing(mend: PullMendView, optedOut: boolean): { text: string; tone: StatusTone } {
+/** Whether the loop ran the rounds Ship starts on its own here. */
+const spent = (mend: PullMendView) => !!mend.ship && (mend.loop?.rounds ?? 0) >= mend.ship.rounds;
+
+const ROUNDS_USED =
+  "ocra ran the rounds the repository allows here. It fixes more only when someone asks with @ocra fix.";
+
+function standing(
+  mend: PullMendView,
+  optedOut: boolean,
+): { text: string; tone: StatusTone; why?: string } {
   if (turning(mend.loop)) return { text: "Fixing", tone: "run" };
   if (stopped(mend.loop)) return { text: "Stopped", tone: "quiet" };
   const ship = mend.ship;
   if (!ship || optedOut || ship.held || ship.level !== "ship") {
     return { text: ship?.level === "review" ? "Review only" : "Fixes when asked", tone: "quiet" };
   }
+  if (spent(mend)) return { text: "Rounds used", tone: "quiet", why: ROUNDS_USED };
   return { text: "Shipping", tone: "ok" };
+}
+
+/** Which round runs, or how many have, against the rounds Ship starts here. */
+function roundsLine(mend: PullMendView): string | null {
+  const loop = mend.loop;
+  const cap = mend.ship?.rounds;
+  if (!loop || !cap) return null;
+  if (turning(loop)) {
+    const round = loop.rounds + 1;
+    return round <= cap ? `Round ${round} of ${cap}` : `Round ${round}`;
+  }
+  if (loop.rounds === 0) return null;
+  return loop.rounds <= cap ? `${loop.rounds} of ${cap} rounds run` : `${loop.rounds} rounds run`;
 }
 
 /** Why ocra goes only so far here, when something holds it back. */
@@ -59,6 +82,7 @@ export function ShipBox(props: { pull: Pull; description: string | undefined }) 
   const optedOut = shipOptedOut(props.description);
   const state = standing(data, optedOut);
   const held = heldWhy(data, optedOut);
+  const rounds = roundsLine(data);
   const press = async () => {
     const answer = await stop.run();
     if (!answer) return;
@@ -75,7 +99,9 @@ export function ShipBox(props: { pull: Pull; description: string | undefined }) 
         {LEVEL[ship.level].name}
         {ship.from === "yours" ? ", your setting for your pull requests" : ", from the repository"}
       </span>
+      {rounds && <span className="subtle small">{rounds}</span>}
       {held && <span className="subtle small">{held}</span>}
+      {state.why && <span className="subtle small">{state.why}</span>}
       {stopped(data.loop) && !turning(data.loop) && (
         <span className="subtle small">
           Stopped. ocra waits until someone asks again with @ocra fix.

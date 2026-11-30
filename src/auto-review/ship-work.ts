@@ -10,7 +10,7 @@ import {
 import { FIXING_LABEL } from "./fix-label.js";
 import { pullIsOpen } from "./mend-checks.js";
 import { MEND_DEBOUNCE_MS } from "./mend-round.js";
-import { fixPolicy, type ShipReader } from "./ship.js";
+import { fixPolicy, roundsSpent, type ShipReader } from "./ship.js";
 
 // Ship mode's step after a review: where the pull request's policy fixes
 // findings unasked, the review's open critical findings and warnings are
@@ -26,7 +26,8 @@ const severe = (f: Row<"findings">) =>
  * names its repository (`repository`); how many findings
  * it asked. Nothing for an older head, a closed or paused pull request, a
  * draft the policy leaves alone, a description that opts out, or a loop a
- * person stopped or whose caps ended it, which waits for a person to ask.
+ * person stopped, whose caps ended it or that ran the rounds the repository
+ * lets Ship start, which waits for a person to ask.
  */
 export async function shipReviewed(
   reader: ShipReader,
@@ -46,6 +47,7 @@ export async function shipReviewed(
   if (!(await pullIsOpen(data, repo.id, number))) return 0;
   const loop = (await data.mends.forPull(repo.id, number))?.job;
   if (loop && (loop.stop || loop.error === "stopped" || loop.outcome === "stopped")) return 0;
+  if (roundsSpent(repo, loop?.loop)) return 0;
   const platform = reader.platforms.find((p) => p.kind === repo.platform && p.host === repo.host);
   const bot = platform && reader.bots ? await reader.bots.forRepo(repo).catch(() => null) : null;
   if (!platform || !bot) return 0;

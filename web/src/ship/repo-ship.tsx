@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import {
   type AutoReviewRepoView,
+  MAX_SHIP_ROUNDS,
   SHIP_OPT_OUT,
   type ShipRepoView,
 } from "../../../src/shared/index.js";
@@ -34,6 +35,11 @@ const FIXES: { key: "checks" | "conflicts" | "drafts"; name: string; says: strin
     says: "Off: a draft waits until it is ready for review.",
   },
 ];
+
+const ROUNDS = Array.from({ length: MAX_SHIP_ROUNDS }, (_, i) => ({
+  value: i + 1,
+  label: String(i + 1),
+}));
 
 export function RepoShip(props: { r: AutoReviewRepoView; onChanged: () => void }) {
   const { r } = props;
@@ -70,6 +76,20 @@ export function RepoShip(props: { r: AutoReviewRepoView; onChanged: () => void }
           </span>
         </div>
       ))}
+      <div className="stack-tight">
+        <span>Rounds on one pull request</span>
+        <span className="subtle small">
+          After this many, ocra fixes only when someone asks, up to {MAX_SHIP_ROUNDS} in all.
+        </span>
+        <div className="ship-seg">
+          <Seg
+            label={`Fix rounds Ship starts on one pull request in ${r.fullName}`}
+            value={set.rounds}
+            options={ROUNDS}
+            onChange={(rounds) => change({ rounds })}
+          />
+        </div>
+      </div>
       <div className="stack-tight">
         <span>Runs for</span>
         <div className="ship-seg">

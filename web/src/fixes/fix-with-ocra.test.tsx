@@ -67,7 +67,7 @@ const item = (over: Partial<MendItemView>): MendItemView => ({
 const looping = (items: MendItemView[], state: "queued" | "running" | "done" = "done") =>
   ({
     level: "commit",
-    loop: { state, outcome: null, error: null, finishedAt: null },
+    loop: { state, outcome: null, error: null, finishedAt: null, rounds: 0 },
     items,
     checks: [],
     conflicts: [],

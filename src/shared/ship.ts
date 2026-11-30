@@ -34,6 +34,9 @@ export const SHIP_SEVERITIES = ["critical", "warning"] as const;
 /** A pull request whose description holds this is fixed only when a person asks. */
 export const SHIP_OPT_OUT = "<!-- ocra-ship: off -->";
 
+/** Fix rounds Ship starts unasked on one pull request at most, as the engine's loop runs at most. */
+export const MAX_SHIP_ROUNDS = 6;
+
 /** Logins a repository's people lists hold at most. */
 export const MAX_SHIP_PEOPLE = 50;
 
@@ -70,6 +73,8 @@ export type ShipRepoView = {
   runsFor: string[] | null;
   /** Logins whose pull requests Ship fixes only when asked. */
   excluded: string[];
+  /** Fix rounds Ship starts unasked on one pull request, 1 to MAX_SHIP_ROUNDS. */
+  rounds: number;
 };
 
 /**
@@ -82,6 +87,8 @@ export type ShipPullView = {
   from: "repository" | "yours";
   /** `excluded`: its author is on the repository's Excluded list; `not_listed`: not on its Runs for list. */
   held: "excluded" | "not_listed" | null;
+  /** Fix rounds Ship starts here unasked, as its repository says. */
+  rounds: number;
 };
 
 /** Whether a description asks Ship to leave the pull request to people. */
