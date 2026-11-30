@@ -8,7 +8,7 @@ import type {
 import { and, asc, eq, inArray, isNull, lte, notInArray, or, type SQL, sql } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { MendConflictRegion } from "../shared/mend.js";
-import { changedRows, type Db, first } from "./client.js";
+import { changedRows, type Db, first, PULLS_PER_STATEMENT } from "./client.js";
 import { countOne, mayStart, uncountOne } from "./counters.js";
 import { recoverLapsed } from "./job-recovery.js";
 import { repoRuns } from "./repo-lifecycle.js";
@@ -295,6 +295,22 @@ export function accountMendJobs(db: Db, accountId: string) {
         .orderBy(asc(i.createdAt), asc(i.id))
         .limit(MAX_LISTED);
       return { job, items };
+    },
+    /** The loops of these pull requests. */
+    async ofPulls(pulls: readonly { reviewRepoId: string; number: number }[]) {
+      const found: (typeof j.$inferSelect)[] = [];
+      for (let at = 0; at < pulls.length; at += PULLS_PER_STATEMENT) {
+        const each = pulls
+          .slice(at, at + PULLS_PER_STATEMENT)
+          .flatMap((p) => and(eq(j.reviewRepoId, p.reviewRepoId), eq(j.number, p.number)) ?? []);
+        found.push(
+          ...(await db
+            .select()
+            .from(j)
+            .where(and(own, or(...each)))),
+        );
+      }
+      return found;
     },
     /** The findings that wait for the loop's next round, the first asked first, at most `limit`. */
     waitingFindings(jobId: string, limit: number) {

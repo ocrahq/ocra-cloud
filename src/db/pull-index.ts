@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, isNull, lt, lte, or, type SQL } from "drizzle-orm";
 import type { CodePlatformKind } from "../shared/index.js";
-import { changedRows, type Db } from "./client.js";
+import { changedRows, type Db, PULLS_PER_STATEMENT } from "./client.js";
 import { jsonHoldsText } from "./dialect.js";
 import { platformLinks, pullIndex, reviewRepos } from "./schema.js";
 
@@ -20,8 +20,6 @@ export type IndexedRepo = {
 };
 
 const MAX_TITLE = 256;
-/** Pull requests per statement, within D1's hundred bound parameters. */
-const PER_STATEMENT = 40;
 
 export function accountPullIndex(db: Db, accountId: string) {
   const t = pullIndex;
@@ -109,9 +107,9 @@ export function accountPullIndex(db: Db, accountId: string) {
     /** The rows of these pull requests, those the index holds. */
     async byNumbers(pulls: readonly { reviewRepoId: string; number: number }[]) {
       const found: IndexRow[] = [];
-      for (let i = 0; i < pulls.length; i += PER_STATEMENT) {
+      for (let i = 0; i < pulls.length; i += PULLS_PER_STATEMENT) {
         const each: SQL[] = pulls
-          .slice(i, i + PER_STATEMENT)
+          .slice(i, i + PULLS_PER_STATEMENT)
           .flatMap((p) => and(eq(t.reviewRepoId, p.reviewRepoId), eq(t.number, p.number)) ?? []);
         found.push(
           ...(await db
@@ -168,7 +166,7 @@ export function accountPullIndex(db: Db, accountId: string) {
     /** Marks these open rows of the repository closed, unless they changed after `at`; how many. */
     async close(reviewRepoId: string, numbers: readonly number[], at: Date): Promise<number> {
       let closed = 0;
-      for (let i = 0; i < numbers.length; i += PER_STATEMENT) {
+      for (let i = 0; i < numbers.length; i += PULLS_PER_STATEMENT) {
         const changed = await db
           .update(t)
           .set({ state: "closed", closedAt: at, changedAt: at })
@@ -178,7 +176,7 @@ export function accountPullIndex(db: Db, accountId: string) {
               eq(t.reviewRepoId, reviewRepoId),
               eq(t.state, "open"),
               lte(t.changedAt, at),
-              inArray(t.number, numbers.slice(i, i + PER_STATEMENT)),
+              inArray(t.number, numbers.slice(i, i + PULLS_PER_STATEMENT)),
             ),
           );
         closed += changedRows(changed);

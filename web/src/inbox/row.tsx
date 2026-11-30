@@ -10,6 +10,7 @@ import User from "lucide-react/icons/user";
 import Users from "lucide-react/icons/users";
 import { type MouseEvent, useEffect } from "react";
 import { Status, type StatusTone } from "@/components/status";
+import type { PullStageReason } from "../../../src/shared/index.js";
 import { EyesMark } from "../eyes.js";
 import { since } from "../format.js";
 import { PersonMark } from "../person-mark.js";
@@ -47,6 +48,28 @@ function standingOf(r: Row): Standing | null {
   return r.verdict === "not_blocking" ? { label: "ocra passed", tone: "ok" } : null;
 }
 
+const REASON: Record<PullStageReason, Standing> = {
+  review_asked: { label: "Your review", tone: "warn" },
+  changes_requested: { label: "Changes requested", tone: "warn" },
+  fix_failed: { label: "Fix failed", tone: "err" },
+  fix_capped: { label: "Fix rounds used", tone: "warn" },
+  conflicts: { label: "Conflicts", tone: "err" },
+  replies: { label: "Replies waiting", tone: "warn" },
+  checks_failing: { label: "Checks failing", tone: "err" },
+  blocking_review: { label: "ocra blocks", tone: "err" },
+  draft: { label: "Draft", tone: "quiet" },
+  checks_pending: { label: "Checks running", tone: "run" },
+  review_required: { label: "Review required", tone: "quiet" },
+};
+
+/** In the inbox grouped by status: why it is in its group, where the group alone does not say it. */
+function reasonOf(r: Row): Standing | null {
+  const { stage, reason } = r.standing;
+  if (reason) return REASON[reason];
+  if (stage === "fixing") return { label: "Fixing", tone: "run" };
+  return stage === "ready" ? { label: "Ready", tone: "ok" } : null;
+}
+
 const runClass = (run: { first: boolean; last: boolean } | null) =>
   run ? ` in-stack${run.first ? " stack-first" : ""}${run.last ? " stack-last" : ""}` : "";
 
@@ -59,9 +82,11 @@ export function PullRow(props: {
   run: { first: boolean; last: boolean } | null;
   onOpen: () => void;
   onMark: (read: boolean) => void;
+  /** In the inbox grouped by status, whose rows say why they are in their group. */
+  byStatus?: boolean;
 }) {
   const { r } = props;
-  const review = standingOf(r);
+  const review = (props.byStatus && reasonOf(r)) || standingOf(r);
   const when = r.mergedAt ?? r.updatedAt;
   const to = pullPath(r.platform, r.repo, r.number);
   const onClick = (e: MouseEvent) => {
