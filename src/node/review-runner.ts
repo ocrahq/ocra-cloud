@@ -190,8 +190,9 @@ async function inCheckout(
     if (input) await writeFile(input, JSON.stringify(answered?.input ?? null), { mode: 0o600 });
     const more: string[] = [];
     for (const [n, file] of (answered?.more ?? []).entries()) {
-      const path = join(dir, `input-${n + 2}.json`);
-      await writeFile(path, JSON.stringify(file.input), { mode: 0o600 });
+      const path = join(dir, `input-${n + 2}.${file.text ? "txt" : "json"}`);
+      const written = file.text ? String(file.input) : JSON.stringify(file.input);
+      await writeFile(path, written, { mode: 0o600 });
       more.push(file.flag, path);
     }
     const ran = await exec(

@@ -62,6 +62,8 @@ export type AuditDetails = {
     excluded: number;
     rounds: number;
     merge: boolean;
+    /** Whether it has fix instructions, never their text. */
+    instructions: boolean;
   };
   "auto_review.unenrolled": { repo: string };
   "auto_review.renamed": { repo: string; previous: string };
@@ -171,7 +173,15 @@ export const AUDIT_FIELDS: { readonly [K in AuditKind]: readonly (keyof AuditDet
   "auto_review.learn_changed": ["repo", "learn"],
   "auto_review.restack_changed": ["repo", "restack"],
   "auto_review.mend_changed": ["repo", "mend", "checks", "conflicts"],
-  "auto_review.ship_changed": ["repo", "level", "runsFor", "excluded", "rounds", "merge"],
+  "auto_review.ship_changed": [
+    "repo",
+    "level",
+    "runsFor",
+    "excluded",
+    "rounds",
+    "merge",
+    "instructions",
+  ],
   "auto_review.unenrolled": ["repo"],
   "auto_review.renamed": ["repo", "previous"],
   "auto_review.paused": ["repo", "reason"],

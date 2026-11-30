@@ -255,6 +255,7 @@ export const shipRepoView = (r: Row<"reviewRepos">): ShipRepoView => ({
   excluded: r.shipExcluded ?? [],
   rounds: r.shipRounds,
   merge: r.shipMerge,
+  instructions: r.shipInstructions ?? null,
 });
 
 /**

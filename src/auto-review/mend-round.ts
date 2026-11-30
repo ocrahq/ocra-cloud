@@ -59,11 +59,14 @@ export async function mendInput(
     ...(repo.mendConflicts ? ["--conflicts"] : []),
   ];
   const rank = (f: Row<"findings">) => SEVERITIES.indexOf(f.severity);
+  const told = enrolled.shipInstructions
+    ? [{ flag: "--instructions", input: enrolled.shipInstructions, text: true as const }]
+    : [];
   return {
     ...(open.length > 0
       ? { flag: "--findings", input: open.sort((a, b) => rank(a) - rank(b)).map(findingInput) }
       : {}),
-    more: job.loop ? [{ flag: "--state", input: job.loop }] : [],
+    more: [...(job.loop ? [{ flag: "--state", input: job.loop }] : []), ...told],
     ...(switches.length > 0 ? { switches } : {}),
   };
 }

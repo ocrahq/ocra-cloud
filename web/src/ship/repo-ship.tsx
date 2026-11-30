@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   type AutoReviewRepoView,
+  MAX_SHIP_INSTRUCTIONS,
   MAX_SHIP_ROUNDS,
   SHIP_OPT_OUT,
   type ShipRepoView,
@@ -60,6 +62,7 @@ export function RepoShip(props: { r: AutoReviewRepoView; onChanged: () => void }
   };
   const admin = useShipAdmin();
   const ships = set.level === "ship";
+  const [told, setTold] = useState(r.ship.instructions ?? "");
   const runs: Runs = set.runsFor === null ? "all" : "listed";
   return (
     <section className="repo-token stack" aria-label={`Ship options in ${r.fullName}`}>
@@ -136,6 +139,37 @@ export function RepoShip(props: { r: AutoReviewRepoView; onChanged: () => void }
           value={set.excluded}
           onChange={(excluded) => change({ excluded })}
         />
+        <div className="stack-tight">
+          <label htmlFor={`fix-instructions-${r.id}`}>Fix instructions</label>
+          <span className="subtle small">
+            What every fix ocra commits here should follow: house style, what to leave alone. ocra
+            still never edits CI, manifests or tests' assertions.
+          </span>
+          <textarea
+            id={`fix-instructions-${r.id}`}
+            className="input ship-instructions"
+            rows={4}
+            maxLength={MAX_SHIP_INSTRUCTIONS}
+            placeholder="Use early returns. Keep error messages in English."
+            value={told}
+            onChange={(e) => setTold(e.target.value)}
+          />
+          <div className="row-gap center">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={save.busy}
+              disabled={told.trim() === (set.instructions ?? "")}
+              onClick={() => change({ instructions: told.trim() || null })}
+            >
+              Save instructions
+            </Button>
+            <span className="subtle small">
+              {told.length} / {MAX_SHIP_INSTRUCTIONS}
+            </span>
+          </div>
+        </div>
       </fieldset>
       <p className="muted small m-0">
         To skip one pull request, add <code className="mono">{SHIP_OPT_OUT}</code> to its

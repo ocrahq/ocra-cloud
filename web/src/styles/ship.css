@@ -372,6 +372,11 @@ button.rail-link {
   padding: 0;
   border: 0;
 }
+.ship-instructions {
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+}
 .ship-fieldset:disabled > * {
   opacity: 0.56;
 }

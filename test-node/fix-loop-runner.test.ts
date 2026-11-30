@@ -10,7 +10,46 @@ const t = fixLoop();
 const { setLevel, loop, data } = t;
 const hello = { name: "mini", version: "0.22.0" };
 
+async function runOnce(exec: ReturnType<typeof fakeExec>["exec"]) {
+  const stop = new AbortController();
+  let settled = false;
+  await runRunner(
+    {
+      server: ORIGIN,
+      token: RUNNER_TOKEN,
+      ...hello,
+      exec,
+      cli: "/opt/ocra/main.js",
+      pollMs: 5,
+      fetch: async (input, init) => {
+        const res = await t.s.host.fetch(new Request(input, init));
+        // The runner asks again after its report, or after a claim it could not read.
+        if (settled || String(input).endsWith("/claim")) stop.abort();
+        if (String(input).endsWith("/settle-answer")) settled = true;
+        return res;
+      },
+    },
+    stop.signal,
+  );
+}
+
 describe("a remote runner", () => {
+  it("gives a round the repository's fix instructions as they were written", async () => {
+    await setLevel("commit");
+    const told = 'Use early returns.\nKeep "quotes" as they are.';
+    await t.s.call(`/api/auto-review/repos/${t.repoId}/ship`, {
+      method: "PUT",
+      headers: t.auth,
+      json: { instructions: told },
+    });
+    await t.ask([t.first]);
+    await data().update("mendJobs", (await loop())?.id ?? "", { notBefore: null });
+    const { exec, seen } = fakeExec(JSON.stringify(round({ items: [] })));
+    await runOnce(exec);
+    expect(seen.args).toContain("--instructions");
+    expect(seen.instructions).toBe(told);
+  });
+
   it("takes a round that brings no findings, as one over conflicts alone does", async () => {
     await setLevel("commit", t.auth, false, true);
     await t.s.call("/api/auto-review/mends/conflicts", {
@@ -19,27 +58,8 @@ describe("a remote runner", () => {
       json: { platform: "github", repo: "Octo/API", number: 7 },
     });
     await data().update("mendJobs", (await loop())?.id ?? "", { notBefore: null });
-    const stop = new AbortController();
     const { exec, seen } = fakeExec(JSON.stringify(round({ items: [] })));
-    let settled = false;
-    await runRunner(
-      {
-        server: ORIGIN,
-        token: RUNNER_TOKEN,
-        ...hello,
-        exec,
-        cli: "/opt/ocra/main.js",
-        pollMs: 5,
-        fetch: async (input, init) => {
-          const res = await t.s.host.fetch(new Request(input, init));
-          // The runner asks again after its report, or after a claim it could not read.
-          if (settled || String(input).endsWith("/claim")) stop.abort();
-          if (String(input).endsWith("/settle-answer")) settled = true;
-          return res;
-        },
-      },
-      stop.signal,
-    );
+    await runOnce(exec);
     expect(seen.args.slice(9)).toEqual(["--conflicts", "--config", expect.any(String)]);
     expect(await loop()).toMatchObject({ state: "done", outcome: "committed" });
   });
