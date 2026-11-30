@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AppBindings } from "../bindings.js";
 import { callsRefused, withCallLimit } from "../calls.js";
 import { autoEnrollFor } from "../db/auto-enroll.js";
 import type { Db } from "../db/client.js";
@@ -6,7 +7,6 @@ import { reviewRepoFor } from "../db/review-jobs.js";
 import { scoped } from "../db/scoped.js";
 import { accessToken } from "../platforms/links.js";
 import { platformsOf } from "../platforms/registry.js";
-import type { AppBindings } from "../types.js";
 import { enrollRepo, MAX_REVIEW_REPOS } from "./enroll.js";
 
 // The repositories added to a GitHub App installation whose switch an

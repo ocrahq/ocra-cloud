@@ -1,10 +1,10 @@
+import type { AppBindings } from "../bindings.js";
 import type { Db } from "../db/client.js";
 import { type ClaimedBuild, claimBuild } from "../db/graphs.js";
 import { scoped } from "../db/scoped.js";
 import { errorName, logError } from "../log.js";
 import { accessToken } from "../platforms/links.js";
 import type { CodePlatform } from "../platforms/platform.js";
-import type { AppBindings } from "../types.js";
 import type { GraphBuilder } from "./builder.js";
 import { gunzip, gzipBase64 } from "./gzip.js";
 

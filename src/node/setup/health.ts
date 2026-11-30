@@ -1,10 +1,10 @@
 import type { Dispatcher } from "undici";
+import type { AppBindings } from "../../bindings.js";
 import { catalogOf } from "../../catalog.js";
 import type { Db } from "../../db/client.js";
 import { type DeepHealth, deepHealth } from "../../deep-health.js";
 import { startingModels } from "../../model-preferences.js";
 import { parseModelId } from "../../shared/index.js";
-import type { AppBindings } from "../../types.js";
 import {
   type Check,
   checkGithub,

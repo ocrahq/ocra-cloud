@@ -1,4 +1,5 @@
 import type { AutoReviewService } from "../auto-review/service.js";
+import type { AppBindings } from "../bindings.js";
 import { config } from "../config.js";
 import type { Db } from "../db/client.js";
 import { scoped } from "../db/scoped.js";
@@ -12,7 +13,6 @@ import type { WebhookPost } from "../notify/webhooks.js";
 import type { BotTokens } from "../platforms/bot.js";
 import { type BotSettings, botTokens } from "../platforms/bot-tokens.js";
 import { platformsOf } from "../platforms/registry.js";
-import type { AppBindings } from "../types.js";
 import type { Exec } from "./checkout.js";
 import { errorDetail } from "./error-detail.js";
 import { runNextRestack } from "./restack-run.js";

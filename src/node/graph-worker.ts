@@ -1,3 +1,4 @@
+import type { AppBindings } from "../bindings.js";
 import type { Db } from "../db/client.js";
 import type { GraphBuilder } from "../graph/builder.js";
 import { impactRoute } from "../graph/impact-route.js";
@@ -7,7 +8,6 @@ import { errorName, logError } from "../log.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import { platformsOf } from "../platforms/registry.js";
 import type { GraphPolicy } from "../shared/index.js";
-import type { AppBindings } from "../types.js";
 
 type Options = {
   db: Db;

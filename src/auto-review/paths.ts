@@ -1,3 +1,4 @@
+import type { AppBindings } from "../bindings.js";
 import type { Db } from "../db/client.js";
 import type { Row } from "../db/scoped.js";
 import { scoped } from "../db/scoped.js";
@@ -6,7 +7,6 @@ import { COMMIT_ID } from "../platforms/contents.js";
 import { accessToken } from "../platforms/links.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import { pathPrefixes } from "../review-paths.js";
-import type { AppBindings } from "../types.js";
 
 // After a review of an enrolled repository's pull request is kept, the
 // directories it changes are read once per head, as the bot or else the

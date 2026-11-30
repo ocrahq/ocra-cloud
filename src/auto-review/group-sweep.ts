@@ -1,3 +1,4 @@
+import type { AppBindings } from "../bindings.js";
 import { type CallBudget, callsRefused, item, withCalls } from "../calls.js";
 import { claimGroupSweep, type GroupTurn, releaseGroupSweep } from "../db/auto-enroll-groups.js";
 import type { Db } from "../db/client.js";
@@ -8,7 +9,6 @@ import type { BotTokens } from "../platforms/bot.js";
 import { gitlabGroupProjects } from "../platforms/gitlab-group-projects.js";
 import { accessToken } from "../platforms/links.js";
 import type { CodePlatform } from "../platforms/platform.js";
-import type { AppBindings } from "../types.js";
 import { MAX_REVIEW_REPOS } from "./enroll.js";
 import { enrollGitlabProject, GITLAB_ENROLL_CALLS } from "./enroll-gitlab.js";
 import { gitlabHookUrl } from "./enrolled-hook.js";

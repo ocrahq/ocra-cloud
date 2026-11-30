@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { AppBindings } from "./bindings.js";
 import { pkceChallenge, randomToken } from "./crypto.js";
 import { refuseIdentity, upsertAccount } from "./db/accounts.js";
 import { scoped } from "./db/scoped.js";
@@ -11,7 +12,7 @@ import { gitlabCallback, gitlabClientOf } from "./platforms/registry.js";
 import { signInBrowser } from "./session.js";
 import { allowListFor, oidcAllowed, recordAdmission, signInRefused } from "./sign-in-gate.js";
 import { finishSignIn, startSignIn } from "./sign-in-state.js";
-import type { AppBindings, AppEnv } from "./types.js";
+import type { AppEnv } from "./types.js";
 
 // Signing in through an OpenID Connect provider: a company's SSO, or a
 // self-hosted GitLab, which is one. Authorization code with PKCE; who signed

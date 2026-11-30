@@ -3,10 +3,10 @@ import {
   type ModelChains,
   preferencesUpdateSchema,
 } from "@open-cr-agent/cloud-contract";
+import type { AppBindings } from "./bindings.js";
 import { type Catalog, catalogOf } from "./catalog.js";
 import { chatRoute } from "./providers.js";
 import { parseModelId } from "./shared/index.js";
-import type { AppBindings } from "./types.js";
 
 /**
  * DEFAULT_MODELS: the models an account starts with until it saves its own,

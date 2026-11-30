@@ -10,6 +10,7 @@ import { autoReviewRoute } from "./auto-review/routes.js";
 import { runnerApi } from "./auto-review/runner-api.js";
 import type { AutoReviewService } from "./auto-review/service.js";
 import { automationsRoute } from "./automations/routes.js";
+import type { AppBindings } from "./bindings.js";
 import { BodyTooLarge } from "./body.js";
 import { budget } from "./budget.js";
 import { cycles } from "./cycles.js";
@@ -83,7 +84,7 @@ import { sessions } from "./sessions.js";
 import { ledgerRoute } from "./spend-ledger.js";
 import { restackAsk } from "./stack-merge/restack-ask.js";
 import { stackMerge } from "./stack-merge/routes.js";
-import type { AppBindings, AppEnv } from "./types.js";
+import type { AppEnv } from "./types.js";
 import { usage } from "./usage.js";
 import { githubWebhook } from "./webhooks.js";
 

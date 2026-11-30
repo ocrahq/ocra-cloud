@@ -1,4 +1,5 @@
 import { renameRepository } from "./auto-review/lifecycle.js";
+import type { AppBindings } from "./bindings.js";
 import { type CallBudget, item, withCalls } from "./calls.js";
 import type { Db } from "./db/client.js";
 import {
@@ -16,7 +17,6 @@ import type { CodePlatform } from "./platforms/platform.js";
 import type { ReconciledPull } from "./platforms/reconcile.js";
 import { indexReconciled } from "./pull-index/reconcile.js";
 import { reconcileReviews } from "./reconcile-reviews.js";
-import type { AppBindings } from "./types.js";
 
 // The daily reconciliation of enrolled repositories: what their webhooks
 // missed, read from the platform as the bot or else the enrolling account's

@@ -1,4 +1,5 @@
 import { audit } from "../audit.js";
+import type { AppBindings } from "../bindings.js";
 import { type CallBudget, callsRefused, uncapped } from "../calls.js";
 import type { Db } from "../db/client.js";
 import { closedNativeIntents, dueMergeIntents, type MergeIntent } from "../db/merge-intents.js";
@@ -11,7 +12,6 @@ import { accessToken } from "../platforms/links.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import { mergeMethodsOf, mergeOne } from "../pull-merge.js";
 import type { MergeIntentReason, MergeIntentState } from "../shared/index.js";
-import type { AppBindings } from "../types.js";
 
 // A server-kept intent moved on: claimed by compare-and-set so one runner
 // merges it, merged as the user through the pull request page's own merge
