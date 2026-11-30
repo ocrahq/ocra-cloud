@@ -8,7 +8,7 @@ import { GITHUB_COM } from "../src/platforms/github-host.js";
 import { C1, C2, GITLAB, repoFake } from "./graph-fakes.js";
 import { graphServer, SECRET, type Server } from "./graph-server.js";
 
-// `@ocra <command>` on an enrolled repository's pull request: run once per
+// `@ocra-cloud <command>` on an enrolled repository's pull request: run once per
 // comment, only for a person the platform says may push, answered as the
 // bot; any other mention is still a question.
 
@@ -153,19 +153,19 @@ describe("commands on GitHub", () => {
     });
 
   it("ends the pause when the pull request closes, not one made after a reopen", async () => {
-    await fromGithub("issue_comment", said("@ocra pause"));
+    await fromGithub("issue_comment", said("@ocra-cloud pause"));
     expect(await paused()).toHaveLength(1);
     await closed(new Date());
     expect(await paused()).toEqual([]);
-    await fromGithub("issue_comment", said("@ocra pause"));
+    await fromGithub("issue_comment", said("@ocra-cloud pause"));
     // A close redelivered after the pull request was reopened and paused again.
     await closed(new Date(Date.now() - 60_000));
     expect(await paused()).toHaveLength(1);
   });
 
   it("lists the pull request's commands and pauses it from the console, never naming the comment", async () => {
-    await fromGithub("issue_comment", said("@ocra help", "alice", 901));
-    await fromGithub("issue_comment", said("@ocra pause", "bob", 902));
+    await fromGithub("issue_comment", said("@ocra-cloud help", "alice", 901));
+    await fromGithub("issue_comment", said("@ocra-cloud pause", "bob", 902));
     const url = `/api/auto-review/repos/${repoId}/pulls/7`;
     const listed = async () => (await s.call(`${url}/commands`, { headers: auth })).json();
     expect(await listed()).toEqual({
@@ -212,14 +212,14 @@ describe("commands on GitHub", () => {
   });
 
   it("answers help once per comment, as the bot, and queues no question", async () => {
-    const help = said("@ocra help", "alice", 501);
+    const help = said("@ocra-cloud help", "alice", 501);
     expect(await fromGithub("issue_comment", help)).toEqual({ queued: 1 });
     expect(await fromGithub("issue_comment", help)).toEqual({ queued: 0 });
     expect(writes()).toEqual([
       {
         method: "POST",
         url: `${GH}/issues/7/comments`,
-        body: { body: expect.stringContaining("`@ocra pause`") },
+        body: { body: expect.stringContaining("`@ocra-cloud pause`") },
       },
     ]);
     expect((await commands()).map((c) => [c.commentId, c.command, c.outcome])).toEqual([
@@ -229,15 +229,15 @@ describe("commands on GitHub", () => {
   });
 
   it("queues a review of the platform's head", async () => {
-    await fromGithub("issue_comment", said("@ocra review", "root"));
+    await fromGithub("issue_comment", said("@ocra-cloud review", "root"));
     expect((await jobs()).map((j) => [j.number, j.head, j.state])).toEqual([[7, C2, "queued"]]);
     expect(posted()).toEqual(["Queued a review of `2222222`."]);
   });
 
   it("pauses the pull request's automatic reviews until it is resumed", async () => {
-    await fromGithub("issue_comment", said("@ocra pause"));
+    await fromGithub("issue_comment", said("@ocra-cloud pause"));
     expect(await pushed()).toEqual({ queued: 0 });
-    await fromGithub("issue_comment", said("@ocra resume"));
+    await fromGithub("issue_comment", said("@ocra-cloud resume"));
     expect(await pushed()).toEqual({ queued: 1 });
     expect(posted()).toEqual([
       expect.stringMatching(/^Paused: /),
@@ -246,9 +246,9 @@ describe("commands on GitHub", () => {
   });
 
   it("refuses, without a word, a person who may not push, or one it cannot name", async () => {
-    await fromGithub("issue_comment", said("@ocra pause", "bob"));
-    await fromGithub("issue_comment", said("@ocra pause", "mallory"));
-    await fromGithub("issue_comment", said("@ocra pause", ""));
+    await fromGithub("issue_comment", said("@ocra-cloud pause", "bob"));
+    await fromGithub("issue_comment", said("@ocra-cloud pause", "mallory"));
+    await fromGithub("issue_comment", said("@ocra-cloud pause", ""));
     expect((await commands()).map((c) => c.outcome)).toEqual(["refused", "refused", "refused"]);
     expect(writes()).toEqual([]);
     expect(await pushed()).toEqual({ queued: 1 });
@@ -257,7 +257,7 @@ describe("commands on GitHub", () => {
   it("runs a command from a review comment on a line, answered in the conversation", async () => {
     const inline = {
       action: "created",
-      comment: { id: 801, body: "@ocra pause", user: { type: "User", login: "alice" } },
+      comment: { id: 801, body: "@ocra-cloud pause", user: { type: "User", login: "alice" } },
       pull_request: { number: 7 },
       repository,
     };
@@ -267,8 +267,8 @@ describe("commands on GitHub", () => {
   });
 
   it("leaves anything else to the question path", async () => {
-    await fromGithub("issue_comment", said("@ocra frobnicate", "alice", 701));
-    await fromGithub("issue_comment", said("@ocra review this, is it safe?", "alice", 702));
+    await fromGithub("issue_comment", said("@ocra-cloud frobnicate", "alice", 701));
+    await fromGithub("issue_comment", said("@ocra-cloud review this, is it safe?", "alice", 702));
     expect((await replies()).map((r) => r.commentId).sort()).toEqual(["701", "702"]);
     expect(await commands()).toEqual([]);
     expect(writes()).toEqual([]);
@@ -305,7 +305,7 @@ describe("commands on GitLab", () => {
   };
 
   it("resolves only ocra's open threads", async () => {
-    expect(await note("@ocra resolve", 5)).toEqual({ queued: 1 });
+    expect(await note("@ocra-cloud resolve", 5)).toEqual({ queued: 1 });
     expect(writes()).toEqual([
       { method: "PUT", url: `${MR}/discussions/open-finding`, body: { resolved: true } },
       {
@@ -317,9 +317,9 @@ describe("commands on GitLab", () => {
   });
 
   it("queues tests for the head, and refuses a role below Developer", async () => {
-    await note("@ocra generate tests", 6);
+    await note("@ocra-cloud generate tests", 6);
     expect(writes()).toEqual([]);
-    await note("@ocra generate tests", 5);
+    await note("@ocra-cloud generate tests", 5);
     const generated = await s.host.db.select().from(schema.generateJobs);
     expect(generated.map((g) => [g.number, g.head, g.kind])).toEqual([[3, C2, "tests"]]);
     expect((await commands()).map((c) => c.outcome)).toEqual(["refused", "done"]);

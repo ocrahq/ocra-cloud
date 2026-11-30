@@ -24,7 +24,7 @@ import { KEY, MODEL, modelEndpoint } from "./model-endpoint.js";
 // signing people in through a self-managed GitLab (its own certificate
 // authority, under /gitlab), reviewing a merge request with the released
 // CLI and the company's model, posting its pre-merge check from the issue
-// the merge request closes, answering an @ocra comment, and acting on the
+// the merge request closes, answering an @ocra-cloud comment, and acting on the
 // merge request as the person: a finding's fix committed, a merge train
 // joined and left, and a stack merged. Nothing is faked inside ocra: the
 // instance and the model are the only stand-ins.
@@ -332,9 +332,9 @@ describe("ocra Cloud with a self-managed GitLab", () => {
   });
 
   it(
-    "answers a person's @ocra comment in its thread",
+    "answers a person's @ocra-cloud comment in its thread",
     async () => {
-      const asked = gitlab.comment(`@ocra ${QUESTION}`);
+      const asked = gitlab.comment(`@ocra-cloud ${QUESTION}`);
       const hook = await fetch(`${origin}/api/auto-review/webhooks/gitlab`, {
         method: "POST",
         headers: {

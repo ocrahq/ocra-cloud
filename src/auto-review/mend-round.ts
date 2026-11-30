@@ -25,7 +25,7 @@ const MEND_SKIPS = ["switched_off", "nothing_waiting", "stopped"] as const;
  * findings that wait, the most severe first, and the state the last round
  * printed, `--checks` when the head's failed checks wait too, and
  * `--conflicts` where the repository lets the bot merge its base branch), or why
- * it has none to run: `@ocra stop` came during the last round, the
+ * it has none to run: `@ocra-cloud stop` came during the last round, the
  * pull request's policy (./ship.ts) no longer commits, or nothing waits.
  */
 export async function mendInput(

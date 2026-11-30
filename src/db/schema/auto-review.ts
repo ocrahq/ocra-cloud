@@ -197,7 +197,7 @@ export const reviewTargets = sqliteTable(
   ],
 );
 
-// A comment that is an @ocra command on an enrolled repository's pull
+// A comment that is an @ocra-cloud command on an enrolled repository's pull
 // request (src/auto-review/commands.ts), one per comment: a webhook retried
 // or delivered twice runs it once.
 export const pullCommands = sqliteTable(
@@ -221,8 +221,8 @@ export const pullCommands = sqliteTable(
   ],
 );
 
-// A pull request whose automatic reviews `@ocra pause` stopped, until
-// `@ocra resume`: one row per pull request, so a second pause adds none.
+// A pull request whose automatic reviews `@ocra-cloud pause` stopped, until
+// `@ocra-cloud resume`: one row per pull request, so a second pause adds none.
 export const pausedPulls = sqliteTable(
   "paused_pulls",
   {

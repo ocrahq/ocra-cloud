@@ -10,7 +10,7 @@ export type ShipMode = (typeof SHIP_MODES)[number];
 
 /**
  * How far ocra goes on a repository's pull requests in Ship mode: `review`
- * reviews only; `asked` fixes when a person asks (`@ocra fix`, the console);
+ * reviews only; `asked` fixes when a person asks (`@ocra-cloud fix`, the console);
  * `ship` also fixes, unasked, what a review finds and, as the repository
  * says, failed checks, conflicts and drafts.
  */

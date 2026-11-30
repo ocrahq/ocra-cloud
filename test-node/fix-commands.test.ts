@@ -5,7 +5,7 @@ import { fakeExec, fixLoop, round } from "./fix-loop-fakes.js";
 import { C1 } from "./graph-fakes.js";
 import { SECRET } from "./graph-server.js";
 
-// `@ocra fix` and `@ocra stop`: the pull request's fix loop asked for and
+// `@ocra-cloud fix` and `@ocra-cloud stop`: the pull request's fix loop asked for and
 // stopped from a comment, with a label on the pull request while it works.
 
 const t = fixLoop();
@@ -84,7 +84,7 @@ describe("fixing from a comment", () => {
   it("asks the loop for the head's open findings and labels the pull request", async () => {
     await setLevel("commit");
     await platform();
-    await comment("@ocra fix");
+    await comment("@ocra-cloud fix");
     const asked = await items();
     expect(Object.keys(asked).sort()).toEqual(["fp-crit", "fp-warn"]);
     expect(Object.values(asked).map((i) => i.outcome)).toEqual([null, null]);
@@ -93,16 +93,18 @@ describe("fixing from a comment", () => {
       { method: "POST", url: `${GH}/issues/7/labels`, body: { labels: [LABEL] } },
     ]);
     expect(said()).toEqual([
-      expect.stringMatching(/^Fixing 2 open findings on `1111111`: .*`@ocra stop` stops it\.$/),
+      expect.stringMatching(
+        /^Fixing 2 open findings on `1111111`: .*`@ocra-cloud stop` stops it\.$/,
+      ),
     ]);
-    await comment("@ocra fix");
+    await comment("@ocra-cloud fix");
     expect(said()[1]).toBe("Fixes for the open findings on `1111111` were asked for already.");
   });
 
   it("takes the label off once the last round has ended", async () => {
     await setLevel("commit");
     await platform();
-    await comment("@ocra fix");
+    await comment("@ocra-cloud fix");
     sent = [];
     await t.runRound(fakeExec(JSON.stringify(round())).exec);
     expect(await loop()).toMatchObject({ state: "done", labeled: false });
@@ -114,27 +116,27 @@ describe("fixing from a comment", () => {
   it("stops a loop whose round waits, putting its findings off", async () => {
     await setLevel("commit");
     await platform();
-    await comment("@ocra fix");
-    await comment("@ocra stop");
+    await comment("@ocra-cloud fix");
+    await comment("@ocra-cloud stop");
     expect(await loop()).toMatchObject({ state: "done", error: "stopped", labeled: false });
     expect(Object.values(await items()).map((i) => i.outcome)).toEqual(["deferred", "deferred"]);
     expect(labelWrites().map((w) => w.method)).toEqual(["POST", "DELETE"]);
     expect(said()[1]).toMatch(/^Stopped: /);
-    await comment("@ocra stop");
+    await comment("@ocra-cloud stop");
     expect(said()[2]).toBe("ocra is not fixing this pull request.");
     // Asked again, the put-off findings wait for a round once more.
-    await comment("@ocra fix");
+    await comment("@ocra-cloud fix");
     expect(await loop()).toMatchObject({ state: "queued", stop: false });
   });
 
   it("lets a round under way finish, and runs none after it", async () => {
     await setLevel("commit");
     await platform();
-    await comment("@ocra fix");
+    await comment("@ocra-cloud fix");
     const { exec } = fakeExec(
       JSON.stringify(round({ outcome: "committed", items: [{ ...round().items[0] }] })),
       0,
-      () => comment("@ocra stop"),
+      () => comment("@ocra-cloud stop"),
     );
     await t.runRound(exec);
     expect(said()[1]).toMatch(/^Stopping: /);
@@ -148,7 +150,7 @@ describe("fixing from a comment", () => {
 
   it("says where to turn fixes on where the repository does not let ocra commit", async () => {
     await platform();
-    await comment("@ocra fix");
+    await comment("@ocra-cloud fix");
     expect(await loop()).toBeUndefined();
     expect(labelWrites()).toEqual([]);
     expect(said()).toEqual([

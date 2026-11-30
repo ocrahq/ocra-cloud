@@ -22,7 +22,7 @@ const ROLE_INFO: Record<AgentRole, Omit<AgentInfo, "id">> = {
   verifier: { tier: "standard", hint: "Checks each finding against the code" },
   judge: { tier: "top", hint: "Deduplicates and calibrates severity" },
   helper: { tier: "light", hint: "Groups files and relocates quotes" },
-  writer: { tier: "standard", hint: "Writes the walkthrough and answers @ocra" },
+  writer: { tier: "standard", hint: "Writes the walkthrough and answers @ocra-cloud" },
   fixer: { tier: "standard", hint: "Proposes a checked fix for a finding" },
 };
 

@@ -7,7 +7,7 @@ import { ActionError, useAction, useLoad, usePoll } from "../ui.js";
 import { LEVEL } from "./levels.js";
 
 // Ship mode on a pull request's page: how far ocra goes on it and why, what
-// its fixes are doing, and Stop shipping, which works as `@ocra stop` does.
+// its fixes are doing, and Stop shipping, which works as `@ocra-cloud stop` does.
 
 const ACTIVE_MS = 5_000;
 
@@ -22,7 +22,7 @@ const stopped = (loop: PullMendView["loop"]) =>
 const spent = (mend: PullMendView) => !!mend.ship && (mend.loop?.rounds ?? 0) >= mend.ship.rounds;
 
 const ROUNDS_USED =
-  "ocra ran the rounds the repository allows here. It fixes more only when someone asks with @ocra fix.";
+  "ocra ran the rounds the repository allows here. It fixes more only when someone asks with @ocra-cloud fix.";
 
 function standing(
   mend: PullMendView,
@@ -104,7 +104,7 @@ export function ShipBox(props: { pull: Pull; description: string | undefined }) 
       {state.why && <span className="subtle small">{state.why}</span>}
       {stopped(data.loop) && !turning(data.loop) && (
         <span className="subtle small">
-          Stopped. ocra waits until someone asks again with @ocra fix.
+          Stopped. ocra waits until someone asks again with @ocra-cloud fix.
         </span>
       )}
       {turning(data.loop) && stopping && (

@@ -72,7 +72,7 @@ export function accountMendJobs(db: Db, accountId: string) {
         target: [j.reviewRepoId, j.number],
         set: {
           again: sql`CASE WHEN ${j.state} = 'running' THEN 1 ELSE 0 END`,
-          // Asked again after `@ocra stop`: the loop runs again.
+          // Asked again after `@ocra-cloud stop`: the loop runs again.
           stop: false,
           ...asks,
           state: idle(j.state, sql`'queued'`),
@@ -222,7 +222,7 @@ export function accountMendJobs(db: Db, accountId: string) {
       return "queued";
     },
     /**
-     * Stops the pull request's loop (`@ocra stop`): a round that waits ends
+     * Stops the pull request's loop (`@ocra-cloud stop`): a round that waits ends
      * now and its findings are put off (`stopped`); a round under way
      * finishes and commits what it fixed, and none runs after it
      * (`stopping`); `idle` when none waits or runs. Asking again runs it.

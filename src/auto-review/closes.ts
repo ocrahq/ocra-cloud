@@ -9,7 +9,7 @@ import { parseTime } from "../time.js";
 // platform's webhook says, kept for the digest and the weekly report. A
 // webhook names its own times where it has them; otherwise it arrives as
 // the pull request closes, and its arrival is the time. A close ends the
-// pull request's `@ocra pause` (./commands.ts): one paused again after a
+// pull request's `@ocra-cloud pause` (./commands.ts): one paused again after a
 // reopen is paused anew. A merge also settles ocra's findings on the pull
 // request that are still open: merged, not fixed, since nothing saw them
 // fixed (src/db/finding-outcomes.ts). A close without a merge leaves them

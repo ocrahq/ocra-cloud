@@ -12,7 +12,7 @@ import { graphServer, SECRET, type Server } from "./graph-server.js";
 /** A daily cap on gateway calls no test reaches unless it means to. */
 const CALLS = 1000;
 
-// An @ocra comment on an enrolled repository's pull request queues one
+// An @ocra-cloud comment on an enrolled repository's pull request queues one
 // answer, from a person, never a bot.
 
 let dir: string;
@@ -57,13 +57,13 @@ async function fromGithub(event: string, json: Record<string, unknown>) {
 const repository = { id: 11, full_name: "Octo/API" };
 const comment = (id: number, body: string, type = "User") => ({ id, body, user: { type } });
 
-describe("an @ocra comment on GitHub", () => {
+describe("an @ocra-cloud comment on GitHub", () => {
   beforeEach(() => enroll({ platform: "github", fullName: "octo/api" }));
 
   it("queues one answer, on the conversation or inline", async () => {
     const asked = {
       action: "created",
-      comment: comment(501, "@ocra why is this unsafe?"),
+      comment: comment(501, "@ocra-cloud why is this unsafe?"),
       issue: { number: 7, pull_request: { url: "x" } },
       repository,
     };
@@ -71,7 +71,7 @@ describe("an @ocra comment on GitHub", () => {
     expect(await fromGithub("issue_comment", asked)).toEqual({ queued: 0 });
     const inline = {
       action: "created",
-      comment: comment(502, "@OCRA explain"),
+      comment: comment(502, "@ocra-cloud explain"),
       pull_request: { number: 7 },
       repository,
     };
@@ -82,18 +82,34 @@ describe("an @ocra comment on GitHub", () => {
     ]);
   });
 
+  it("queues a question asked with the earlier @ocra spelling", async () => {
+    const asked = {
+      action: "created",
+      comment: comment(503, "@ocra why is this unsafe?"),
+      issue: { number: 7, pull_request: { url: "x" } },
+      repository,
+    };
+    expect(await fromGithub("issue_comment", asked)).toEqual({ queued: 1 });
+  });
+
   it("skips a bot, a comment without the mention, an issue, an edit and another repository", async () => {
     const pull = { number: 7, pull_request: { url: "x" } };
     const skipped = [
-      { action: "created", comment: comment(1, "@ocra hi", "Bot"), issue: pull, repository },
+      { action: "created", comment: comment(1, "@ocra-cloud hi", "Bot"), issue: pull, repository },
       { action: "created", comment: comment(2, "@ocrabot hi"), issue: pull, repository },
       { action: "created", comment: comment(6, "@ocra-team hi"), issue: pull, repository },
+      { action: "created", comment: comment(8, "@ocra-cloudy hi"), issue: pull, repository },
       { action: "created", comment: comment(7, "mail me@ocra.dev"), issue: pull, repository },
-      { action: "created", comment: comment(3, "@ocra hi"), issue: { number: 7 }, repository },
-      { action: "edited", comment: comment(4, "@ocra hi"), issue: pull, repository },
       {
         action: "created",
-        comment: comment(5, "@ocra hi"),
+        comment: comment(3, "@ocra-cloud hi"),
+        issue: { number: 7 },
+        repository,
+      },
+      { action: "edited", comment: comment(4, "@ocra-cloud hi"), issue: pull, repository },
+      {
+        action: "created",
+        comment: comment(5, "@ocra-cloud hi"),
         issue: pull,
         repository: { id: 99, full_name: "x/y" },
       },
@@ -107,7 +123,7 @@ describe("an @ocra comment on GitHub", () => {
   it("is claimed by one runner at a time, and again once its lease lapses", async () => {
     await fromGithub("issue_comment", {
       action: "created",
-      comment: comment(501, "@ocra?"),
+      comment: comment(501, "@ocra-cloud?"),
       issue: { number: 7, pull_request: {} },
       repository,
     });
@@ -122,7 +138,7 @@ describe("an @ocra comment on GitHub", () => {
   });
 });
 
-describe("an @ocra note on GitLab", () => {
+describe("an @ocra-cloud note on GitLab", () => {
   it("is proven by the repository's secret and queues an answer on a merge request only", async () => {
     const res = await enroll({ platform: "gitlab", fullName: "group/api" });
     const { webhook } = (await res.json()) as { webhook: { secret: string } };
@@ -139,7 +155,7 @@ describe("an @ocra note on GitLab", () => {
           project: { id: 21 },
           object_attributes: {
             id: 900,
-            note: "@ocra why?",
+            note: "@ocra-cloud why?",
             noteable_type: "MergeRequest",
             ...attributes,
           },

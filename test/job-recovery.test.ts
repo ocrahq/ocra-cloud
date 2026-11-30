@@ -106,7 +106,7 @@ describe.each(Object.keys(TABLES) as Kind[])("a %s job left behind", (kind) => {
   });
 });
 
-describe("an @ocra command left pending", () => {
+describe("an @ocra-cloud command left pending", () => {
   const command = (id: string, minutesAgo: number, outcome = "pending") =>
     db.insert(schema.pullCommands).values({
       ...rows.pullCommands(id),

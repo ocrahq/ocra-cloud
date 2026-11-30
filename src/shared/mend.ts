@@ -97,7 +97,7 @@ export type PullMendView = {
 
 /**
  * What POST /api/auto-review/mends/stop answers (body `{ platform, repo,
- * number }`), as `@ocra stop` does: `stopped` a round that waited,
+ * number }`), as `@ocra-cloud stop` does: `stopped` a round that waited,
  * `stopping` one under way, which commits what it fixed and is the last,
  * `idle` when none waited or ran.
  */

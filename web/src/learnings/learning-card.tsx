@@ -9,7 +9,7 @@ const SOURCE: Record<NonNullable<LearningView["source"]>["kind"], string> = {
   "fix-commit": "From a fix commit",
   "review-feedback": "From review feedback",
   document: "From a document",
-  remember: "From @ocra remember",
+  remember: "From @ocra-cloud remember",
   incident: "From an incident",
   manual: "Written by hand",
 };

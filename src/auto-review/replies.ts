@@ -6,7 +6,7 @@ import type { AppEnv } from "../types.js";
 import { parseCommand, takeCommand } from "./commands.js";
 import type { AutoReviewService } from "./service.js";
 
-// A comment that mentions @ocra on an enrolled repository's pull request
+// A comment that mentions @ocra-cloud on an enrolled repository's pull request
 // queues an answer (`ocra reply`), once per comment. The CLI decides whether
 // it is a question it answers; a bot's comment is never queued, so two bots
 // cannot talk to each other through the queue. A comment that is a command
@@ -14,8 +14,9 @@ import type { AutoReviewService } from "./service.js";
 
 type Db = AppEnv["Variables"]["db"];
 
-// Not an address (me@ocra.dev) nor another name that starts with it (@ocra-team).
-const MENTION = /(?<![\w.@-])@ocra(?![\w-])/i;
+// `@ocra-cloud`, or `@ocra` as it was spelled before; not an address
+// (me@ocra.dev) nor another name that starts with it (@ocra-team).
+const MENTION = /(?<![\w.@-])@ocra(?:-cloud)?(?![\w-])/i;
 const MAX_ID = 10_000_000_000_000;
 
 const id = z.number().int().min(1).lt(MAX_ID);

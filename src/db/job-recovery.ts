@@ -27,7 +27,7 @@ export const JOB_ATTEMPTS = 3;
 const QUEUED_DAYS = 7;
 
 /**
- * An `@ocra` command still pending this long had its run die after the
+ * An `@ocra-cloud` command still pending this long had its run die after the
  * webhook's answer (src/auto-review/commands.ts): it is failed, never run
  * again, so a late retry cannot surprise anyone with a second action.
  */

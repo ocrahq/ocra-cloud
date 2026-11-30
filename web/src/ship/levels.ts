@@ -8,7 +8,7 @@ export const LEVEL: Record<ShipLevel, { name: string; says: string }> = {
   },
   asked: {
     name: "Fix when asked",
-    says: "Also commits fixes when someone comments @ocra fix, then stops.",
+    says: "Also commits fixes when someone comments @ocra-cloud fix, then stops.",
   },
   ship: {
     name: "Ship",

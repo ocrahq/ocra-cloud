@@ -3,7 +3,7 @@ import type { CommentCommand, CommentCommandOutcome } from "../shared/index.js";
 import { changedRows, type Db, first } from "./client.js";
 import { pausedPulls, pullCommands } from "./schema.js";
 
-// @ocra commands (reached through scoped()): each comment runs once, by the
+// @ocra-cloud commands (reached through scoped()): each comment runs once, by the
 // unique index on its id, and a pull request is paused once, by the unique
 // index on its number.
 
