@@ -1,10 +1,10 @@
 import { z } from "zod";
 import type { Scoped } from "../db/scoped.js";
 import type { DiscussionStart } from "../platforms/gitlab-discussion.js";
-import { isBotLogin } from "../platforms/reviewers.js";
+import { isBot, isBotLogin } from "../platforms/reviewers.js";
 import { parseTime } from "../time.js";
 import { plain } from "./channels.js";
-import { isBot, user } from "./comment-hooks.js";
+import { user } from "./comment-hooks.js";
 import { excerptOf } from "./mentions.js";
 import type { PullEvent } from "./pull-events.js";
 

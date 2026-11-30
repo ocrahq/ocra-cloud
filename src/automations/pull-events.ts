@@ -5,6 +5,7 @@ import { reviewRepoFor } from "../db/review-jobs.js";
 import { type Row, type Scoped, scoped } from "../db/scoped.js";
 import { defer } from "../defer.js";
 import { githubCiFailure, gitlabCiFailure } from "../notify/ci-hooks.js";
+import { isBot } from "../platforms/reviewers.js";
 import type { AutomationPullFacts, AutomationTrigger } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 import { automate } from "./run.js";
@@ -31,7 +32,6 @@ export type PullEvent = {
 };
 
 const githubUser = z.object({ login: z.string(), type: z.string().optional() });
-const isBot = (u: z.infer<typeof githubUser>) => u.type === "Bot" || u.login.endsWith("[bot]");
 
 const githubPull = z.object({
   number: z.number().int().min(1).optional(),

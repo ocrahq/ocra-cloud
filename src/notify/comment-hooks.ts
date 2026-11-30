@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isBotLogin } from "../platforms/reviewers.js";
+import { isBot, isBotLogin } from "../platforms/reviewers.js";
 import { plain } from "./channels.js";
 import { excerptOf, mentionsOf } from "./mentions.js";
 import type { PullEvent } from "./pull-events.js";
@@ -14,7 +14,6 @@ import type { PullEvent } from "./pull-events.js";
 
 export const user = z.object({ id: z.number(), login: z.string(), type: z.string().optional() });
 type User = z.infer<typeof user>;
-export const isBot = (u: User) => u.type === "Bot" || isBotLogin(u.login);
 
 const githubIssueComment = z.object({
   action: z.literal("created"),

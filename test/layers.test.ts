@@ -116,4 +116,12 @@ describe("the Worker's layers", () => {
     );
     expect(outward).toEqual([]);
   });
+  it("spell a git object id and a bot account once, in the platform layer", () => {
+    const spelled = (pattern: RegExp) =>
+      Object.entries(files)
+        .filter(([, text]) => pattern.test(text))
+        .map(([file]) => file);
+    expect(spelled(/0-9a-f\]\{40\}/)).toEqual(["src/platforms/contents.ts"]);
+    expect(spelled(/\.endsWith\("\[bot\]"\)/)).toEqual([]);
+  });
 });

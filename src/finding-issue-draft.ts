@@ -1,5 +1,6 @@
 import type { Row } from "./db/scoped.js";
 import { httpsLink, inline, unmentioned } from "./description-draft.js";
+import { COMMIT_ID } from "./platforms/contents.js";
 import { repoFilePath } from "./platforms/fix.js";
 import type { CodePlatform } from "./platforms/platform.js";
 import { pullPageUrl, type ReviewPull } from "./review-pull.js";
@@ -22,7 +23,6 @@ const SEVERITY: Record<Severity, string> = {
   suggestion: "Suggestion",
 };
 
-const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 const CUT = "…";
 
 /** Lines of the finding's text, each as `inline` writes it, with its paragraphs kept. */
@@ -52,7 +52,7 @@ function issueTitle(finding: Pick<Row<"findings">, "severity" | "title">): strin
 /** The finding's lines in the file at the reviewed head, on the platform; null when there is no safe address. */
 function fileLink(platform: CodePlatform, pull: ReviewPull, f: Row<"findings">): string | null {
   const path = repoFilePath(f.file);
-  if (!path || !SHA.test(pull.head)) return null;
+  if (!path || !COMMIT_ID.test(pull.head)) return null;
   const segments = (p: string) => p.split("/").map(encodeURIComponent).join("/");
   const blob = platform.kind === "gitlab" ? "-/blob" : "blob";
   const start = f.lineStart;

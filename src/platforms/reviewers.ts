@@ -24,3 +24,7 @@ export const LOGIN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$/;
 /** GitHub Apps, and GitLab's project and group access tokens. */
 export const isBotLogin = (login: string) =>
   /\[bot\]$/i.test(login) || /^(project|group)_\d+_bot/i.test(login);
+
+/** A GitHub delivery's user that is an App or a bot account. */
+export const isBot = (u: { login: string; type?: string | undefined }) =>
+  u.type === "Bot" || isBotLogin(u.login);

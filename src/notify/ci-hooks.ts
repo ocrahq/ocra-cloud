@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Db } from "../db/client.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
 import { type Scoped, scoped } from "../db/scoped.js";
+import { sha } from "../pull-ref.js";
 import { plain } from "./channels.js";
 import type { Outbox } from "./notify.js";
 import { type EventRepo, tellPullEvent } from "./pull-events.js";
@@ -21,8 +22,6 @@ export type CiFailure = { head: string; numbers: number[] };
 const MAX_PULLS = 5;
 
 const FAILED = new Set(["failure", "timed_out", "action_required", "startup_failure"]);
-
-const sha = z.string().regex(/^[0-9a-f]{40}([0-9a-f]{24})?$/);
 
 const githubSuite = z.object({
   action: z.literal("completed"),

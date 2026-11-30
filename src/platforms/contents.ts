@@ -35,5 +35,5 @@ export interface RepoContents {
   ): Promise<Uint8Array | undefined>;
 }
 
-/** A full commit id, SHA-1 or SHA-256. */
+/** A full commit id, SHA-1 or SHA-256; a blob's id has the same shape. */
 export const COMMIT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;

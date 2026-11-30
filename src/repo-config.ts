@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { apiError, jsonBody } from "./http.js";
+import { COMMIT_ID } from "./platforms/contents.js";
 import { proposalBranch } from "./platforms/files.js";
 import { repoRef } from "./pull-ref.js";
 import { perMinute } from "./rate.js";
@@ -29,7 +30,6 @@ import type { AppEnv } from "./types.js";
 
 export const repoConfigRoute = new Hono<AppEnv>();
 
-const BLOB_ID = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 const CONFIG_BRANCH = "ocra/config-";
 const file = z.enum(REPO_CONFIG_FILES).default("config");
 const getQuery = z.object({ ...repoRef, file });
@@ -38,7 +38,7 @@ const putBody = z.object({
   file,
   text: z.string().min(1).max(MAX_REPO_CONFIG_BYTES),
   /** The blob the edit was made on; null adds a file that must not exist yet. */
-  expected: z.string().regex(BLOB_ID).nullable(),
+  expected: z.string().regex(COMMIT_ID).nullable(),
   /** Commit on the default branch instead of opening a pull request; the platform decides if the user may. */
   direct: z.boolean().default(false),
 });

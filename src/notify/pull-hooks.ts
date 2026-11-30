@@ -8,6 +8,7 @@ import { reviewRepoFor } from "../db/review-jobs.js";
 import { teamReviewerId } from "../db/review-teams.js";
 import { type Scoped, scoped } from "../db/scoped.js";
 import type { BotTokens } from "../platforms/bot.js";
+import { isBot } from "../platforms/reviewers.js";
 import { plain } from "./channels.js";
 import { bySpecificity, githubCommentEvents, gitlabCommentEvents } from "./comment-hooks.js";
 import { gitlabGroupAsks, gitlabGroupEvents, gitlabRulesEvent } from "./gitlab-groups.js";
@@ -26,7 +27,6 @@ import { keepGithubThread, keepGitlabThread, type StartOf } from "./thread-hooks
 // repeats: the platform's review id, or the time it wrote for the change.
 
 const user = z.object({ id: z.number(), login: z.string(), type: z.string().optional() });
-const isBot = (u: z.infer<typeof user>) => u.type === "Bot" || u.login.endsWith("[bot]");
 
 const githubPull = z.object({
   title: z.string(),

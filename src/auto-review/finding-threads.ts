@@ -4,11 +4,11 @@ import type { Db } from "../db/client.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
 import { type Row, type Scoped, scoped } from "../db/scoped.js";
 import { recordThreadReactions } from "../finding-reactions.js";
-import { isBot, user } from "../notify/comment-hooks.js";
+import { user } from "../notify/comment-hooks.js";
 import { type StartOf, timeOf } from "../notify/thread-hooks.js";
 import { identityOf } from "../platforms/platform.js";
 import type { Reactions } from "../platforms/reactions.js";
-import { isBotLogin } from "../platforms/reviewers.js";
+import { isBot, isBotLogin } from "../platforms/reviewers.js";
 import { findingStarting } from "../platforms/threads.js";
 import { MAX_DISMISSAL_REASON_CHARS, type ThreadDismissalState } from "../shared/index.js";
 

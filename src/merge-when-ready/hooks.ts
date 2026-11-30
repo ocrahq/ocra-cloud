@@ -5,6 +5,7 @@ import { reviewRepoFor } from "../db/review-jobs.js";
 import { type Row, scoped } from "../db/scoped.js";
 import { errorName, logError } from "../log.js";
 import { accessToken } from "../platforms/links.js";
+import { sha } from "../pull-ref.js";
 import { advance, type IntentScope, type MergeRunner, recordEnd } from "./advance.js";
 
 // What the platforms' webhooks for an enrolled repository say that may let
@@ -20,7 +21,6 @@ export type PullSignal =
 /** At most this many intents move on one delivery. */
 const MAX_PER_SIGNAL = 20;
 
-const sha = z.string().regex(/^[0-9a-f]{40}([0-9a-f]{24})?$/);
 const githubRepo = z.object({ id: z.number(), full_name: z.string() });
 
 const githubPull = z.object({

@@ -3,6 +3,7 @@ import type { Db } from "../db/client.js";
 import type { FlowEvent } from "../db/pull-flows.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
 import { type Row, scoped } from "../db/scoped.js";
+import { isBot } from "../platforms/reviewers.js";
 import { parseTime } from "../time.js";
 import type { ReviewedPull } from "./paths.js";
 
@@ -53,8 +54,6 @@ const githubReviewEvent = z.object({
   }),
   repository: z.object({ id: z.number() }),
 });
-
-const isBot = (u: z.infer<typeof githubUser>) => u.type === "Bot" || u.login.endsWith("[bot]");
 
 function githubFlow(
   repo: Repo,

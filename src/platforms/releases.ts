@@ -1,4 +1,5 @@
 import type { HeldReleasePublishAnswer, ReleasePublishAnswer } from "../shared/index.js";
+import { COMMIT_ID } from "./contents.js";
 
 // The pull requests merged between two refs of a repository, and a draft
 // release saved as the signed-in user: the platform decides what they may
@@ -78,8 +79,7 @@ export const saysBreaking = (description: string | null | undefined) =>
 /** A ref as a path in an address: each part encoded, the slashes kept. */
 export const refPath = (ref: string) => ref.split("/").map(encodeURIComponent).join("/");
 
-const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
-export const isSha = (s: unknown): s is string => typeof s === "string" && SHA.test(s);
+export const isSha = (s: unknown): s is string => typeof s === "string" && COMMIT_ID.test(s);
 
 export const isUnder = (url: unknown, origin: string): url is string =>
   typeof url === "string" && url.startsWith(`${origin}/`);
