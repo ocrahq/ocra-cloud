@@ -1,5 +1,6 @@
 import { type Context, Hono } from "hono";
 import { z } from "zod";
+import { spread } from "./flow-stats.js";
 import { apiError, queryDays } from "./http.js";
 import { MAX_CYCLE_PULLS, type MergedPull } from "./platforms/cycles.js";
 import { accessToken } from "./platforms/links.js";
@@ -7,7 +8,7 @@ import { platformsOf } from "./platforms/registry.js";
 import { repoRef } from "./pull-ref.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
-import { type CyclePull, type CycleView, quantile, type Spread } from "./shared/index.js";
+import type { CyclePull, CycleView } from "./shared/index.js";
 import { DAY } from "./time.js";
 import type { AppEnv } from "./types.js";
 
@@ -19,11 +20,6 @@ export const cycles = new Hono<AppEnv>();
 
 const MAX_DAYS = 90;
 const query = z.object(repoRef).partial({ repo: true });
-
-export const spread = (values: readonly number[]): Spread => {
-  const sorted = [...values].sort((a, b) => a - b);
-  return { median: quantile(sorted, 0.5), p90: quantile(sorted, 0.9) };
-};
 
 function timed(p: MergedPull): CyclePull {
   const opened = Date.parse(p.createdAt);

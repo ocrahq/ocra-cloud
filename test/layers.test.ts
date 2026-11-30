@@ -13,11 +13,14 @@ const files = Object.fromEntries(
   Object.entries(sources).map(([file, text]) => [file.replace("../", ""), text]),
 );
 
+const resolved = (importer: string, specifier: string) =>
+  new URL(specifier, `file:///${importer}`).pathname.slice(1).replace(/\.js$/, ".ts");
+
 /** Every relative import of each file, as [importer, imported], both from the repository root. */
 const imports = Object.entries(files).flatMap(([file, text]) =>
   [...text.matchAll(/(?:from|import)\s*\(?\s*"(\.{1,2}\/[^"]+)"/g)].map((m): [string, string] => [
     file,
-    new URL(m[1] ?? "", `file:///${file}`).pathname.slice(1).replace(/\.js$/, ".ts"),
+    resolved(file, m[1] ?? ""),
   ]),
 );
 
@@ -25,7 +28,9 @@ const mountsRoutes = (file: string) => /\bnew Hono\b/.test(files[file] ?? "");
 
 /** The hosts' entries, and what builds a host's service with the route it answers on. */
 const COMPOSITION = [
+  "src/app.ts",
   "src/index.ts",
+  "src/node/host.ts",
   "src/node/server.ts",
   "src/node/rewrap-master-key.ts",
   "src/node/graph-worker.ts",
@@ -60,6 +65,20 @@ describe("the Worker's layers", () => {
       ([from, to]) => mountsRoutes(to) && !mountsRoutes(from) && !COMPOSITION.includes(from),
     );
     expect(inward).toEqual([]);
+  });
+
+  it("let a route module take from another only the router it mounts", () => {
+    const borrowed = Object.entries(files)
+      .filter(([file]) => mountsRoutes(file) && !COMPOSITION.includes(file))
+      .flatMap(([file, text]) =>
+        [...text.matchAll(/import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+"(\.{1,2}\/[^"]+)"/g)]
+          .filter((m) => mountsRoutes(resolved(file, m[2] ?? "")))
+          .flatMap((m) => (m[1] ?? "").split(","))
+          .map((name) => name.trim().replace(/^type\s+/, ""))
+          .filter((name) => name && !new RegExp(`\\.route\\(\\s*"[^"]*",\\s*${name}\\b`).test(text))
+          .map((name) => `${file}: ${name}`),
+      );
+    expect(borrowed).toEqual([]);
   });
 
   it("keep the database layer on src/shared/ and a few leaves", () => {

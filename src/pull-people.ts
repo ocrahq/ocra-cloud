@@ -1,9 +1,8 @@
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-import { audit } from "./audit.js";
 import { apiError, jsonBody } from "./http.js";
-import { LOGIN } from "./platforms/reviewers.js";
-import { type PeopleEdit, sameLogin } from "./platforms/roster.js";
+import { sameLogin } from "./platforms/roster.js";
+import { auditPeople, login, normalised } from "./pull-people-edit.js";
 import { byKind, reach } from "./pull-reach.js";
 import { pullRef, repoRef } from "./pull-ref.js";
 import { perMinute } from "./rate.js";
@@ -24,14 +23,6 @@ import type { AppEnv } from "./types.js";
 // changed as them. Nothing read or sent is kept but the audit entry.
 
 export const pullPeople = new Hono<AppEnv>();
-
-/** A login as people write one, `@` and spaces included, checked once they are dropped. */
-const normalised = (s: string) => s.normalize("NFC").trim().replace(/^@/, "");
-export const login = z
-  .string()
-  .max(MAX_PEOPLE_PREFIX + 2)
-  .transform(normalised)
-  .pipe(z.string().regex(LOGIN));
 const prefix = z
   .string()
   .max(MAX_PEOPLE_PREFIX + 2)
@@ -94,22 +85,6 @@ pullPeople.get("/people/candidates", requireSession(["web"]), perMinute("platfor
     truncated: listing.truncated,
   } satisfies PullCandidatesView);
 });
-
-type Field = "reviewers" | "assignees";
-
-/** Audits a change the platform made; `pull` as the other pull request entries write it. */
-export async function auditPeople(
-  c: Context<AppEnv>,
-  field: Field,
-  at: { repo: string; number: number },
-  edit: PeopleEdit,
-) {
-  await audit(c.var.data, `pull.${field}_changed`, {
-    pull: `${at.repo}#${at.number}`,
-    added: [...edit.add],
-    removed: [...edit.remove],
-  });
-}
 
 for (const field of ["reviewers", "assignees"] as const) {
   pullPeople.post(

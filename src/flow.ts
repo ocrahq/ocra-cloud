@@ -1,5 +1,5 @@
 import { type Context, Hono } from "hono";
-import { spread } from "./cycles.js";
+import { spread, weekStart } from "./flow-stats.js";
 import { apiError, queryDays } from "./http.js";
 import { repoName } from "./pull-ref.js";
 import { requireSession } from "./session.js";
@@ -34,12 +34,6 @@ const sizeOf = (lines: number): FlowSize =>
   SIZE_LIMITS.find(([, under]) => lines < under)?.[0] ?? "xl";
 
 const counted = (values: number[]): FlowSpread => ({ ...spread(values), count: values.length });
-
-/** The Monday (UTC) that starts the week of t, as milliseconds. */
-export function weekStart(t: number): number {
-  const day = Math.floor(t / DAY) * DAY;
-  return day - ((new Date(day).getUTCDay() + 6) % 7) * DAY;
-}
 
 const between = (from: Date | null, to: Date | null, since: Date): number[] =>
   from && to && to >= since ? [Math.max(0, to.getTime() - from.getTime())] : [];

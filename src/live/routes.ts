@@ -13,7 +13,7 @@ import { type Row, type Scoped, scoped } from "../db/scoped.js";
 import { keepsFindings } from "../findings-kept.js";
 import { apiError, jsonBody } from "../http.js";
 import { perMinute } from "../rate.js";
-import { repoNames } from "../repositories.js";
+import { repoNames } from "../repo-names.js";
 import { requireSession } from "../session.js";
 import {
   LIVE_ROLES,

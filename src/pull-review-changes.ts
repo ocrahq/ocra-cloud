@@ -6,7 +6,7 @@ import { openAtHead } from "./pull-open-findings.js";
 import { byKind, reach } from "./pull-reach.js";
 import { pullRef, sha } from "./pull-ref.js";
 import { numberVersions } from "./pull-versions/merge.js";
-import { versionSources } from "./pull-versions.js";
+import { versionSources } from "./pull-versions/sources.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
 import type { PullReviewChangesView, PullSinceState } from "./shared/index.js";

@@ -16,7 +16,7 @@ import { ruleOf } from "./findings.js";
 import { apiError, jsonBody, queryDays, queryLimit } from "./http.js";
 import { encodePageCursor, optionalPageCursor } from "./page-cursor.js";
 import { perMinute } from "./rate.js";
-import { repoNames } from "./repositories.js";
+import { repoNames } from "./repo-names.js";
 import { requireSession } from "./session.js";
 import {
   DECISION_STATUSES,

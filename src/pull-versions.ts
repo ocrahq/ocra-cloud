@@ -1,11 +1,11 @@
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
 import { apiError } from "./http.js";
-import type { CodePlatform } from "./platforms/platform.js";
+import { fileView } from "./pull-file-view.js";
 import { byKind, reach } from "./pull-reach.js";
-import { pullRef } from "./pull-ref.js";
-import { fileView, shaOf } from "./pull-since.js";
+import { pullRef, shaOf } from "./pull-ref.js";
 import { numberVersions } from "./pull-versions/merge.js";
+import { versionSources } from "./pull-versions/sources.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
 import type { PullVersionCompareView, PullVersionsView } from "./shared/index.js";
@@ -21,31 +21,6 @@ export const pullVersions = new Hono<AppEnv>();
 
 const listQuery = z.object(pullRef);
 const compareQuery = z.object({ ...pullRef, from: shaOf, to: shaOf });
-
-/** The heads the account's enrolled repository kept for the pull request; none when it is not enrolled. */
-async function keptOf(c: Context<AppEnv>, platform: CodePlatform, repo: string, number: number) {
-  const enrolled = await c.var.data.findOne("reviewRepos", {
-    platform: platform.kind,
-    host: platform.host,
-    fullName: repo,
-  });
-  return enrolled ? c.var.data.pullVersions.of(enrolled.id, number) : [];
-}
-
-/** The heads ocra kept and the platform lists for the pull request, to number at its head. */
-export async function versionSources(
-  c: Context<AppEnv>,
-  platform: CodePlatform,
-  token: string,
-  repo: string,
-  number: number,
-) {
-  const [listed, kept] = await Promise.all([
-    platform.versions.list(token, repo, number),
-    keptOf(c, platform, repo, number),
-  ]);
-  return { kept, listed };
-}
 
 pullVersions.get("/versions", requireSession(["web"]), perMinute("platform"), async (c) => {
   const ref = listQuery.safeParse(c.req.query());

@@ -16,7 +16,7 @@ import { pullTeams, teamAsks } from "./pull-teams.js";
 import { pullRepliesWaiting, pullSeenStates } from "./pull-unread.js";
 import { pullVerdicts } from "./pull-verdicts.js";
 import { perMinute } from "./rate.js";
-import { MAX_NAMED } from "./repositories.js";
+import { MAX_NAMED } from "./repo-names.js";
 import { requireSession } from "./session.js";
 import { type PullItem, type PullsChange, pullUnread, stackPlaces } from "./shared/index.js";
 import type { AppEnv } from "./types.js";

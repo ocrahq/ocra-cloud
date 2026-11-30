@@ -1,6 +1,4 @@
 import { Hono } from "hono";
-import { z } from "zod";
-import type { BuildSummary } from "../db/graphs.js";
 import { apiError } from "../http.js";
 import { accessToken } from "../platforms/links.js";
 import { platformsOf } from "../platforms/registry.js";
@@ -10,13 +8,8 @@ import type { ImpactView } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 import { gunzip } from "./gzip.js";
 import { blobIdOf, CODE_LINES, impactOf, MAX_FILE_BYTES, pullView, withCode } from "./impact.js";
+import { buildView, pullNumber } from "./impact-view.js";
 import type { GraphParser } from "./service.js";
-
-export const pullNumber = z.coerce
-  .number()
-  .int()
-  .min(1)
-  .max(2 ** 31 - 1);
 
 /** GET /:id/impact?pull=N: what pull request N of the graph repository :id reaches, read from its graph on request. */
 export function impactRoute(parse: GraphParser) {
@@ -65,10 +58,4 @@ export function impactRoute(parse: GraphParser) {
     return c.json(view);
   });
   return route;
-}
-
-/** The newest build, when it is not the graph answered from. */
-export function buildView(latest: BuildSummary | undefined, shown: string | undefined) {
-  if (!latest || (latest.state === "done" && latest.commit === shown)) return null;
-  return { state: latest.state, commit: latest.commit, error: latest.error };
 }

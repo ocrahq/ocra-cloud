@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Row } from "./db/scoped.js";
+import { fixOf } from "./finding-fix.js";
 import { apiError } from "./http.js";
 import { identityOf } from "./platforms/platform.js";
 import { openBefore, outdatedOf } from "./pull-earlier-findings.js";
@@ -8,7 +9,6 @@ import { openAtHead } from "./pull-open-findings.js";
 import { byKind, reach } from "./pull-reach.js";
 import { pullRef, sha } from "./pull-ref.js";
 import { perMinute } from "./rate.js";
-import { fixOf } from "./reviews.js";
 import { requireSession } from "./session.js";
 import type {
   EarlierFindingsView,

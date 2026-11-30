@@ -1,10 +1,10 @@
 import { reviewUploadSchema } from "@open-cr-agent/cloud-contract";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { spread } from "../src/cycles.js";
 import { accounts, findings, reviews } from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
 import { parseFindings } from "../src/findings.js";
+import { spread } from "../src/flow-stats.js";
 import { reviewRow } from "../src/reviews.js";
 import type { ImpactCounts, InsightsImpactView } from "../src/shared/index.js";
 import { DAY, HOUR } from "../src/time.js";
