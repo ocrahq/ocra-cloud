@@ -27,6 +27,7 @@ The web console (`web/src/`) is its own program: it sees the server only through
 | `src/db/` imports, outside itself, only `src/shared/` and the leaves `config`, `crypto`, `log`, `page-cursor`, `time`, which import only `src/shared/` | `test/layers.test.ts` |
 | `src/platforms/` imports, outside itself, only `src/shared/`, the settings type (`src/bindings.ts`), a few leaves, and `Scoped` as a type | `test/layers.test.ts` |
 | `src/shared/` imports only itself and the contract's types; the web imports `src/` only from there | `test/shared-boundary.test.ts` |
+| A git object id's shape (`COMMIT_ID`) and a bot account's login (`isBot`, `isBotLogin`) are spelled once, in `src/platforms/` | `test/layers.test.ts` |
 | No import cycle between files | Biome `noImportCycles` |
 | Request bodies are read by `jsonBody(schema)` alone | `test/boundary.test.ts` |
 | The console reads and writes the browser's storage only through `web/src/stored.ts` | `web/src/stored.test.tsx` |
@@ -39,6 +40,13 @@ The web console (`web/src/`) is its own program: it sees the server only through
 
 - `<feature>/service.ts`: what a host gives the API for that feature (`AutoReviewService`, `GraphService`).
 - `<feature>/routes.ts` or `*-routes.ts`: routers only. A helper two routers share that takes the request's context sits beside them in a module that mounts nothing (`src/pull-reach.ts`).
+
+## Webhook deliveries
+
+Each step that reads a delivery (the pull request index, notices, auto review, merge when ready, automations, the stack) keeps its own zod schema of it, on purpose.
+A step's schema is also the list of fields the server stores of that delivery (`src/inbound/fields.ts` keeps what the steps' schemas read and nothing else), and steps differ in what they require: the index refuses a pull request without its URL, a notice does not need one.
+One event parsed for all of them would either store the union of every field or refuse a delivery for a field only one step reads.
+What the schemas do share is spelled once: a commit id (`COMMIT_ID`, `sha` in `src/pull-ref.ts`), a pull request's reference (`pullRef`), a bot (`isBot`).
 
 ## Changing the structure
 

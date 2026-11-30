@@ -15,7 +15,7 @@ import {
   type RepoReconcile,
   type Spent,
 } from "./reconcile.js";
-import { isBotLogin } from "./reviewers.js";
+import { isBot } from "./reviewers.js";
 
 // GitHub's REST list of a repository's pull requests: closed ones by their
 // latest change, newest first, read until one changed before `since`; open
@@ -80,7 +80,7 @@ function reviewOf(raw: unknown): ReconciledReview | null {
     reviewKey: `github:${id}`,
     reviewerId: String(user.id),
     reviewer: user.login,
-    bot: user.type === "Bot" || isBotLogin(user.login),
+    bot: isBot(user),
     approved: state.toLowerCase() === "approved",
     submittedAt: parseTime(submitted_at),
   };

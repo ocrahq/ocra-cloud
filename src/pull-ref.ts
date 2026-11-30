@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COMMIT_ID } from "./platforms/contents.js";
 import { CODE_PLATFORMS } from "./shared/domain.js";
 
 const SEGMENT = /^(?!\.{1,2}$)[\w.-]+$/;
@@ -21,7 +22,7 @@ export const pullRef = {
     .min(1)
     .max(2 ** 31 - 1),
 };
-export const sha = z.string().regex(/^[0-9a-f]{40}([0-9a-f]{24})?$/);
+export const sha = z.string().regex(COMMIT_ID);
 
 /** A platform's id for a thread or suggestion: GitHub node ids, GitLab hex and numbers. */
 export const platformId = z.string().regex(/^[\w=:-]{1,160}$/);

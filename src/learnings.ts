@@ -46,7 +46,6 @@ export const learningsRoute = new Hono<AppEnv>();
 const LEARNINGS_PAGE = 50;
 /** Learning files read per proposal. */
 const MAX_PROPOSAL_FILES = 20;
-const BLOB_ID = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 const MAX_CHANGE_BYTES = 64 * 1024;
 
 const listQuery = z.object({ ...repoRef, after: z.string().regex(LEARNING_ID).optional() });
@@ -60,13 +59,13 @@ const target = {
 const putBody = z.object({
   ...target,
   /** The blob the edit was made on; null adds a learning that must not exist yet. */
-  expected: z.string().regex(BLOB_ID).nullable(),
+  expected: z.string().regex(COMMIT_ID).nullable(),
   learning: learningFrontmatterSchema.extend({
     created: z.iso.date().optional(),
     body: z.string().trim().min(1).max(MAX_LEARNING_BODY),
   }),
 });
-const deleteBody = z.object({ ...target, expected: z.string().regex(BLOB_ID) });
+const deleteBody = z.object({ ...target, expected: z.string().regex(COMMIT_ID) });
 
 function viewsOf(reads: FileRead[]) {
   const learnings: LearningView[] = [];

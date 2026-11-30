@@ -1,5 +1,6 @@
 import type { RestackStart } from "../db/restack-jobs.js";
 import type { Row, Scoped } from "../db/scoped.js";
+import { COMMIT_ID } from "../platforms/contents.js";
 import type { OpenPull } from "../platforms/stacks.js";
 
 // The pull requests stacked on one that merged by squash or rebase still
@@ -21,8 +22,6 @@ export type RestackParent = {
   onto: { branch: string; commit: string | null };
 };
 
-const COMMIT = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
-
 /**
  * A branch name git takes as given and no option: a restack names it to git
  * on the runner's command line. Stricter than git's own rules on purpose.
@@ -42,7 +41,7 @@ export function safeBranch(name: string): boolean {
   );
 }
 
-export const isCommit = (sha: string) => COMMIT.test(sha);
+export const isCommit = (sha: string) => COMMIT_ID.test(sha);
 
 /** The commit a merge is known by: its merge or squash commit, else the head that merged. */
 export const mergeKey = (mergeCommit: string | null | undefined, head: string) =>
