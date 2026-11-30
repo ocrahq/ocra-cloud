@@ -38,3 +38,11 @@ The web console (`web/src/`) is its own program: it sees the server only through
 
 - `<feature>/service.ts`: what a host gives the API for that feature (`AutoReviewService`, `GraphService`).
 - `<feature>/routes.ts` or `*-routes.ts`: routers only. A helper two routers share that takes the request's context sits beside them in a module that mounts nothing (`src/pull-reach.ts`).
+
+## Changing the structure
+
+- A rule enters this file with its check. One that only review can hold is written in `AGENTS.md` instead.
+- A second copy of a helper, a schema or a limit is the signal: move it to one module, change every caller and delete the copies in the same pull request. No re-export or shim stays behind.
+- Move before abstracting. Two things that read alike but answer for different screens or different failures stay apart; a shared module is worth it when a change to one would otherwise have to be made in the other.
+- A structural pull request changes no behaviour, and says so; a behaviour change rides in its own.
+- A list of exceptions in a check (the files over 500 lines) only shrinks.
