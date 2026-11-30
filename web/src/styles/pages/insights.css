@@ -1,0 +1,115 @@
+/* Insights: the user's pull requests, three figures over the slowest ones. */
+.cycle-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 0.5px solid var(--hair);
+}
+.cycle-figure {
+  padding: 12px 16px;
+}
+.cycle-figure + .cycle-figure {
+  border-left: 0.5px solid var(--hair);
+}
+
+/* Insights, review flow: weeks and sizes as rows of bars. */
+.flow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  padding: 12px 16px 16px;
+  border-bottom: 0.5px solid var(--hair);
+}
+.flow-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.flow-rows.sizes {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+.flow-rows li {
+  display: contents;
+}
+.flow-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 8px;
+}
+.flow-track {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--fill2);
+  overflow: hidden;
+}
+.flow-track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+.flow-track .opened {
+  background: var(--t3);
+}
+.flow-track .merged {
+  background: var(--primary);
+}
+.flow-track .critical {
+  background: var(--red);
+}
+.flow-track .warning {
+  background: var(--amber);
+}
+/* Reviewer workload: a week per row, its median over its p90 on one track. */
+.load-weeks {
+  padding: 12px 16px 16px;
+  border-bottom: 0.5px solid var(--hair);
+}
+.load-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(60px, 1fr) max-content max-content;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.load-rows li {
+  display: contents;
+}
+.load-track {
+  position: relative;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--fill2);
+  overflow: hidden;
+}
+.load-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+}
+.load-track .p90 {
+  background: var(--t4);
+}
+.load-track .median {
+  background: var(--primary);
+}
+@media (max-width: 760px) {
+  .flow-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .load-rows {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .load-rows .load-track {
+    display: none;
+  }
+  .load-rows .num:last-child {
+    grid-column: 2;
+  }
+}

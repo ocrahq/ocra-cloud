@@ -1,0 +1,76 @@
+/* One page's own layout, where no shared class fits. */
+
+/* The mark (eyes.tsx). */
+.brand-eyes {
+  display: block;
+  flex: none;
+}
+
+/* Insights: six numbers in a row, then the charts, the wide ones over two columns. */
+.stats.stats-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.chart-grid {
+  margin-top: 12px;
+}
+.chart-grid .charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  background: transparent;
+  color: var(--fg);
+}
+.chart-card {
+  min-width: 0;
+}
+.chart-card.wide {
+  grid-column: span 2;
+}
+.chart-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px var(--gutter) 4px;
+}
+.chart-head h2 {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+@media (max-width: 1100px) {
+  .stats.stats-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .chart-grid .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chart-card.wide {
+    grid-column: auto;
+  }
+}
+@media (max-width: 560px) {
+  .stats.stats-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Stat rows that keep their column count on a narrow screen. */
+.stats.stats-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* A list row whose content wraps and aligns to the top (Agents, Rules). */
+.list-row.row-top {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+/* Settings rows (form.tsx): a list of globs and the input that adds one. */
+.glob-list {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.glob-add {
+  display: flex;
+  gap: 6px;
+}

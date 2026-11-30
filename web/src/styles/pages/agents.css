@@ -1,0 +1,59 @@
+/* Agents */
+.card-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tier-label {
+  width: 150px;
+}
+/* A tier's effort: a select or a line of text, on the first model's line either way. */
+.tier-effort {
+  flex: none;
+  width: 128px;
+  min-height: var(--ctl-h);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.list-row.row-top > .grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* On a phone a tier's name sits over its models, which then have the row. */
+@media (max-width: 760px) {
+  .tier-label,
+  .tier-effort {
+    width: 100%;
+  }
+  .tier-effort {
+    justify-content: flex-start;
+    min-height: 0;
+  }
+}
+/* An agent turned off fades, but its switch stays legible. */
+.agent-off td:not(:nth-child(2)) {
+  opacity: 0.5;
+}
+.chain-cell {
+  min-width: 320px;
+}
+.chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.chain-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chain-row select {
+  flex: none;
+  max-width: 40%;
+}
+.chain-model {
+  flex: 1;
+}

@@ -1,0 +1,183 @@
+/* A channel's name wraps before its row outgrows the card. */
+.channel-name {
+  max-width: 220px;
+  overflow-wrap: anywhere;
+}
+/* Stacked: the channel and its menu on one line, then its settings two to a line, each under its name. */
+.table-wrap[data-stacked] .channels-table tr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px 16px;
+}
+.table-wrap[data-stacked] .channels-table td {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.table-wrap[data-stacked] .channels-table td:last-child {
+  grid-area: 1 / 2;
+  justify-self: end;
+  margin: 0;
+}
+.table-wrap[data-stacked] .channel-name {
+  max-width: none;
+}
+
+/* A channel's deliveries drawer */
+/* The ghost button's text lines up with the column's heading. */
+.channel-status {
+  margin-left: -8px;
+  font-weight: inherit;
+}
+.channel-status svg {
+  color: var(--fg-subtle);
+}
+.table-wrap[data-stacked] .channel-status {
+  margin-left: 0;
+  padding-inline: 0;
+}
+.channel-deliveries:not(:first-child) {
+  margin-top: 32px;
+}
+.channel-deliveries-head {
+  align-items: center;
+}
+.add-repo-field {
+  min-width: 260px;
+}
+.enroll-list {
+  display: grid;
+  gap: 8px;
+  max-height: 240px;
+  min-width: 0;
+  margin: 0;
+  overflow-y: auto;
+  padding: 12px;
+  border: 0.5px solid var(--hair2);
+  border-radius: var(--r-chip);
+}
+.enroll-refused {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fg-muted);
+}
+.install-rows {
+  display: grid;
+  grid-template-columns: max-content max-content 1fr;
+  gap: 12px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.install-rows li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.install-rows .error-inline {
+  grid-column: 1 / -1;
+}
+@media (max-width: 560px) {
+  .install-rows li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+}
+.repo-paused {
+  max-width: 44ch;
+  margin-top: 4px;
+}
+.enroll-pick {
+  align-items: center;
+}
+.inbox-old {
+  align-items: center;
+  margin: 0 0 8px;
+}
+.report-preview {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+}
+.report-message {
+  padding: 12px 16px;
+  border-radius: var(--r-ctl);
+  background: var(--fill);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.report-timing {
+  display: grid;
+  gap: 8px;
+}
+.form-row .control .report-when .input {
+  width: auto;
+}
+
+/* The notification centre's drawer: one notice a row, edge to edge. */
+.feed-unread {
+  margin-left: 8px;
+  font-weight: 400;
+}
+.feed-list {
+  margin: -24px -24px 0;
+  padding: 0;
+  list-style: none;
+}
+.feed-item {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 12px 24px 12px 32px;
+  border-bottom: 0.5px solid var(--hair2);
+  color: inherit;
+  text-decoration: none;
+}
+.feed-item:hover {
+  background: var(--fill);
+}
+.feed-item.unread::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: 16px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.feed-title {
+  color: var(--t2);
+}
+.feed-item.unread .feed-title {
+  color: var(--t1);
+  font-weight: 500;
+}
+.feed-subtitle {
+  overflow: hidden;
+  color: var(--t2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feed-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.feed-more {
+  margin-top: 12px;
+}
+/* The thumbs a finding's comment got on the platform. */
+.finding-reactions {
+  display: inline-flex;
+  gap: 8px;
+}
+.finding-reactions > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

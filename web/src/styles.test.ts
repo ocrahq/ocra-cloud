@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const root = import.meta.dirname;
 const sheets = [
   "signin.css",
-  ...readdirSync(join(root, "styles"))
+  ...readdirSync(join(root, "styles"), { recursive: true, encoding: "utf8" })
     .filter((f) => f.endsWith(".css") && f !== "base.css")
     .map((f) => join("styles", f)),
 ];

@@ -1,0 +1,50 @@
+/* Rules */
+.rule-n {
+  margin-top: 6px;
+}
+.chip-x.static {
+  padding-right: 8px;
+}
+
+/* Settings */
+.export-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.export-row > span {
+  flex: 1;
+  min-width: 240px;
+}
+.confirm-note {
+  margin-top: 4px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.confirm-note > span {
+  flex: 1;
+  min-width: 220px;
+}
+
+/* Sessions */
+.login-card {
+  margin-bottom: 12px;
+}
+.login-sub {
+  margin-top: 4px;
+}
+
+/* Privacy */
+.policy-date {
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+
+/* Plugins: the warning above the list. */
+.lead-note {
+  margin-top: 0;
+  margin-bottom: 12px;
+}

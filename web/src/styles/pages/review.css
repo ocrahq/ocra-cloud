@@ -1,0 +1,264 @@
+/* Review detail: properties on the left, the timeline on the right. */
+.review-frame {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+/* The first property sits on the title's line: 8px centres its 20px line on the title's 28px one, which starts 4px down. */
+.review-side {
+  position: sticky;
+  top: 72px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding-top: 8px;
+}
+.review-side .impact-rail {
+  max-width: none;
+  position: static;
+  max-height: calc(100vh - 380px);
+}
+/* Each row is one 28 px step, a copy button's height, so text and marks share a line with dt. */
+.prop-list {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 0 12px;
+  margin: 0;
+  line-height: 20px;
+}
+.prop-list dt {
+  padding-block: 4px;
+  color: var(--t3);
+}
+.prop-list dd {
+  margin: 0;
+  padding-block: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.prop-pull,
+.prop-copy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.prop-pull > .platform-mark {
+  flex: none;
+}
+.prop-pull a {
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.prop-pull a:hover {
+  text-decoration: underline;
+}
+.prop-list dd.prop-copy {
+  gap: 4px;
+  padding-block: 0;
+}
+.prop-copy-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prop-items {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sev-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.sev-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sev-mark {
+  flex: none;
+  color: var(--t3);
+}
+.sev-mark.sev-critical {
+  color: var(--critical);
+}
+.sev-mark.sev-warning {
+  color: var(--warning);
+}
+.prop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  box-shadow: inset 0 0.5px 0 var(--hair);
+}
+
+.review-title h1 {
+  margin-top: 4px;
+  font-size: var(--text-2xl);
+  line-height: 28px;
+}
+.review-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 8px;
+  padding-bottom: 8px;
+  box-shadow: inset 0 -0.5px 0 var(--hair);
+}
+/* The timeline: a mark per event on a hairline. */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0 0;
+}
+.event {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 24px;
+}
+.event::before {
+  content: "";
+  position: absolute;
+  left: 9.5px;
+  top: 22px;
+  bottom: 0;
+  width: 1px;
+  background: var(--hair2);
+}
+.event:last-child::before {
+  display: none;
+}
+.event-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 5px var(--raised),
+    inset 0 0 0 10px var(--t4);
+}
+.event-mark.sev-critical {
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 5px var(--raised),
+    inset 0 0 0 10px var(--red);
+}
+.event-mark.sev-warning {
+  box-shadow:
+    var(--shadow),
+    inset 0 0 0 5px var(--raised),
+    inset 0 0 0 10px var(--amber);
+}
+.event-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.event-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 20px;
+  color: var(--t2);
+}
+.event-meta > span:first-child:not(.badge) {
+  color: var(--t1);
+  font-weight: 500;
+}
+.event-text {
+  margin: 0;
+}
+.finding-title {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 20px;
+  font-weight: 500;
+}
+.code-card {
+  border-radius: var(--r-ctl);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.code-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: var(--text-sm);
+  line-height: 16px;
+  color: var(--t2);
+  box-shadow: inset 0 -0.5px 0 var(--hair);
+}
+.code-card-head > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.code-card .codeblock {
+  padding: 12px;
+  border-radius: 0;
+  font-size: var(--text-sm);
+}
+.event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.finding-body {
+  display: grid;
+  gap: 8px;
+}
+.finding-body .inline-form {
+  padding: 12px;
+  border: 0;
+  border-radius: var(--r-ctl);
+}
+.finding-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.finding-label {
+  margin-bottom: 4px;
+}
+/* A thread or a finding is a list item, which would give a list in it the second level's hollow mark. */
+.thread-said .md ul,
+.finding-text .md ul {
+  list-style-type: disc;
+}
+.evidence > summary {
+  width: fit-content;
+}
+.evidence > .md {
+  margin-top: 4px;
+  color: var(--t2);
+}
+@media (max-width: 900px) {
+  .review-frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-side {
+    position: static;
+    order: 1;
+    padding-top: 0;
+  }
+  .review-side .impact-rail {
+    max-height: none;
+  }
+}

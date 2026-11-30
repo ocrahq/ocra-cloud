@@ -1,0 +1,446 @@
+/* A pull request's code: its files on the left, their diffs on the right (pull.css holds the rest of the page). */
+.pull-frame {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.pull-side {
+  position: sticky;
+  /* Under the pull request's sticky head, whose height `useClearance` measures. */
+  top: var(--pull-clear, 72px);
+  max-height: calc(100vh - var(--pull-clear, 72px) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the cards' shadows and focus rings inside the scroll box. */
+  padding: 2px;
+  margin: -2px;
+  display: grid;
+  align-content: start;
+  /* A card's widest line must not widen the column over the diffs. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.pull-main {
+  display: grid;
+  /* A file's one-line head must not widen the column past the window. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.add-n {
+  color: var(--green);
+}
+.del-n {
+  color: var(--red);
+}
+.diff-file {
+  overflow: hidden;
+  scroll-margin-top: 72px;
+}
+.diff-head-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 0.5px solid var(--hair);
+}
+.diff-head-row:has(.diff-head[aria-expanded="false"]) {
+  border-bottom: 0;
+}
+/* Diff or Rendered, for a Markdown file: beside Viewed, at the same small size. */
+.diff-view {
+  flex: none;
+  margin-right: 8px;
+}
+.diff-rendered {
+  max-width: 76ch;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+/* Viewed: a quiet control like the view's icons, its box out of sight, a ring that fills with a check once viewed. */
+.diff-viewed {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--ctl-h);
+  margin-right: 8px;
+  padding: 0 8px;
+  border-radius: var(--r-ctl);
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  color: var(--t3);
+  cursor: pointer;
+}
+.diff-viewed:hover {
+  background: var(--fill2);
+  color: var(--t1);
+}
+.diff-viewed.is-viewed {
+  color: var(--t2);
+}
+.diff-viewed.is-viewed .lucide {
+  color: var(--green);
+}
+.diff-viewed-box {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.diff-viewed:has(.diff-viewed-box:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.diff-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--t1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* One line: the folders give way to an ellipsis before the file's own name does. */
+.diff-path {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: var(--text-base);
+}
+.diff-path > .subtle {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.diff-name {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.diff-count {
+  flex: none;
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.diff-file.is-viewed .diff-path,
+.diff-file.is-viewed .diff-count {
+  opacity: 0.6;
+}
+.diff-scroll {
+  overflow-x: auto;
+}
+.diff {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: var(--text-base);
+  line-height: 22px;
+}
+/* A file's diff: fixed columns, so each run of rows, drawn on its own, lines up with the rest. Long lines wrap. */
+.diff-main {
+  table-layout: fixed;
+}
+.diff-no-col {
+  width: 56px;
+}
+.diff td {
+  padding: 0;
+  border: 0;
+  vertical-align: top;
+}
+.diff-no {
+  width: 1%;
+  min-width: 48px;
+  padding: 0 8px;
+  text-align: right;
+  font-size: var(--text-sm);
+  color: var(--t3);
+  user-select: none;
+}
+.diff-add-comment {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.diff-add-comment:hover,
+.diff-add-comment:focus-visible {
+  color: var(--blue);
+}
+.diff-code {
+  padding-right: 16px;
+  white-space: pre;
+}
+/* A wrapped line hangs under its text, past the sign. */
+.diff-main .diff-code {
+  padding-left: 16px;
+  text-indent: -16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diff-sign {
+  display: inline-block;
+  width: 16px;
+  text-indent: 0;
+  color: var(--t4);
+}
+.diff-add {
+  background: color-mix(in srgb, var(--green) 10%, transparent);
+}
+.diff-del {
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+}
+/* The words that changed within a changed line. */
+.diff-add .diff-word {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--green) 26%, transparent);
+}
+.diff-del .diff-word {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--red) 26%, transparent);
+}
+/* Side by side: the old half's code ends on a hairline; a side with no line is blank. */
+.diff.is-split .diff-code:nth-child(2) {
+  border-right: 0.5px solid var(--hair);
+}
+.diff-main.is-split .diff-code {
+  padding-left: 24px;
+}
+/* Unwrapped: a line runs on, the diff scrolls sideways, and what is not code stays in the box's view. */
+.diff-wide {
+  overflow-x: auto;
+  container-type: inline-size;
+}
+/* At least the box's width; else the number columns, and each code column as wide as the file's longest line (`--line-ch`) and its padding. */
+.diff-main.is-nowrap {
+  width: max(100%, calc(112px + var(--line-ch) + 2ch + 32px));
+}
+.diff-main.is-nowrap.is-split {
+  width: max(100%, calc(112px + 2 * (var(--line-ch) + 40px)));
+}
+.diff-main.is-nowrap > tbody > tr > .diff-code {
+  white-space: pre;
+}
+/* Unified and unwrapped, a line's numbers stay at the box's left edge while its code scrolls under them. */
+.diff-main.is-nowrap.is-unified > tbody > tr > .diff-no {
+  position: sticky;
+  padding-right: 8px;
+  z-index: 1;
+  background: var(--raised);
+}
+.diff-main.is-nowrap.is-unified > tbody > tr > .diff-no:nth-child(1) {
+  left: 0;
+}
+.diff-main.is-nowrap.is-unified > tbody > tr > .diff-no:nth-child(2) {
+  left: 56px;
+}
+/* A table's own borders stay put; the hairline that parts numbers from code moves with them. */
+.diff-main.is-nowrap.is-unified > tbody > tr > .diff-no:nth-child(2)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  border-right: 0.5px solid var(--hair);
+}
+.diff-main.is-nowrap.is-unified > tbody > .diff-add > .diff-no {
+  background: color-mix(in srgb, var(--green) 10%, var(--raised));
+}
+.diff-main.is-nowrap.is-unified > tbody > .diff-del > .diff-no {
+  background: color-mix(in srgb, var(--red) 10%, var(--raised));
+}
+.diff-empty {
+  background: var(--fill);
+}
+/* Find in the diffs: a bar that stays under the page's head while the reader steps through matches. */
+.diff-search {
+  position: sticky;
+  /* Where a file's head sticks; while the find is open the heads stick under it. */
+  top: calc(var(--pull-clear, 72px) - 12px);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.diff-search-icon {
+  flex: none;
+  color: var(--t3);
+}
+.diff-search-field {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t1);
+  font: inherit;
+  font-family: var(--mono);
+}
+/* The bar is the field: it takes the focus ring while its field has focus. */
+.diff-search-field:focus-visible {
+  outline: none;
+}
+.diff-search:has(.diff-search-field:focus-visible) {
+  outline: 2px solid var(--focus);
+}
+.diff-search-count {
+  flex: none;
+  color: var(--t3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.diff-search .icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Over a changed word's tint: what the find found is what the reader is looking for. */
+.diff .diff-found {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+}
+.diff .diff-found.is-current {
+  background: color-mix(in srgb, var(--blue) 40%, transparent);
+  box-shadow: 0 0 0 1px var(--blue);
+}
+/* One line over the diffs: which changes are shown on the left, how they are drawn on the right. */
+.diff-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.diff-toolbar > section {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.diff-bar {
+  flex: none;
+  display: flex;
+  margin-left: auto;
+}
+/* How diffs are drawn, in one menu: the layout, then what is shown, a setting's key at its row's end. */
+.diff-settings {
+  min-width: 200px;
+}
+.diff-settings-item > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.diff-settings-key {
+  margin-left: auto;
+}
+.diff-hunk td {
+  padding: 4px 16px;
+  font-size: var(--text-sm);
+  background: var(--fill);
+  color: var(--t3);
+}
+/* A hunk's head: the buttons that show the lines left out above it, its text, how many are hidden. */
+.diff-hunk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* Unwrapped, a hunk's head and a note stay in the box's view while the code scrolls under them. */
+.diff-main.is-nowrap .diff-note > td > *,
+.diff-main.is-nowrap .diff-hunk-row {
+  position: sticky;
+  left: 16px;
+  max-width: calc(100cqw - 32px);
+}
+.diff-expands {
+  display: flex;
+  gap: 2px;
+  margin-left: -8px;
+}
+.diff-expand {
+  display: grid;
+  place-items: center;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--r-tab);
+  background: transparent;
+  color: var(--t2);
+  cursor: pointer;
+}
+.diff-expand:hover {
+  background: var(--hair);
+  color: var(--t1);
+}
+.diff-expand:disabled {
+  cursor: progress;
+  opacity: 0.5;
+}
+.diff-hunk-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.diff-hidden {
+  flex: none;
+  font-family: var(--font);
+}
+.diff-note td {
+  padding: 12px 16px;
+  background: var(--fill);
+  font-family: var(--font);
+  white-space: normal;
+}
+.diff-comment {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--r-tab);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.diff-comment-box {
+  display: grid;
+  gap: 8px;
+}
+.diff-comment-box textarea,
+.review-note {
+  height: auto;
+  padding: 8px 12px;
+  resize: vertical;
+}
+@media (max-width: 560px) {
+  .diff-no-col {
+    width: 40px;
+  }
+}
+@media (max-width: 900px) {
+  .pull-frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pull-side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}

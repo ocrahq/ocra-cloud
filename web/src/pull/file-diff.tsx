@@ -44,7 +44,7 @@ const STATUS: Record<File["status"], string> = {
 
 /** Rows per run drawn or left out as one. */
 const RUN = 48;
-/** The diff's line height (pages.css `.diff`), and a guess at a note's, until each is measured. */
+/** The diff's line height (pages/pull-diff.css `.diff`), and a guess at a note's, until each is measured. */
 const ROW_PX = 22;
 const NOTE_PX = 160;
 
