@@ -1,7 +1,7 @@
 import PanelRightClose from "lucide-react/icons/panel-right-close";
 import PanelRightOpen from "lucide-react/icons/panel-right-open";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { stored, useStored } from "../stored.js";
 import {
   type ConversationItem,
   type ConversationState,
@@ -14,23 +14,15 @@ import { FileTypeIcon } from "./file-icon.js";
 // where they stand, each leading to its line. Whether it is open is kept in
 // this browser; under 1100 px it sits below the diff.
 
-const KEY = "ocra-pull-conversation";
+const kept = stored("ocra-pull-conversation");
 
 /** Whether the column is open (the default) or folded to its button, as this browser last left it. */
 export function useConversationOpen() {
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem(KEY) !== "closed";
-    } catch {
-      return true;
-    }
-  });
-  const pick = (to: boolean) => {
-    setOpen(to);
-    try {
-      localStorage.setItem(KEY, to ? "open" : "closed");
-    } catch {}
-  };
+  const [open, pick] = useStored(
+    kept,
+    (raw) => raw !== "closed",
+    (to) => (to ? "open" : "closed"),
+  );
   return { open, pick, toggle: () => pick(!open) };
 }
 

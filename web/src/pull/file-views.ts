@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { PullFileView } from "../../../src/shared/index.js";
+import { stored } from "../stored.js";
 import { foldReason } from "./generated.js";
 
 // Ways to narrow a pull request's changed files, and views of them saved
@@ -34,7 +35,7 @@ export const ALL_FILES: FileNarrowing = {
 export const MAX_VIEWS = 20;
 export const MAX_NAME = 40;
 
-const KEY = "ocra-pull-file-views";
+const slot = stored("ocra-pull-file-views");
 
 const ESCAPE = /[.+^${}()|[\]\\]/g;
 
@@ -155,13 +156,7 @@ export function readKept(raw: string | null): Kept {
   }
 }
 
-function load(): Kept {
-  try {
-    return readKept(localStorage.getItem(KEY));
-  } catch {
-    return { views: [], picked: null };
-  }
-}
+const load = (): Kept => readKept(slot.read());
 
 export type FileViews = ReturnType<typeof useFileViews>;
 
@@ -180,9 +175,7 @@ export function useFileViews(scope: string) {
   const keep = (change: (k: Kept) => Kept) =>
     setKept((k) => {
       const next = change(k);
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {}
+      slot.write(JSON.stringify(next));
       return next;
     });
   const pick = (view: FileView | null) => {

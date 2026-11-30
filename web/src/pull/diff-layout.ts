@@ -1,21 +1,14 @@
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
+import { stored, useStored } from "../stored.js";
 import type { DiffLayout } from "./diff-rows.js";
 
 // How this browser draws diffs, kept between visits. A phone has no room for
 // two columns of code, so below this width every diff is unified.
 
-const KEY = "ocra-diff-layout";
-const WRAP_KEY = "ocra-diff-wrap";
-const WHITESPACE_KEY = "ocra-diff-whitespace";
+const layoutKept = stored("ocra-diff-layout");
+const wrapKept = stored("ocra-diff-wrap");
+const whitespaceKept = stored("ocra-diff-whitespace");
 const NARROW = "(max-width: 760px)";
-
-function read(): DiffLayout {
-  try {
-    return localStorage.getItem(KEY) === "split" ? "split" : "unified";
-  } catch {
-    return "unified";
-  }
-}
 
 function useNarrow(): boolean {
   return useSyncExternalStore(
@@ -30,50 +23,32 @@ function useNarrow(): boolean {
 
 /** The layout picked, the one drawn (unified on a phone), and a way to pick. */
 export function useDiffLayout() {
-  const [picked, setPicked] = useState(read);
+  const [picked, pick] = useStored<DiffLayout>(
+    layoutKept,
+    (raw) => (raw === "split" ? "split" : "unified"),
+    (layout) => layout,
+  );
   const narrow = useNarrow();
-  const pick = (layout: DiffLayout) => {
-    setPicked(layout);
-    try {
-      localStorage.setItem(KEY, layout);
-    } catch {}
-  };
   return { picked, drawn: narrow ? ("unified" as const) : picked, narrow, pick };
 }
 
 /** Whether long lines wrap (the default) or run on, the diff scrolling sideways; a phone always wraps. */
 export function useDiffWrap(narrow: boolean) {
-  const [picked, setPicked] = useState(() => {
-    try {
-      return localStorage.getItem(WRAP_KEY) !== "off";
-    } catch {
-      return true;
-    }
-  });
-  const pick = (wrap: boolean) => {
-    setPicked(wrap);
-    try {
-      localStorage.setItem(WRAP_KEY, wrap ? "on" : "off");
-    } catch {}
-  };
+  const [picked, pick] = useStored(
+    wrapKept,
+    (raw) => raw !== "off",
+    (wrap) => (wrap ? "on" : "off"),
+  );
   return { picked, drawn: narrow || picked, pick };
 }
 
 /** Whether diffs leave out changes of whitespace alone; they show them unless told otherwise. */
 export function useDiffWhitespace() {
-  const [hidden, setHidden] = useState(() => {
-    try {
-      return localStorage.getItem(WHITESPACE_KEY) === "hide";
-    } catch {
-      return false;
-    }
-  });
-  const pick = (hide: boolean) => {
-    setHidden(hide);
-    try {
-      localStorage.setItem(WHITESPACE_KEY, hide ? "hide" : "show");
-    } catch {}
-  };
+  const [hidden, pick] = useStored(
+    whitespaceKept,
+    (raw) => raw === "hide",
+    (hide) => (hide ? "hide" : "show"),
+  );
   return { hidden, pick };
 }
 

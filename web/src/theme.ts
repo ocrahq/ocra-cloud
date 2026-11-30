@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { stored } from "./stored.js";
 
 // Light or dark: the system's unless the user chose one here. The choice is
 // kept in this browser; `public/theme.js` applies it before the page draws.
@@ -11,17 +12,13 @@ export const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-const KEY = "ocra.theme";
+const kept = stored("ocra.theme");
 const system = () => matchMedia("(prefers-color-scheme: dark)");
 const listeners = new Set<() => void>();
 
 function themeChoice(): ThemeChoice {
-  try {
-    const kept = localStorage.getItem(KEY);
-    return kept === "light" || kept === "dark" ? kept : "system";
-  } catch {
-    return "system";
-  }
+  const choice = kept.read();
+  return choice === "light" || choice === "dark" ? choice : "system";
 }
 
 /** The theme drawn now. */
@@ -37,10 +34,7 @@ function apply(): void {
 }
 
 export function chooseTheme(choice: ThemeChoice): void {
-  try {
-    if (choice === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, choice);
-  } catch {}
+  kept.write(choice === "system" ? null : choice);
   apply();
 }
 

@@ -1,13 +1,11 @@
 import { useState } from "react";
+import { storedJson } from "../stored.js";
 
-const KEY = "ocra-inbox-collapsed";
+const kept = storedJson("ocra-inbox-collapsed");
 
 function read(): Set<string> {
-  try {
-    return new Set(JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]);
-  } catch {
-    return new Set();
-  }
+  const keys = kept.read();
+  return new Set(Array.isArray(keys) ? (keys as string[]) : []);
 }
 
 /** Which sections this browser keeps folded. */
@@ -17,9 +15,7 @@ export function useCollapsed() {
     set((c) => {
       const next = new Set(c);
       if (!next.delete(key)) next.add(key);
-      try {
-        localStorage.setItem(KEY, JSON.stringify([...next]));
-      } catch {}
+      kept.write([...next]);
       return next;
     });
   return { collapsed, toggle };

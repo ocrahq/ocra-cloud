@@ -9,11 +9,13 @@ import {
   type FeedPageView,
   type FeedUnreadView,
 } from "../../../src/shared/index.js";
+
 import { api } from "../api.js";
 import { Drawer } from "../drawer.js";
 import { count, since, time } from "../format.js";
 import { IconButton } from "../icon-button.js";
 import { Link } from "../router.js";
+import { stored, useStored } from "../stored.js";
 import { ActionError, EmptyNote, LoadError, Loading, useAction, usePoll } from "../ui.js";
 
 // The console's notification centre: a bell on the rail that counts what is
@@ -47,14 +49,7 @@ function runsOf(items: readonly FeedItemView[]): Run[] {
   return runs;
 }
 
-const UNREAD_ONLY = "ocra.feed-unread-only";
-const readUnreadOnly = () => {
-  try {
-    return localStorage.getItem(UNREAD_ONLY) === "1";
-  } catch {
-    return false;
-  }
-};
+const unreadOnlyKept = stored("ocra.feed-unread-only");
 
 function Notice(props: { run: Run; open: (run: Run) => void }) {
   const { item } = props.run;
@@ -89,13 +84,11 @@ function FeedDrawer(props: { onClose: () => void; onUnread: (unread: number) => 
   const [items, setItems] = useState<FeedItemView[]>();
   const [next, setNext] = useState<string>();
   const [unread, setUnread] = useState(0);
-  const [unreadOnly, setUnreadOnly] = useState(readUnreadOnly);
-  const pickUnreadOnly = (on: boolean) => {
-    setUnreadOnly(on);
-    try {
-      localStorage.setItem(UNREAD_ONLY, on ? "1" : "0");
-    } catch {}
-  };
+  const [unreadOnly, pickUnreadOnly] = useStored(
+    unreadOnlyKept,
+    (raw) => raw === "1",
+    (on) => (on ? "1" : "0"),
+  );
   const tell = useCallback(
     (n: number) => {
       setUnread(n);
