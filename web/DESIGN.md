@@ -82,7 +82,7 @@ Pages and components style only through the custom properties in `base.css`.
 
 ## Components
 
-Shared controls are coss ui (Base UI + Tailwind), copied into `web/src/components/ui/` with imports rewritten to `@/components/ui` and `@/lib/utils`. Tailwind utilities work only inside `web/src/components`; pages style with their own CSS (`web/src/styles/*.css`, no cascade layers).
+Shared controls are coss ui (Base UI + Tailwind), copied into `web/src/components/ui/` with imports rewritten to `@/components/ui` and `@/lib/utils`. Tailwind utilities work only inside `web/src/components`; pages style with their own CSS (`web/src/styles/*.css`, and one sheet per page or group of pages in `web/src/styles/pages/`; no cascade layers, so `web/src/styles.css` imports them in the order that decides ties).
 
 | Need | Use |
 |---|---|

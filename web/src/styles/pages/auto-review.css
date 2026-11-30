@@ -1,0 +1,179 @@
+/* Auto review: the remote runners, the day's used-up calls, the one-time webhook card, and a failed job's reason. */
+.runner-status {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.limit-reached {
+  margin: 0 0 12px;
+}
+.hook-card {
+  margin-bottom: 12px;
+}
+.job-error {
+  max-width: 360px;
+  white-space: normal;
+}
+
+/* Repositories: a repository's mark, its name over where it lives, and a quiet rename that shows on the row's hover. */
+.repo-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.repo-name .platform-mark,
+.repo-name-mark {
+  flex: none;
+  width: 16px;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.repo-name-text {
+  min-width: 0;
+}
+.row-action {
+  flex: none;
+  opacity: 0;
+  transition: opacity var(--d-fast) var(--e-std);
+}
+.row-action.is-shown,
+.row-action:focus-visible,
+:is(tr, .list-row, .learning-row):is(:hover, :focus-within, .is-current) .row-action {
+  opacity: 1;
+}
+@media (hover: none) {
+  .row-action {
+    opacity: 1;
+  }
+}
+.row-action.is-danger:hover {
+  color: var(--destructive);
+}
+/* Connected platforms: a row per platform, the repositories its app reads folded under it. */
+.platform-row {
+  border-bottom: 0;
+}
+.platform-row .platform-mark {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.platform + .platform {
+  box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.platform-repos > .fold-row {
+  min-height: var(--ctl-h);
+  margin: 0 var(--gutter) 8px calc(var(--gutter) + 32px);
+  padding: 0 8px;
+  border-radius: var(--r-ctl);
+  color: var(--t2);
+  font-size: var(--text-sm);
+}
+.platform-repos > .fold-row:hover {
+  background: var(--fill);
+  color: var(--t1);
+}
+.platform-repo-list {
+  margin: 0 var(--gutter) 12px calc(var(--gutter) + 32px);
+  padding: 0;
+  list-style: none;
+  border-radius: var(--r-ctl);
+  box-shadow: inset 0 0 0 0.5px var(--hair2);
+}
+.platform-repo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 0 12px;
+}
+.platform-repo-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.platform-repo + .platform-repo {
+  box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.platform-repos-more {
+  margin: -4px var(--gutter) 12px calc(var(--gutter) + 32px);
+}
+@media (max-width: 560px) {
+  .platform-repos > .fold-row,
+  .platform-repo-list,
+  .platform-repos-more {
+    margin-left: var(--gutter);
+  }
+}
+.linked-tasks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.linked-tasks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+.linked-task-title {
+  flex-basis: 100%;
+}
+.inbox-hidden {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 12px 0 0;
+}
+/* A setting chosen from a menu: each choice its name over what it does, the tick beside the name. */
+.profile-menu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.profile-item > span:first-child:not(:last-child) {
+  align-self: start;
+  margin-top: 7px;
+}
+.profile-item > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+  max-width: 340px;
+}
+
+/* Review targets: the default's and a repository's fields, and the at-risk list's filter. */
+.target-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.target-n {
+  width: 5.5em;
+  display: inline-block;
+}
+.target-repos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.target-repos li {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 0.5px solid var(--hair);
+}
+.at-risk-repo {
+  width: auto;
+  max-width: 100%;
+}
