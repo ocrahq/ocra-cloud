@@ -5,7 +5,7 @@ import { githubIdentity, refuseIdentity, upsertAccount } from "./db/accounts.js"
 import { scoped } from "./db/scoped.js";
 import { deadline } from "./deadline.js";
 import { apiError } from "./http.js";
-import { oidcClientOf } from "./oidc.js";
+import { oidcClientOf } from "./oidc-client.js";
 import { github } from "./platforms/github.js";
 import { saveToken } from "./platforms/links.js";
 import type { TokenAnswer } from "./platforms/platform.js";

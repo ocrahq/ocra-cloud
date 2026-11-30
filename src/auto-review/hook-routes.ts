@@ -9,27 +9,13 @@ import type { AutoReviewWebhookSecretView, AutoReviewWebhookView } from "../shar
 import type { AppEnv } from "../types.js";
 import {
   byHand,
-  type EnrolledRepo,
   gitlabHookUrl,
   HAND_EVENTS,
   hookScopeOf,
   setUpGitlabHook,
-  targetFor,
 } from "./enrolled-hook.js";
-import { removeGitlabHook } from "./gitlab-hook.js";
 
 const secretRoute = (id: string) => `/api/auto-review/repos/${id}/webhook/secret`;
-
-/** Removes the hook ocra added for a project no longer enrolled; recorded, never refused. */
-export async function removeEnrolledHook(c: Context<AppEnv>, repo: EnrolledRepo): Promise<void> {
-  if (repo.platform !== "gitlab" || !repo.webhookId) return;
-  const platform = platformsOf(c.env, c.req.url).find(
-    (p) => p.kind === "gitlab" && p.host === repo.host,
-  );
-  const target = platform && (await targetFor(c.var.bots, repo, platform));
-  const removed = !!target && (await removeGitlabHook(target, repo.webhookId).catch(() => false));
-  await audit(c.var.data, "auto_review.webhook_removed", { repo: repo.fullName, removed });
-}
 
 const refuse = (c: Context<AppEnv>, message: string) =>
   apiError(c, "invalid_body", { issues: [{ path: ["webhook"], message }] });

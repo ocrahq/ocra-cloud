@@ -1,36 +1,18 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { audit } from "../audit.js";
-import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
-import type { AutoReviewRestackView, RestackHistoryView, RestackJobView } from "../shared/index.js";
+import type { AutoReviewRestackView, RestackHistoryView } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
+import { restackJobView } from "./restack-view.js";
 
 // The switch that lets the bot rebase and force-push the pull requests
 // stacked on one that merged, any author's (src/stack-merge/restack.ts),
 // off until the account turns it on for the repository; and what it did.
 
 const restackBody = z.object({ restack: z.boolean() });
-
-export const restackJobView = (j: Row<"restackJobs">) =>
-  ({
-    id: j.id,
-    number: j.number,
-    parent: j.parent,
-    branch: j.branch,
-    onto: j.ontoBranch,
-    from: j.head,
-    to: j.restackedTo,
-    // Restacks are never superseded: a row in that state is one that failed.
-    state: j.state === "superseded" ? "failed" : j.state,
-    outcome: j.outcome,
-    reason: j.error,
-    askedBy: j.askedBy,
-    createdAt: j.createdAt.toISOString(),
-    finishedAt: j.finishedAt?.toISOString() ?? null,
-  }) satisfies RestackJobView;
 
 export function restackRoute() {
   const route = new Hono<AppEnv>();

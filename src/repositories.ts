@@ -2,10 +2,9 @@ import { REPO_HASH } from "@open-cr-agent/cloud-contract";
 import { Hono } from "hono";
 import { z } from "zod";
 import { config } from "./config.js";
-import type { Scoped } from "./db/scoped.js";
 import { apiError, jsonBody } from "./http.js";
 import { perMinute } from "./rate.js";
-import { repoOfIdentity } from "./review-pull.js";
+import { MAX_NAMED, pulledAt } from "./repo-names.js";
 import { requireSession } from "./session.js";
 import { DAY } from "./time.js";
 import type { AppEnv } from "./types.js";
@@ -15,9 +14,6 @@ import type { AppEnv } from "./types.js";
 // shows that path, or a name the account gave, wherever it shows the hash.
 
 export const repositoriesRoute = new Hono<AppEnv>();
-
-/** How many repositories an account may name. */
-export const MAX_NAMED = 500;
 const nameSchema = z.object({
   name: z
     .string()
@@ -26,28 +22,6 @@ const nameSchema = z.object({
     .max(200)
     .regex(/^[^\p{Cc}]+$/u, "no control characters"),
 });
-
-/** Where pull request reviews say each repository is, by hash. */
-async function pulledAt(data: Scoped): Promise<Map<string, { host: string; repo: string }>> {
-  const pulled = await data.pulledRepos();
-  return new Map(
-    pulled.flatMap((p) => {
-      const at = p.prRepository ? repoOfIdentity(p.prRepository) : null;
-      return at ? [[p.repoHash, at] as const] : [];
-    }),
-  );
-}
-
-/** Each repository's name by hash: the one the account gave, else the path its pull request reviews named. */
-export async function repoNames(data: Scoped): Promise<Map<string, string>> {
-  const [named, pulled] = await Promise.all([
-    data.find("repositories", {}, MAX_NAMED),
-    pulledAt(data),
-  ]);
-  const names = new Map([...pulled].map(([hash, at]) => [hash, at.repo]));
-  for (const r of named) names.set(r.repoHash, r.name);
-  return names;
-}
 
 repositoriesRoute.get("/", requireSession(), async (c) => {
   const since = new Date(Date.now() - config(c.env).retentionDays * DAY);

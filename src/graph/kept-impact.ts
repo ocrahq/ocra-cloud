@@ -3,7 +3,7 @@ import { apiError } from "../http.js";
 import { requireSession } from "../session.js";
 import type { ImpactView } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
-import { buildView, pullNumber } from "./impact-route.js";
+import { buildView, pullNumber } from "./impact-view.js";
 
 /**
  * GET /:id/impact?pull=N where the server cannot read a graph itself (a

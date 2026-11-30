@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Row } from "./db/scoped.js";
+import { fixOf } from "./finding-fix.js";
 import { apiError } from "./http.js";
 import { linesAt, MAX_FIX_FILE_BYTES, repoFilePath } from "./platforms/fix.js";
 import type { CodePlatform } from "./platforms/platform.js";
@@ -10,7 +11,6 @@ import { byKind, reach } from "./pull-reach.js";
 import { pullRef, sha } from "./pull-ref.js";
 import { perMinute } from "./rate.js";
 import { pullOfReview, pullOnPlatform } from "./review-pull.js";
-import { fixOf } from "./reviews.js";
 import { requireSession } from "./session.js";
 import { type FixProposalsView, type FixProposalView, replacementLines } from "./shared/index.js";
 import type { AppEnv } from "./types.js";

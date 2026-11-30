@@ -3,17 +3,15 @@ import { z } from "zod";
 import { defer } from "./defer.js";
 import { readPageReactions } from "./finding-reactions.js";
 import { apiError, jsonBody } from "./http.js";
-import type { CodePlatform } from "./platforms/platform.js";
-import { identityOf } from "./platforms/platform.js";
 import {
   type Comment,
   MAX_APPLIED_SUGGESTIONS,
   type Suggestion,
   type Thread,
-  type ThreadAction,
 } from "./platforms/threads.js";
 import { byKind, reach } from "./pull-reach.js";
-import { pullRef, sha } from "./pull-ref.js";
+import { platformId, pullRef, sha } from "./pull-ref.js";
+import { findingsOn } from "./pull-thread-findings.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
 import {
@@ -34,9 +32,6 @@ import type { AppEnv } from "./types.js";
 // not read lately (./finding-reactions.ts).
 
 export const pullThreads = new Hono<AppEnv>();
-
-/** A platform's id for a thread or suggestion: GitHub node ids, GitLab hex and numbers. */
-export const platformId = z.string().regex(/^[\w=:-]{1,160}$/);
 
 const threadsQuery = z.object(pullRef);
 const applyBody = z.object({
@@ -91,20 +86,6 @@ const threadDto = (t: Thread) =>
   }) satisfies ReviewThreadView;
 
 const answer = (outcome: PullActionOutcome) => ({ outcome });
-
-/** The account's findings on the pull request that the action's comments were ocra's comments of. */
-export const findingsOn = (
-  platform: CodePlatform,
-  ref: { repo: string; number: number },
-  action: Pick<ThreadAction, "findings">,
-) => {
-  const identity = identityOf(platform, ref.repo);
-  return {
-    identity: identity ?? "",
-    number: ref.number,
-    fingerprints: identity ? action.findings : [],
-  };
-};
 
 pullThreads.get("/threads", requireSession(["web"]), perMinute("platform"), async (c) => {
   const ref = threadsQuery.safeParse(c.req.query());

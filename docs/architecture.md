@@ -23,6 +23,7 @@ The web console (`web/src/`) is its own program: it sees the server only through
 |---|---|
 | Account data is reached only through `scoped()`; nothing outside `src/db/` imports the tables | `test/isolation.test.ts`, `test/shared-boundary.test.ts` |
 | A route module is imported only by route modules and by the hosts' entries. What a cron, a webhook step or a runner also needs lives in a module that mounts nothing | `test/layers.test.ts` |
+| A route module takes from another route module only the router it mounts; a schema, a view or a helper two routes share lives in a module that mounts nothing | `test/layers.test.ts` |
 | `src/db/` imports, outside itself, only `src/shared/` and the leaves `config`, `crypto`, `log`, `page-cursor`, `time`, which import only `src/shared/` | `test/layers.test.ts` |
 | `src/platforms/` imports, outside itself, only `src/shared/`, the settings type (`src/bindings.ts`), a few leaves, and `Scoped` as a type | `test/layers.test.ts` |
 | `src/shared/` imports only itself and the contract's types; the web imports `src/` only from there | `test/shared-boundary.test.ts` |

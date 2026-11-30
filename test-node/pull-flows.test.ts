@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hmacHex } from "../src/crypto.js";
 import * as schema from "../src/db/schema.js";
-import { weekStart } from "../src/flow.js";
+import { weekStart } from "../src/flow-stats.js";
 import { GITHUB_COM } from "../src/platforms/github-host.js";
 import type { InsightsFlowView } from "../src/shared/index.js";
 import { C1, repoFake } from "./graph-fakes.js";

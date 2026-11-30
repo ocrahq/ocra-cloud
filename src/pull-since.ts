@@ -1,19 +1,13 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { apiError } from "./http.js";
-import type { PatchedFile } from "./platforms/changes.js";
 import type { SinceDiff } from "./platforms/since.js";
-import { changesAsAsked, whitespace } from "./pull-page.js";
+import { fileView, whitespace } from "./pull-file-view.js";
 import { byKind, reach } from "./pull-reach.js";
-import { pullRef, sha } from "./pull-ref.js";
+import { pullRef, sha, shaOf } from "./pull-ref.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
-import type {
-  PullFileView,
-  PullSinceOption,
-  PullSinceState,
-  PullSinceView,
-} from "./shared/index.js";
+import type { PullSinceOption, PullSinceState, PullSinceView } from "./shared/index.js";
 import type { AppEnv } from "./types.js";
 
 // What changed in a pull request since the head the user last reviewed or
@@ -21,21 +15,9 @@ import type { AppEnv } from "./types.js";
 // Nothing read is stored.
 
 export const pullSince = new Hono<AppEnv>();
-
-/** A sha as a link or a hand writes it: any case, spaces around. */
-export const shaOf = z.string().max(80).trim().toLowerCase().pipe(sha);
 const sinceQuery = z.object({ ...pullRef, ...whitespace, since: shaOf.optional() });
 
 const isSha = (s: string | null | undefined): s is string => sha.safeParse(s).success;
-
-/** A compared file in the page's shape; whether it is viewed, the full page's files say. */
-export const fileView = (f: PatchedFile, ws?: "ignore"): PullFileView => ({
-  path: f.path,
-  oldPath: f.oldPath,
-  status: f.status,
-  ...changesAsAsked(f, ws),
-  viewed: null,
-});
 
 const stateOf = (diff: SinceDiff | null): PullSinceState => diff?.state ?? "unavailable";
 

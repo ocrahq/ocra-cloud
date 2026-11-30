@@ -4,9 +4,10 @@ import { sha256Hex } from "../crypto.js";
 import type { Row, Scoped } from "../db/scoped.js";
 import type { BotTokens } from "../platforms/bot.js";
 import type { CodePlatform } from "../platforms/platform.js";
+import { platformsOf } from "../platforms/registry.js";
 import type { AutoReviewWebhookView } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
-import { type HookTarget, provisionGitlabHook } from "./gitlab-hook.js";
+import { type HookTarget, provisionGitlabHook, removeGitlabHook } from "./gitlab-hook.js";
 
 // A GitLab project's hook added for the account (docs/gitlab.md), with the
 // project's own access token or GITLAB_BOT_TOKEN, which GitLab lets manage
@@ -43,11 +44,7 @@ export const hookScopeOf = (c: Context<AppEnv>): HookScope => ({
   hookUrl: gitlabHookUrl(c.req.url),
 });
 
-export async function targetFor(
-  bots: BotTokens | undefined,
-  repo: EnrolledRepo,
-  platform: CodePlatform,
-) {
+async function targetFor(bots: BotTokens | undefined, repo: EnrolledRepo, platform: CodePlatform) {
   const bot = await bots?.forRepo(repo).catch(() => null);
   if (!bot) return null;
   return {
@@ -94,4 +91,15 @@ export async function enrolledGitlabHook(
   return set.ok
     ? { url, secret, managed: true }
     : { url, secret, managed: false, problem: byHand(set.problem, url) };
+}
+
+/** Removes the hook ocra added for a project no longer enrolled; recorded, never refused. */
+export async function removeEnrolledHook(c: Context<AppEnv>, repo: EnrolledRepo): Promise<void> {
+  if (repo.platform !== "gitlab" || !repo.webhookId) return;
+  const platform = platformsOf(c.env, c.req.url).find(
+    (p) => p.kind === "gitlab" && p.host === repo.host,
+  );
+  const target = platform && (await targetFor(c.var.bots, repo, platform));
+  const removed = !!target && (await removeGitlabHook(target, repo.webhookId).catch(() => false));
+  await audit(c.var.data, "auto_review.webhook_removed", { repo: repo.fullName, removed });
 }

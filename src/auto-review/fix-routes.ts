@@ -1,12 +1,12 @@
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
 import { audit } from "../audit.js";
 import type { Row } from "../db/scoped.js";
+import { fixOf } from "../finding-fix.js";
 import { apiError, jsonBody } from "../http.js";
 import { platformsOf } from "../platforms/registry.js";
 import { perMinute } from "../rate.js";
-import { pullOfReview, pullOnPlatform } from "../review-pull.js";
-import { fixOf } from "../reviews.js";
+import { pullOfReview } from "../review-pull.js";
 import { requireSession } from "../session.js";
 import {
   CODE_PLATFORMS,
@@ -17,6 +17,7 @@ import {
   type PullFixJobsView,
 } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
+import { enrolledPull } from "./enrolled-pull.js";
 import type { AutoReviewService } from "./service.js";
 
 // "Fix with ocra" (./fix-work.ts): a fix asked of `ocra fix` in the runner
@@ -49,20 +50,6 @@ const jobView = (j: Row<"fixJobs">) =>
     createdAt: j.createdAt.toISOString(),
     finishedAt: j.finishedAt?.toISOString() ?? null,
   }) satisfies FixJobView;
-
-/** The finding's review's pull request, and the enrolled repository it is in; undefined for any other. */
-export async function enrolledPull(c: Context<AppEnv>, finding: Row<"findings">) {
-  const review = await c.var.data.get("reviews", finding.reviewId);
-  const reviewed = review && pullOfReview(review);
-  const on = reviewed && pullOnPlatform(platformsOf(c.env, c.req.url), reviewed);
-  if (!on) return undefined;
-  const repo = await c.var.data.findOne("reviewRepos", {
-    platform: on.platform.kind,
-    host: on.platform.host,
-    fullName: on.pull.repo,
-  });
-  return repo && { repo, number: on.pull.number, head: on.pull.head };
-}
 
 export function fixRoute(service: AutoReviewService) {
   const route = new Hono<AppEnv>();

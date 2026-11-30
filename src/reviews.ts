@@ -13,6 +13,7 @@ import type { FindingsOnPull } from "./db/finding-outcomes.js";
 import type { Row, Scoped } from "./db/scoped.js";
 import { defer } from "./defer.js";
 import { platformDismissals } from "./finding-dismissals.js";
+import { type FixColumn, fixOf } from "./finding-fix.js";
 import { parseFindings, ruleOf } from "./findings.js";
 import { keepsFindings } from "./findings-kept.js";
 import { apiError, jsonBody, queryDays } from "./http.js";
@@ -23,7 +24,7 @@ import { tellSpend } from "./notify/spend.js";
 import { platformsOf } from "./platforms/registry.js";
 import { publishReview } from "./pull-events/publish.js";
 import { perMinute, retryTomorrow } from "./rate.js";
-import { repoNames } from "./repositories.js";
+import { repoNames } from "./repo-names.js";
 import { pullOfReview, pullOnPlatform } from "./review-pull.js";
 import { requireSession } from "./session.js";
 import type {
@@ -361,15 +362,7 @@ function findingDto(f: FindingRow) {
     rule: FindingRule;
   };
 }
-
-type FixColumn = "fixStartLine" | "fixEndLine" | "fixReplacement";
 type RuleColumn = "ruleKind" | "ruleId";
-
-/** The finding's fix, which the pull request page can commit; null without one. */
-export function fixOf(f: Pick<FindingRow, FixColumn>) {
-  if (f.fixStartLine === null || f.fixEndLine === null || f.fixReplacement === null) return null;
-  return { startLine: f.fixStartLine, endLine: f.fixEndLine, replacement: f.fixReplacement };
-}
 
 export function exportFinding(f: FindingRow) {
   const fix = fixOf(f);

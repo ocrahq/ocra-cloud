@@ -17,7 +17,7 @@ import {
   type PullMendView,
 } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
-import { enrolledPull } from "./fix-routes.js";
+import { enrolledPull } from "./enrolled-pull.js";
 import { pullIsOpen } from "./mend-checks.js";
 import { MEND_DEBOUNCE_MS } from "./mend-round.js";
 import type { AutoReviewService } from "./service.js";

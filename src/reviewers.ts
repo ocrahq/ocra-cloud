@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Owner } from "./codeowners.js";
 import { apiError, jsonBody } from "./http.js";
-import { auditPeople, login } from "./pull-people.js";
+import { auditPeople, login } from "./pull-people-edit.js";
 import { byKind, reach } from "./pull-reach.js";
 import { pullRef } from "./pull-ref.js";
 import { perMinute } from "./rate.js";

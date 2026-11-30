@@ -1,9 +1,8 @@
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { audit } from "./audit.js";
-import { changeCounts, ignoreWhitespace } from "./diff-whitespace.js";
+import { fixOf } from "./finding-fix.js";
 import { apiError, jsonBody } from "./http.js";
-import type { PatchedFile } from "./platforms/changes.js";
 import { fixMessage, repoFilePath } from "./platforms/fix.js";
 import {
   MAX_SUGGESTION_CHARS,
@@ -12,13 +11,13 @@ import {
   suggestionLineCount,
   withSuggestion,
 } from "./platforms/suggestions.js";
+import { changesAsAsked, whitespace } from "./pull-file-view.js";
 import { mergeMethodsOf, mergeOne, methodNotAllowed } from "./pull-merge.js";
 import { byKind, reach } from "./pull-reach.js";
 import { pullRef, sha } from "./pull-ref.js";
 import { markViewed, viewedOf } from "./pull-viewed.js";
 import { perMinute } from "./rate.js";
 import { pullOfReview, pullOnPlatform } from "./review-pull.js";
-import { fixOf } from "./reviews.js";
 import { requireSession } from "./session.js";
 import {
   MAX_VIEWED_PATHS,
@@ -45,23 +44,7 @@ const MAX_LINE_COMMENTS = 50;
 /** A review's request: its note and line comments together. */
 const MAX_REVIEW_BYTES = 1024 * 1024;
 const text = z.string().max(MAX_BODY);
-
-/** `whitespace=ignore` leaves out changes of whitespace alone, as `git diff -w`. */
-export const whitespace = { whitespace: z.literal("ignore").optional() };
 const filesQuery = z.object({ ...pullRef, ...whitespace });
-
-/**
- * A file's diff and its +/− counts as asked: with whitespace-only changes left
- * out when the query says so, counted from what is left.
- */
-type Changes = Pick<PatchedFile, "additions" | "deletions" | "patch">;
-
-export function changesAsAsked(f: Changes, ws: "ignore" | undefined): Changes {
-  if (f.patch === null || ws !== "ignore")
-    return { additions: f.additions, deletions: f.deletions, patch: f.patch };
-  const patch = ignoreWhitespace(f.patch);
-  return { ...changeCounts(patch), patch };
-}
 const commentBody = z.object({ ...pullRef, body: text.min(1) });
 /** A line or range comment, which may carry a suggestion for the new lines it is on. */
 const lineComment = z

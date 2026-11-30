@@ -22,3 +22,9 @@ export const pullRef = {
     .max(2 ** 31 - 1),
 };
 export const sha = z.string().regex(/^[0-9a-f]{40}([0-9a-f]{24})?$/);
+
+/** A platform's id for a thread or suggestion: GitHub node ids, GitLab hex and numbers. */
+export const platformId = z.string().regex(/^[\w=:-]{1,160}$/);
+
+/** A sha as a link or a hand writes it: any case, spaces around. */
+export const shaOf = z.string().max(80).trim().toLowerCase().pipe(sha);

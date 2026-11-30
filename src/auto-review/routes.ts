@@ -24,11 +24,11 @@ import {
 import type { AppEnv } from "../types.js";
 import { enrollRepo, MAX_REVIEW_REPOS } from "./enroll.js";
 import { enrollRoute } from "./enroll-routes.js";
-import { enrolledGitlabHook, hookScopeOf } from "./enrolled-hook.js";
+import { enrolledGitlabHook, hookScopeOf, removeEnrolledHook } from "./enrolled-hook.js";
 import { fixRoute } from "./fix-routes.js";
 import { generateRoute } from "./generate.js";
 import { groupRoute } from "./group-routes.js";
-import { gitlabHookRoute, removeEnrolledHook } from "./hook-routes.js";
+import { gitlabHookRoute } from "./hook-routes.js";
 import { mendRoute } from "./mend-routes.js";
 import { pullCommandRoute } from "./pull-command-routes.js";
 import { repoTokenRoute } from "./repo-token-routes.js";

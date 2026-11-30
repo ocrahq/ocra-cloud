@@ -1,6 +1,6 @@
 import { type Context, Hono } from "hono";
 import { z } from "zod";
-import { restackJobView } from "../auto-review/restack-routes.js";
+import { restackJobView } from "../auto-review/restack-view.js";
 import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
 import { platformsOf } from "../platforms/registry.js";
