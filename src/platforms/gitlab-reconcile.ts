@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CallBudget } from "../calls.js";
+import { parseTime } from "../time.js";
 import { avatarOf } from "./changes.js";
 import { gitlabHeaders, mergeRequestUrl } from "./gitlab-changes.js";
 import { platformJson } from "./http.js";
@@ -11,7 +12,6 @@ import {
   type ReconcileListing,
   type RepoReconcile,
   type Spent,
-  timeOf,
 } from "./reconcile.js";
 import { isBotLogin } from "./reviewers.js";
 
@@ -74,12 +74,12 @@ function pullOf(raw: unknown): ReconciledPull | null {
     authorId: m.author ? String(m.author.id) : null,
     draft: m.draft === true || m.work_in_progress === true,
     state,
-    openedAt: timeOf(m.created_at),
-    updatedAt: timeOf(m.updated_at),
+    openedAt: parseTime(m.created_at),
+    updatedAt: parseTime(m.updated_at),
     closedAt:
       state === "open"
         ? null
-        : (timeOf(state === "merged" ? m.merged_at : m.closed_at) ?? timeOf(m.updated_at)),
+        : (parseTime(state === "merged" ? m.merged_at : m.closed_at) ?? parseTime(m.updated_at)),
     asks: (m.reviewers ?? []).map((u) => ({ team: false, id: String(u.id), name: u.username })),
     ...(m.web_url
       ? {
@@ -184,7 +184,7 @@ export function gitlabReconcile(origin: string): RepoReconcile {
                 reviewer: user.username,
                 bot: isBotLogin(user.username),
                 approved: true,
-                submittedAt: timeOf(approved_at),
+                submittedAt: parseTime(approved_at),
               },
             ]
           : [],

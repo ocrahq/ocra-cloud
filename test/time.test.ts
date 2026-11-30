@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { config } from "../src/config.js";
-import { DAY, secondsToNextUtcDay, utcDay, utcDayStart } from "../src/time.js";
+import { identityOf } from "../src/platforms/platform.js";
+import { DAY, parseTime, secondsToNextUtcDay, utcDay, utcDayStart } from "../src/time.js";
 
 describe("time", () => {
   it("counts days in UTC", () => {
@@ -42,5 +43,21 @@ describe("config", () => {
     expect(config(env)).toBe(first);
     expect(config({ ...env, GATEWAY_DAILY_CALLS: "7" }).gatewayDailyCalls).toBe(7);
     expect(config({ ...env, RETENTION_DAYS: "60" }).retentionDays).toBe(60);
+  });
+});
+
+describe("what a platform sends", () => {
+  it("reads a timestamp, and nothing of what is none", () => {
+    expect(parseTime("2026-11-30T01:02:03Z")).toEqual(new Date("2026-11-30T01:02:03Z"));
+    for (const none of [null, undefined, "", "soon", 1764464523000, {}]) {
+      expect(parseTime(none)).toBeNull();
+    }
+  });
+
+  it("names a repository in lower case, and none for a path that is no repository", () => {
+    expect(identityOf({ url: "https://GitHub.com" }, "Acme/Widgets")).toBe(
+      "https://github.com/acme/widgets",
+    );
+    expect(identityOf({ url: "" }, "")).toBeNull();
   });
 });

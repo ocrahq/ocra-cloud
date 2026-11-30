@@ -3,6 +3,7 @@ import type { Db } from "../db/client.js";
 import type { FlowEvent } from "../db/pull-flows.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
 import { type Row, scoped } from "../db/scoped.js";
+import { parseTime } from "../time.js";
 import type { ReviewedPull } from "./paths.js";
 
 // How an enrolled repository's pull request moves toward review, as its
@@ -14,12 +15,6 @@ import type { ReviewedPull } from "./paths.js";
 // directories the caller reads after the answer (./paths.ts).
 
 type Repo = Row<"reviewRepos">;
-
-function timeOf(text: string | null | undefined): Date | null {
-  if (!text) return null;
-  const ms = Date.parse(text);
-  return Number.isFinite(ms) ? new Date(ms) : null;
-}
 
 const githubUser = z.object({
   login: z.string(),
@@ -79,7 +74,7 @@ function githubFlow(
     authorId: pull.user?.id !== undefined ? String(pull.user.id) : null,
     draft: pull.draft === true,
     size,
-    openedAt: timeOf(pull.created_at),
+    openedAt: parseTime(pull.created_at),
     seenAt: now,
   };
 }
@@ -100,7 +95,7 @@ export async function recordGithubFlow(
   const repo = await reviewRepoFor(db, "github", host, String(repository.id));
   if (!repo) return null;
   const flow = githubFlow(repo, number, pull, now);
-  const at = timeOf(pull.updated_at) ?? now;
+  const at = parseTime(pull.updated_at) ?? now;
   const opened = flow.openedAt ?? at;
   await scoped(db, repo.accountId).pullFlows.record({
     ...flow,
@@ -133,7 +128,7 @@ async function recordGithubReview(
     reviewKey: `github:${review.id}`,
     reviewer: review.user.login,
     approved: review.state.toLowerCase() === "approved",
-    submittedAt: timeOf(review.submitted_at) ?? now,
+    submittedAt: parseTime(review.submitted_at) ?? now,
   });
   return { repo, number: pull.number, head: pull.head?.sha };
 }
@@ -180,7 +175,7 @@ export async function recordGitlabFlow(
   if (!parsed.success) return null;
   const { object_attributes: a, user, changes } = parsed.data;
   const draft = a.draft === true;
-  const opened = timeOf(a.created_at);
+  const opened = parseTime(a.created_at);
   const asked =
     (changes?.reviewers?.current?.length ?? 0) > (changes?.reviewers?.previous?.length ?? 0) ||
     (a.action === "open" && (a.reviewer_ids?.length ?? 0) > 0);

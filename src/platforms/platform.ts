@@ -128,6 +128,15 @@ export function repoIdentity(platform: Pick<CodePlatform, "url">, fullName: stri
   return identity;
 }
 
+/** That name (lower case, as reviews keep it), or null for a path the platform's address cannot name. */
+export function identityOf(platform: Pick<CodePlatform, "url">, fullName: string): string | null {
+  try {
+    return repoIdentity(platform, fullName);
+  } catch {
+    return null;
+  }
+}
+
 /** The hash the CLI uploads for a platform's repository, for this account's salt. */
 export const repoHashOf = (salt: string, platform: Pick<CodePlatform, "url">, fullName: string) =>
   sha256Hex(`${salt}:${repoIdentity(platform, fullName)}`);

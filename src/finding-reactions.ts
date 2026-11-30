@@ -2,9 +2,9 @@ import type { CallBudget } from "./calls.js";
 import type { ReactionsDue } from "./db/finding-threads.js";
 import type { Scoped } from "./db/scoped.js";
 import type { CodePlatform } from "./platforms/platform.js";
+import { identityOf } from "./platforms/platform.js";
 import { MAX_REACTION_COMMENTS, type Reactions } from "./platforms/reactions.js";
 import type { Spent } from "./platforms/reconcile.js";
-import { identityOf } from "./review-pull.js";
 import { DAY, HOUR, MINUTE } from "./time.js";
 
 // The 👍 and 👎 on ocra's comments of findings, recorded on the findings of
@@ -91,7 +91,7 @@ export function readPageReactions(
   ref: { repo: string; number: number },
   now = new Date(),
 ) {
-  const identity = identityOf(platform, ref.repo)?.toLowerCase();
+  const identity = identityOf(platform, ref.repo);
   if (!identity) return Promise.resolve(0);
   return readFindingReactions(
     data,
@@ -118,7 +118,7 @@ export function reconcileReactions(r: {
   calls: CallBudget;
   now: Date;
 }): Promise<number | Spent> {
-  const identity = identityOf(r.platform, r.fullName)?.toLowerCase();
+  const identity = identityOf(r.platform, r.fullName);
   if (!identity) return Promise.resolve(0);
   return readFindingReactions(
     r.data,

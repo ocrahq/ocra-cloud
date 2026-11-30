@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { Db } from "../db/client.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
 import { scoped } from "../db/scoped.js";
-import { repoIdentity } from "../platforms/platform.js";
+import { identityOf } from "../platforms/platform.js";
+import { parseTime } from "../time.js";
 
 // When an enrolled repository's pull request is merged or closed, as its
 // platform's webhook says, kept for the digest and the weekly report. A
@@ -17,12 +18,6 @@ import { repoIdentity } from "../platforms/platform.js";
 type Repo = { id: string; accountId: string; fullName: string };
 
 /** A time the platform wrote, or null when it is missing or not one. */
-function timeOf(text: string | null | undefined): Date | null {
-  if (!text) return null;
-  const ms = Date.parse(text);
-  return Number.isFinite(ms) ? new Date(ms) : null;
-}
-
 const githubClosed = z.object({
   action: z.literal("closed"),
   number: z.number().int().min(1),
@@ -54,8 +49,8 @@ export async function recordGithubClose(
     number,
     title: pull.title,
     merged,
-    openedAt: timeOf(pull.created_at),
-    closedAt: timeOf(merged ? pull.merged_at : pull.closed_at) ?? now,
+    openedAt: parseTime(pull.created_at),
+    closedAt: parseTime(merged ? pull.merged_at : pull.closed_at) ?? now,
   });
   return true;
 }
@@ -85,7 +80,7 @@ export async function recordGitlabClose(
     number: a.iid,
     title: a.title,
     merged: a.state === "merged",
-    openedAt: timeOf(a.created_at),
+    openedAt: parseTime(a.created_at),
     closedAt: now,
   });
   return true;
@@ -95,14 +90,6 @@ export async function recordGitlabClose(
 const CLOSE_SLACK_MS = 1000;
 
 /** The repository as a review's prRepository names it, lower case; null when its address is not one. */
-function identityOf(platformUrl: string, repo: Repo): string | null {
-  try {
-    return repoIdentity({ url: platformUrl }, repo.fullName).toLowerCase();
-  } catch {
-    return null;
-  }
-}
-
 async function record(
   db: Db,
   repo: Repo,
@@ -113,7 +100,7 @@ async function record(
   await data.closedPulls.record({ ...close, reviewRepoId: repo.id });
   const ended = new Date(close.closedAt.getTime() + CLOSE_SLACK_MS);
   await data.commands.closed(repo.id, close.number, ended);
-  const identity = close.merged ? identityOf(platformUrl, repo) : null;
+  const identity = close.merged ? identityOf({ url: platformUrl }, repo.fullName) : null;
   if (identity) {
     await data.findingOutcomes.markMerged({ identity, number: close.number }, close.closedAt);
   }

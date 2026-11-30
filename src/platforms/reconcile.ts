@@ -97,10 +97,3 @@ export interface RepoReconcile {
     calls: CallBudget,
   ): Promise<ReconciledReview[] | Spent | null>;
 }
-
-/** A time the platform wrote, or null when it is missing or not one. */
-export function timeOf(text: unknown): Date | null {
-  if (typeof text !== "string" || !text) return null;
-  const ms = Date.parse(text);
-  return Number.isFinite(ms) ? new Date(ms) : null;
-}

@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Scoped } from "../db/scoped.js";
 import type { DiscussionStart } from "../platforms/gitlab-discussion.js";
 import { isBotLogin } from "../platforms/reviewers.js";
+import { parseTime } from "../time.js";
 import { plain } from "./channels.js";
 import { isBot, user } from "./comment-hooks.js";
 import { excerptOf } from "./mentions.js";
@@ -38,8 +39,8 @@ type ThreadNote = {
 };
 
 export function timeOf(raw: string | null | undefined, now: Date): Date {
-  const at = raw ? Date.parse(raw) : Number.NaN;
-  return Number.isNaN(at) || at > now.getTime() + SKEW_MS ? now : new Date(at);
+  const at = parseTime(raw);
+  return !at || at.getTime() > now.getTime() + SKEW_MS ? now : at;
 }
 
 const githubReviewComment = z.object({
