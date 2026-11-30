@@ -1,4 +1,4 @@
-import type * as schema from "../src/db/schema.js";
+import type { accountTables } from "../src/db/account-tables.js";
 import { DAY } from "../src/time.js";
 
 // One row per account-scoped table. A table added to the schema without a
@@ -493,12 +493,7 @@ export const rows = {
     granteeId: "acct-b",
     role: "watch" as const,
   }),
-  liveComments: (id: string) => ({
-    id,
-    liveRunId: "live-run-of-a",
-    authorLogin: "a",
-    body: "b",
-  }),
+  liveComments: (id: string) => ({ id, liveRunId: "live-run-of-a", authorLogin: "a", body: "b" }),
   // One row per account, kind and day; the id names the day.
   usageCounters: (id: string) => ({ kind: "uploads" as const, day: id, n: 1 }),
-} satisfies { [N in keyof typeof schema.accountTables]: (id: string) => unknown };
+} satisfies { [N in keyof typeof accountTables]: (id: string) => unknown };

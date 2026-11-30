@@ -15,6 +15,7 @@ import {
 import type { BatchItem } from "drizzle-orm/batch";
 import { getTableConfig, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { PageCursor } from "../page-cursor.js";
+import { accountTables } from "./account-tables.js";
 import { accountApiTokens } from "./api-tokens.js";
 import { accountAuditEvents } from "./audit-events.js";
 import { accountAutoEnroll } from "./auto-enroll.js";
@@ -84,7 +85,6 @@ import { accountReviewTargets } from "./review-targets.js";
 import { accountReviewTeams } from "./review-teams.js";
 import { accountReviewThreads } from "./review-threads.js";
 import { accountScheduledReports } from "./scheduled-reports.js";
-import { accountTables } from "./schema.js";
 import { accountSearch } from "./search.js";
 import { accountStackMerges } from "./stack-merges.js";
 

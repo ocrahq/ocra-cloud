@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { accountTables } from "../src/db/account-tables.js";
 import * as schema from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
 import { DAY } from "../src/time.js";
@@ -267,7 +268,7 @@ describe("deleting an account", () => {
   /** The account's rows in every account table, by table. */
   async function held(accountId: string) {
     const out: Record<string, number> = {};
-    for (const [name, t] of Object.entries(schema.accountTables)) {
+    for (const [name, t] of Object.entries(accountTables)) {
       const all = await db.select().from(t);
       out[name] = all.filter((r) => r.accountId === accountId).length;
     }
