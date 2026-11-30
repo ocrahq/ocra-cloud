@@ -1,5 +1,5 @@
 import X from "lucide-react/icons/x";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { loadKeys } from "../account-keys.js";
 import type { Me, Reviews, Session } from "../api.js";
@@ -7,6 +7,7 @@ import { useRead } from "../cache.js";
 import { DoneGlyph } from "../glyphs.js";
 import { Link } from "../router.js";
 import { anyProvider } from "../site.js";
+import { stored, useStored } from "../stored.js";
 import { useLoad, useProviders, useReloadOnReturn } from "../ui.js";
 import { currentStep, type SetupFacts, type SetupStep, setupSteps } from "./steps.js";
 
@@ -26,14 +27,7 @@ const WHY: Record<Exclude<SetupStep["key"], "key">, ReactNode> = {
     "Open a pull request there, or ask for a review on its page. Findings land on the pull request.",
 };
 
-const hiddenKey = (login: string) => `ocra.setup.hidden.${login}`;
-function readHidden(login: string): boolean {
-  try {
-    return localStorage.getItem(hiddenKey(login)) === "1";
-  } catch {
-    return false;
-  }
-}
+const hiddenKept = (login: string) => stored(`ocra.setup.hidden.${login}`);
 
 /** What a new account still has to do before its pull requests get reviewed, one step at a time. */
 export function GetStarted(props: { me: Me; hideable?: boolean }) {
@@ -47,7 +41,11 @@ export function GetStarted(props: { me: Me; hideable?: boolean }) {
   const reviews = useRead<Reviews>("/reviews?days=90").data;
   const { data: keys } = useLoad(loadKeys);
   const providers = useProviders();
-  const [hidden, setHidden] = useState(() => readHidden(props.me.login));
+  const [hidden, setHidden] = useStored(
+    hiddenKept(props.me.login),
+    (raw) => raw === "1",
+    (hide) => (hide ? "1" : null),
+  );
 
   if (!listed || (hosted && !enrolled.data && !enrolled.error) || !sessions || !reviews || !keys)
     return null;
@@ -62,12 +60,7 @@ export function GetStarted(props: { me: Me; hideable?: boolean }) {
   const now = currentStep(steps);
   if (!now || (props.hideable && hidden)) return null;
   const done = steps.filter((s) => s.done).length;
-  const hide = () => {
-    try {
-      localStorage.setItem(hiddenKey(props.me.login), "1");
-    } catch {}
-    setHidden(true);
-  };
+  const hide = () => setHidden(true);
 
   return (
     <section className="section card get-started" aria-labelledby="get-started-title">
