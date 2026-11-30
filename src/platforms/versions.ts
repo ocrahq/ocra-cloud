@@ -2,7 +2,7 @@ import type { SinceDiff } from "./since.js";
 
 // A pull request's versions as its platform still lists them, read as the
 // user for one request; nothing read is kept. The heads ocra's webhooks
-// kept (src/pull-versions/hooks.ts) are added to them by the caller.
+// kept (src/pull/versions/hooks.ts) are added to them by the caller.
 
 export type PlatformVersion = {
   head: string;

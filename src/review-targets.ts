@@ -4,7 +4,7 @@ import { MAX_TARGET_ROWS, NO_TARGETS, readAtRisk, targetsOf } from "./at-risk.js
 import { config } from "./config.js";
 import { DEFAULT_SCOPE } from "./db/review-targets.js";
 import { apiError, jsonBody } from "./http.js";
-import { repoName } from "./pull-ref.js";
+import { repoName } from "./pull/ref.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
 import {

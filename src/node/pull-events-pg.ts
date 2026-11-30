@@ -1,7 +1,7 @@
 import pg from "pg";
 import { z } from "zod";
 import { errorName, logError } from "../log.js";
-import { memoryHub, type PullsHub } from "../pull-events/hub.js";
+import { memoryHub, type PullsHub } from "../pull/events/hub.js";
 import type { PullChangeKind, PullsChangedEvent } from "../shared/index.js";
 
 // The hub of the Node processes sharing one Postgres: a process sends the

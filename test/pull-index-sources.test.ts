@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { scoped } from "../src/db/scoped.js";
 import type { ReconciledPull } from "../src/platforms/reconcile.js";
-import { mergeFacts } from "../src/pull-index/facts.js";
-import { gitlabFacts } from "../src/pull-index/hooks.js";
-import { indexReconciled } from "../src/pull-index/reconcile.js";
+import { mergeFacts } from "../src/pull/index/facts.js";
+import { gitlabFacts } from "../src/pull/index/hooks.js";
+import { indexReconciled } from "../src/pull/index/reconcile.js";
 import { db, resetDb, signIn } from "./helpers.js";
 
 // What feeds the inbox's index: the reconciliation's listings, webhooks

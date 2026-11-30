@@ -24,7 +24,7 @@ import { notifyReview, outboxOf, publicOutbox } from "./notify/notify.js";
 import { tellReviewBlocking } from "./notify/pull-events.js";
 import { tellSpend } from "./notify/spend.js";
 import { platformsOf } from "./platforms/registry.js";
-import { publishReview } from "./pull-events/publish.js";
+import { publishReview } from "./pull/events/publish.js";
 import { perMinute, retryTomorrow } from "./rate.js";
 import { repoNames } from "./repo-names.js";
 import { pullOfReview, pullOnPlatform } from "./review-pull.js";

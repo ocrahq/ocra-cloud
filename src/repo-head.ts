@@ -3,8 +3,8 @@ import type { z } from "zod";
 import { apiError } from "./http.js";
 import { COMMIT_ID } from "./platforms/contents.js";
 import type { CodePlatform } from "./platforms/platform.js";
-import { reach } from "./pull-reach.js";
-import type { repoRef } from "./pull-ref.js";
+import { reach } from "./pull/reach.js";
+import type { repoRef } from "./pull/ref.js";
 import type { AppEnv } from "./types.js";
 
 /** A repository the console names: its platform and its path there. */

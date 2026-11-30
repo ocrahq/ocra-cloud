@@ -1,6 +1,6 @@
 import type { Row } from "./db/scoped.js";
 import type { CodePlatform } from "./platforms/platform.js";
-import { repoName } from "./pull-ref.js";
+import { repoName } from "./pull/ref.js";
 
 // The pull request a PR-mode review was of (ADR-0038), read back from what
 // the CLI uploaded: checked part by part before anything acts on it.

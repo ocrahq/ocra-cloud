@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchMessage, combineEdits } from "../src/pull-batch.js";
+import { batchMessage, combineEdits } from "../src/pull/batch.js";
 
 // How a batch's items become one commit: which edits share a place, which
 // conflict, and the commit's message.

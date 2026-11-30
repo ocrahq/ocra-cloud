@@ -4,7 +4,7 @@ import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
 import { accessToken } from "../platforms/links.js";
 import { platformsOf } from "../platforms/registry.js";
-import { pullRef } from "../pull-ref.js";
+import { pullRef } from "../pull/ref.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
 import type { MergeCheckView, PullChecksView, RepoChecksView } from "../shared/index.js";

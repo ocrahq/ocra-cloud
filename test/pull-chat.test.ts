@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setSharing } from "../src/db/accounts.js";
 import { accounts } from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
-import { MAX_PULL_CHAT_MESSAGES } from "../src/pull-chat.js";
+import { MAX_PULL_CHAT_MESSAGES } from "../src/pull/chat.js";
 import type { PullChatMessageView, PullChatView } from "../src/shared/index.js";
 import { db, resetDb } from "./helpers.js";
 import { githubFake, signInWithGithub } from "./platform-fakes.js";

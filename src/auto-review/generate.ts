@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
 import { platformsOf } from "../platforms/registry.js";
-import { pullRef, sha } from "../pull-ref.js";
+import { pullRef, sha } from "../pull/ref.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
 import type { GenerateJobView } from "../shared/index.js";

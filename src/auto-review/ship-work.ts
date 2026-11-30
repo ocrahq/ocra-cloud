@@ -1,6 +1,6 @@
 import { audit } from "../audit.js";
 import type { Row, Scoped } from "../db/scoped.js";
-import { openAtHead } from "../pull-open-findings.js";
+import { openAtHead } from "../pull/open-findings.js";
 import {
   MAX_DAILY_FIX_REQUESTS,
   MAX_MEND_REQUEST,

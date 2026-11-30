@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Row } from "../src/db/scoped.js";
 import type { FileRead } from "../src/platforms/files.js";
-import { earlierOpen, outdatedOf } from "../src/pull-earlier-findings.js";
+import { earlierOpen, outdatedOf } from "../src/pull/earlier-findings.js";
 import { HEAD, seed } from "./fix-fakes.js";
 import { resetDb } from "./helpers.js";
 import { githubFake, signInWithGithub } from "./platform-fakes.js";

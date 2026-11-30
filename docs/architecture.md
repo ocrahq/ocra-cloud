@@ -39,14 +39,14 @@ The web console (`web/src/`) is its own program: it sees the server only through
 ## Naming
 
 - `<feature>/service.ts`: what a host gives the API for that feature (`AutoReviewService`, `GraphService`).
-- `<feature>/routes.ts` or `*-routes.ts`: routers only. A helper two routers share that takes the request's context sits beside them in a module that mounts nothing (`src/pull-reach.ts`).
+- `<feature>/routes.ts` or `*-routes.ts`: routers only. A helper two routers share that takes the request's context sits beside them in a module that mounts nothing (`src/pull/reach.ts`).
 
 ## Webhook deliveries
 
 Each step that reads a delivery (the pull request index, notices, auto review, merge when ready, automations, the stack) keeps its own zod schema of it, on purpose.
 A step's schema is also the list of fields the server stores of that delivery (`src/inbound/fields.ts` keeps what the steps' schemas read and nothing else), and steps differ in what they require: the index refuses a pull request without its URL, a notice does not need one.
 One event parsed for all of them would either store the union of every field or refuse a delivery for a field only one step reads.
-What the schemas do share is spelled once: a commit id (`COMMIT_ID`, `sha` in `src/pull-ref.ts`), a pull request's reference (`pullRef`), a bot (`isBot`).
+What the schemas do share is spelled once: a commit id (`COMMIT_ID`, `sha` in `src/pull/ref.ts`), a pull request's reference (`pullRef`), a bot (`isBot`).
 
 ## Changing the structure
 
