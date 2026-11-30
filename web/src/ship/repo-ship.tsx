@@ -8,6 +8,7 @@ import {
 } from "../../../src/shared/index.js";
 import { GlobList } from "../form.js";
 import { ActionError, Seg, useAction } from "../ui.js";
+import { adminsOnly, useShipAdmin } from "./admin.js";
 import { putRepoShip } from "./level-menu.js";
 import { LEVEL } from "./levels.js";
 
@@ -57,6 +58,7 @@ export function RepoShip(props: { r: AutoReviewRepoView; onChanged: () => void }
     setSet(saved ?? before);
     if (saved) props.onChanged();
   };
+  const admin = useShipAdmin();
   const ships = set.level === "ship";
   const runs: Runs = set.runsFor === null ? "all" : "listed";
   return (
@@ -67,71 +69,74 @@ export function RepoShip(props: { r: AutoReviewRepoView; onChanged: () => void }
           ? "At Ship, ocra fixes critical findings and warnings without being asked, then reviews again, until the pull request is ready to merge."
           : `At ${LEVEL[set.level].name}, ocra fixes only when someone asks. These apply at Ship.`}
       </p>
-      {FIXES.map((f) => (
-        <div key={f.key} className="ship-switch-row">
-          <Switch
-            aria-label={`${f.name} in ${r.fullName}`}
-            checked={set[f.key]}
-            disabled={!ships || save.busy}
-            onCheckedChange={(on) => change({ [f.key]: on })}
-          />
-          <span className="stack-tight">
-            <span>{f.name}</span>
-            <span className="subtle small">{f.says}</span>
+      {admin.known && !admin.may(r) && <p className="subtle small m-0">{adminsOnly(r)}</p>}
+      <fieldset className="ship-fieldset stack" disabled={!admin.may(r)}>
+        {FIXES.map((f) => (
+          <div key={f.key} className="ship-switch-row">
+            <Switch
+              aria-label={`${f.name} in ${r.fullName}`}
+              checked={set[f.key]}
+              disabled={!ships || save.busy}
+              onCheckedChange={(on) => change({ [f.key]: on })}
+            />
+            <span className="stack-tight">
+              <span>{f.name}</span>
+              <span className="subtle small">{f.says}</span>
+            </span>
+          </div>
+        ))}
+        <div className="stack-tight">
+          <span>Rounds on one pull request</span>
+          <span className="subtle small">
+            After this many, ocra fixes only when someone asks, up to {MAX_SHIP_ROUNDS} in all.
           </span>
+          <div className="ship-seg">
+            <Seg
+              label={`Fix rounds Ship starts on one pull request in ${r.fullName}`}
+              value={set.rounds}
+              options={ROUNDS}
+              onChange={(rounds) => change({ rounds })}
+            />
+          </div>
         </div>
-      ))}
-      <div className="stack-tight">
-        <span>Rounds on one pull request</span>
-        <span className="subtle small">
-          After this many, ocra fixes only when someone asks, up to {MAX_SHIP_ROUNDS} in all.
-        </span>
-        <div className="ship-seg">
-          <Seg
-            label={`Fix rounds Ship starts on one pull request in ${r.fullName}`}
-            value={set.rounds}
-            options={ROUNDS}
-            onChange={(rounds) => change({ rounds })}
+        <div className="stack-tight">
+          <span>Runs for</span>
+          <div className="ship-seg">
+            <Seg
+              label={`Whose pull requests Ship acts on in ${r.fullName}`}
+              value={runs}
+              options={[
+                { value: "all", label: "All authors" },
+                { value: "listed", label: "Only these people" },
+              ]}
+              onChange={(v) => change({ runsFor: v === "all" ? null : (set.runsFor ?? []) })}
+            />
+          </div>
+        </div>
+        {runs === "listed" && (
+          <GlobList
+            label={`Add a login whose pull requests Ship acts on in ${r.fullName}`}
+            placeholder="Login"
+            value={set.runsFor ?? []}
+            onChange={(runsFor) => change({ runsFor })}
           />
+        )}
+        {runs === "listed" && set.runsFor?.length === 0 && (
+          <span className="subtle small">
+            Until you add someone, Ship acts on nobody's pull requests.
+          </span>
+        )}
+        <div className="stack-tight">
+          <span>Excluded people</span>
+          <span className="subtle small">ocra fixes their pull requests only when asked.</span>
         </div>
-      </div>
-      <div className="stack-tight">
-        <span>Runs for</span>
-        <div className="ship-seg">
-          <Seg
-            label={`Whose pull requests Ship acts on in ${r.fullName}`}
-            value={runs}
-            options={[
-              { value: "all", label: "All authors" },
-              { value: "listed", label: "Only these people" },
-            ]}
-            onChange={(v) => change({ runsFor: v === "all" ? null : (set.runsFor ?? []) })}
-          />
-        </div>
-      </div>
-      {runs === "listed" && (
         <GlobList
-          label={`Add a login whose pull requests Ship acts on in ${r.fullName}`}
+          label={`Add a login Ship leaves alone in ${r.fullName}`}
           placeholder="Login"
-          value={set.runsFor ?? []}
-          onChange={(runsFor) => change({ runsFor })}
+          value={set.excluded}
+          onChange={(excluded) => change({ excluded })}
         />
-      )}
-      {runs === "listed" && set.runsFor?.length === 0 && (
-        <span className="subtle small">
-          Until you add someone, Ship acts on nobody's pull requests.
-        </span>
-      )}
-      <div className="stack-tight">
-        <span>Excluded people</span>
-        <span className="subtle small">ocra fixes their pull requests only when asked.</span>
-      </div>
-      <GlobList
-        label={`Add a login Ship leaves alone in ${r.fullName}`}
-        placeholder="Login"
-        value={set.excluded}
-        onChange={(excluded) => change({ excluded })}
-      />
+      </fieldset>
       <p className="muted small m-0">
         To skip one pull request, add <code className="mono">{SHIP_OPT_OUT}</code> to its
         description.

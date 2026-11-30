@@ -14,6 +14,7 @@ import { Drawer } from "../drawer.js";
 import { PlatformMark } from "../platform-mark.js";
 import { useToast } from "../toast.js";
 import { ActionError, Loading, useAction } from "../ui.js";
+import { adminsOnly, useShipAdmin } from "./admin.js";
 import { classicLevel, LEVEL } from "./levels.js";
 import { ShipMark } from "./mark.js";
 import { beatTo, closeShipSetup, saveShip } from "./state.js";
@@ -34,10 +35,13 @@ export function ShipSetup(props: { settings: ShipSettingsView }) {
   const [level, setLevel] = useState<ShipLevel>(settings.newRepos);
   const [existing, setExisting] = useState<Existing>("keep");
   const repos = useRead<Repos>("/auto-review/repos");
+  const admin = useShipAdmin();
   const toast = useToast();
   // Before the first setup a repository's Ship level is only the default: what it does now is Classic's.
   const now = (r: AutoReviewRepoView) => (settings.setUp ? r.ship.level : classicLevel(r));
-  const target = (r: AutoReviewRepoView) => (existing === "apply" ? level : now(r));
+  // A repository the user does not administer keeps the level it has.
+  const target = (r: AutoReviewRepoView) =>
+    !admin.may(r) ? r.ship.level : existing === "apply" ? level : now(r);
   const finish = useAction(async () => {
     const changed = (repos.data?.repos ?? []).filter((r) => target(r) !== r.ship.level);
     await saveShip({
@@ -95,7 +99,7 @@ export function ShipSetup(props: { settings: ShipSettingsView }) {
             <Button
               type="button"
               loading={finish.busy}
-              disabled={!repos.data && !repos.error}
+              disabled={(!repos.data && !repos.error) || !admin.known}
               onClick={done}
             >
               {settings.mode === "ship" ? "Save" : "Turn on Ship mode"}
@@ -183,9 +187,15 @@ export function ShipSetup(props: { settings: ShipSettingsView }) {
                         </span>
                       </td>
                       <td className="subtle">{LEVEL[now(r)].name}</td>
-                      <td className={target(r) !== now(r) ? "strong" : "subtle"}>
-                        {LEVEL[target(r)].name}
-                      </td>
+                      {admin.may(r) || !admin.known ? (
+                        <td className={target(r) !== now(r) ? "strong" : "subtle"}>
+                          {LEVEL[target(r)].name}
+                        </td>
+                      ) : (
+                        <td className="subtle" title={adminsOnly(r)}>
+                          {LEVEL[target(r)].name}, admins only
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

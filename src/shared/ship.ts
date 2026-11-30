@@ -87,6 +87,9 @@ export type ShipRepoView = {
   merge: boolean;
 };
 
+/** The enrolled repositories whose Ship settings the signed-in user may change: those they administer. */
+export type ShipAdminView = { repos: Record<string, boolean> };
+
 /**
  * How Ship stands on one pull request in Ship mode: the level it acts at,
  * whether that is the repository's or the account's own choice on its own

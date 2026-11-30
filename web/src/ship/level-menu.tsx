@@ -9,6 +9,7 @@ import {
 } from "../../../src/shared/index.js";
 import { api } from "../api.js";
 import { ActionError, useAction } from "../ui.js";
+import { adminsOnly, useShipAdmin } from "./admin.js";
 import { LEVEL } from "./levels.js";
 
 /** Saves a change of a repository's Ship settings. */
@@ -21,6 +22,7 @@ export const putRepoShip = (id: string, change: Partial<ShipRepoView>) =>
 /** How far ocra goes on a repository in Ship mode, chosen from a menu that explains each level. */
 export function LevelMenu(props: { r: AutoReviewRepoView; onChanged: () => void }) {
   const [level, setLevel] = useState(props.r.ship.level);
+  const admin = useShipAdmin();
   const save = useAction((next: ShipLevel) => putRepoShip(props.r.id, { level: next }));
   const change = async (next: ShipLevel) => {
     const before = level;
@@ -33,7 +35,16 @@ export function LevelMenu(props: { r: AutoReviewRepoView; onChanged: () => void 
     <div className="profile-menu">
       <Menu>
         <MenuTrigger
-          render={<Button type="button" variant="outline" size="sm" loading={save.busy} />}
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              loading={save.busy}
+              disabled={!admin.may(props.r)}
+              title={admin.known && !admin.may(props.r) ? adminsOnly(props.r) : undefined}
+            />
+          }
           aria-label={`Ship level of ${props.r.fullName}: ${LEVEL[level].name}`}
         >
           {LEVEL[level].name}
