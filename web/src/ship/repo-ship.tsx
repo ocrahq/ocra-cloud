@@ -26,8 +26,8 @@ const FIXES: { key: "checks" | "conflicts" | "drafts"; name: string; says: strin
   },
   {
     key: "conflicts",
-    name: "Resolve conflicts",
-    says: "Merges the base branch in one merge commit. Never a rebase or a force-push.",
+    name: "Keep the branch current",
+    says: "Merges the base branch in one merge commit when it conflicts, or when being behind is all that holds the merge. Never a rebase or a force-push.",
   },
   {
     key: "drafts",

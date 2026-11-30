@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { githubInstallationAdds } from "../auto-review/auto-enroll.js";
+import { githubCurrent, shipsCurrent } from "../auto-review/ship-current.js";
 import { autoEnrollFor } from "../db/auto-enroll.js";
 import type { Db } from "../db/client.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
-import type { Row } from "../db/scoped.js";
+import { type Row, scoped } from "../db/scoped.js";
 import { githubSignal, hasIntents, type PullSignal } from "../merge-when-ready/hooks.js";
 import {
   githubMerged,
@@ -16,12 +17,14 @@ import type { InboundStep } from "./run.js";
 
 // Which of a delivery's durable steps have work, decided before it is
 // recorded: one with none keeps no record (./receive.ts). Most of a busy
-// repository's deliveries (checks starting, pending statuses, pushes) are
-// told apart by their fields alone; the rest cost a read or two, never a
-// write: the repository's enrollment (or an installation's switch, for
-// the repositories added to it), and whether an intent is armed or a
-// stack merge waits (a merged pull request always has work: its stack, and
-// so does one moved to another base where the repository restacks).
+// repository's deliveries (checks starting, pending statuses) are told
+// apart by their fields alone; the rest cost a read or two, never a write:
+// the repository's enrollment (or an installation's switch, for the
+// repositories added to it), whether an intent is armed or a stack merge
+// waits (a merged pull request always has work: its stack, and so does one
+// moved to another base where the repository restacks), and whether the
+// account runs Ship mode, which keeps branches current on pushes and
+// finished checks.
 
 /** The events whose side effects tell the account's channels (src/notify/pull-hooks.ts). */
 const TELLS = new Set([
@@ -50,8 +53,9 @@ export async function githubSteps(
   if (adds) return (await autoEnrollFor(db, host, adds.installationId)) ? ["enroll"] : [];
   const tells = TELLS.has(event) || ci;
   const said = githubSignal(event, body);
-  if (!tells && !said) return [];
-  const id = said?.repoId ?? repositoryId(body);
+  const current = githubCurrent(event, body);
+  if (!tells && !said && !current) return [];
+  const id = said?.repoId ?? current?.repoId ?? repositoryId(body);
   const repo = id === undefined ? undefined : await reviewRepoFor(db, "github", host, id);
   if (!repo) return [];
   const moves =
@@ -65,7 +69,12 @@ export async function githubSteps(
         githubMerged(event, body),
         githubRetargeted(event, body),
       )));
-  return [...(tells ? (["tell"] as const) : []), ...(moves ? (["intents"] as const) : [])];
+  const keeps = !!current && !repo.paused && (await shipsCurrent(scoped(db, repo.accountId)));
+  return [
+    ...(tells ? (["tell"] as const) : []),
+    ...(moves ? (["intents"] as const) : []),
+    ...(keeps ? (["current"] as const) : []),
+  ];
 }
 
 /** A GitLab hook's steps, for the project its secret proved. */

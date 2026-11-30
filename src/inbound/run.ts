@@ -2,6 +2,7 @@ import { type EnrollWork, enrollAdded } from "../auto-review/auto-enroll.js";
 import { keepGitlabFindingThread, onceEach } from "../auto-review/finding-threads.js";
 import { mendFailedChecks } from "../auto-review/mend-checks.js";
 import { keepReviewedPaths, type PathReader } from "../auto-review/paths.js";
+import { githubCurrent, keepCurrentOn } from "../auto-review/ship-current.js";
 import type { AppBindings } from "../bindings.js";
 import { type CallBudget, item, uncapped } from "../calls.js";
 import type { Db } from "../db/client.js";
@@ -38,14 +39,16 @@ import {
 // channels (and, of a GitLab note, keeping what it says of a finding's
 // discussion), moving merge-when-ready intents and stack merges (and the
 // pull requests stacked on a merged one), reading a reviewed pull
-// request's directories, and enrolling the repositories added to a GitHub
-// App installation. Each is safe to run again (the notices' keys, the
-// intents' compare-and-set, the paths' head), so a step that throws is
-// tried again with backoff, by the sweep, until MAX_INBOUND_ATTEMPTS; the steps
-// that succeeded are not. A restart mid-way leaves the row pending, and the
-// sweep takes it once its lease is over.
+// request's directories, enrolling the repositories added to a GitHub App
+// installation, and in Ship mode bringing up to date the branches whose
+// merge waits only for their base (src/auto-review/ship-current.ts). Each
+// is safe to run again (the notices' keys, the intents' compare-and-set,
+// the paths' head, the update's head), so a step that throws is tried
+// again with backoff, by the sweep, until MAX_INBOUND_ATTEMPTS; the steps
+// that succeeded are not. A restart mid-way leaves the row pending, and
+// the sweep takes it once its lease is over.
 
-export type InboundStep = "tell" | "intents" | "paths" | "enroll";
+export type InboundStep = "tell" | "intents" | "paths" | "enroll" | "current";
 
 /** What a delivery's side effects still need: never its whole body (./fields.ts). */
 export type InboundWork = {
@@ -124,6 +127,14 @@ async function runStep(
   }
   if (row.platform === "github" && step === "enroll") {
     if (work.enroll) await enrollAdded(runner, row.host, work.origin, work.enroll);
+    return;
+  }
+  if (row.platform === "github" && step === "current") {
+    const current = githubCurrent(row.event, body);
+    const repo = current && (await reviewRepoFor(db, "github", row.host, current.repoId));
+    if (current && repo) {
+      await keepCurrentOn(reader, scoped(db, repo.accountId), repo, current.signal);
+    }
     return;
   }
   if (row.platform === "github" && step === "intents") {
