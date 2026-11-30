@@ -8,7 +8,7 @@ import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
 import { CODE_PLATFORMS, type GenerateJobView } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
-import type { AutoReviewService } from "./routes.js";
+import type { AutoReviewService } from "./service.js";
 
 // Tests or docstrings for a pull request of a repository the account enrolled,
 // written by `ocra generate` in the runner and committed to its branch as the

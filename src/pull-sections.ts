@@ -1,4 +1,4 @@
-import { viewDto, viewsOf } from "./pull-views.js";
+import type { Row } from "./db/scoped.js";
 import {
   DEFAULT_PULL_VIEWS,
   matchesPullFilters,
@@ -7,6 +7,8 @@ import {
   type PullView,
 } from "./shared/index.js";
 import type { AppEnv } from "./types.js";
+
+export const MAX_VIEWS = 20;
 
 /** The account's visible views, or the defaults while it has none, each holding the listed pulls it matches. */
 export async function sectionsOf(
@@ -31,4 +33,21 @@ export async function sectionsOf(
       .filter((p) => matchesPullFilters(p, view.filters, now))
       .map((p) => ({ host: p.host, id: p.id })),
   }));
+}
+
+export const viewDto = (r: Row<"pullViews">) =>
+  ({
+    id: r.id,
+    name: r.name,
+    filters: r.filters,
+    position: r.position,
+    hidden: r.hidden,
+  }) satisfies PullView;
+
+const byPosition = (a: Row<"pullViews">, b: Row<"pullViews">) =>
+  a.position - b.position || a.createdAt.getTime() - b.createdAt.getTime();
+
+/** The account's views in their order. */
+export async function viewsOf(data: AppEnv["Variables"]["data"]): Promise<Row<"pullViews">[]> {
+  return (await data.find("pullViews", {}, MAX_VIEWS)).sort(byPosition);
 }

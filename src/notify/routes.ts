@@ -27,7 +27,7 @@ import type { AppEnv } from "../types.js";
 import { hookUrl, type Message, type MessageText, messageOf, reviewMessage } from "./channels.js";
 import { KEPT_DELIVERIES } from "./deliveries.js";
 import { emailAddress, mailOf, sendMail } from "./email.js";
-import { confirmToken, linkUrl, unsubscribeUrl } from "./links.js";
+import { confirmToken, linkUrl, unsubscribeUrl } from "./link-tokens.js";
 import { openHook, openWebhook, outboxOf, sealHook, sealWebhook, send } from "./notify.js";
 import { timeZoneOf } from "./reminders.js";
 import { nextSlot } from "./report.js";

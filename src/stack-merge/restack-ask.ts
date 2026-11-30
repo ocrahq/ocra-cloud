@@ -5,7 +5,7 @@ import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
 import { platformsOf } from "../platforms/registry.js";
 import { stackOf } from "../platforms/stacks.js";
-import { byKind, reach } from "../pull-page.js";
+import { byKind, reach } from "../pull-reach.js";
 import { pullRef, sha } from "../pull-ref.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";

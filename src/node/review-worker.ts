@@ -1,9 +1,9 @@
-import type { AutoReviewService } from "../auto-review/routes.js";
+import type { AutoReviewService } from "../auto-review/service.js";
 import { config } from "../config.js";
 import type { Db } from "../db/client.js";
 import { scoped } from "../db/scoped.js";
 import { gunzip } from "../graph/gzip.js";
-import type { GraphService } from "../graph/routes.js";
+import type { GraphService } from "../graph/service.js";
 import { masterKeys } from "../keyring.js";
 import { logError } from "../log.js";
 import { postChecks } from "../merge-checks/publish.js";

@@ -19,7 +19,7 @@ import {
 import type { AppEnv } from "../types.js";
 import { enrollRepo } from "./enroll.js";
 import { enrollGitlabProject } from "./enroll-gitlab.js";
-import { gitlabHookUrl } from "./hook-routes.js";
+import { hookScopeOf } from "./enrolled-hook.js";
 
 // Enrolling many repositories of the user's GitHub App installations, or
 // GitLab projects, at once, each read as the user as one enrollment is, a
@@ -101,7 +101,7 @@ export function enrollRoute(repoView: RepoView) {
       const names = body.fullNames.filter(
         (n, i) => body.fullNames.findIndex((m) => m.toLowerCase() === n.toLowerCase()) === i,
       );
-      const scope = { data: c.var.data, bots: c.var.bots, hookUrl: gitlabHookUrl(c.req.url) };
+      const scope = hookScopeOf(c);
       const results: BulkEnrollResult[] = [];
       // One after another: each repository's reads (and a GitLab project's
       // hook), within the request's calls.

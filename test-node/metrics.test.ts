@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { githubIdentity, upsertAccount } from "../src/db/accounts.js";
 import * as schema from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
-import { RUNNER_STALE_MS } from "../src/health.js";
+import { RUNNER_STALE_MS } from "../src/deep-health.js";
 import { bindingsFrom, metricsTokenFrom } from "../src/node/env.js";
 import { openHost } from "../src/node/host.js";
 import { METRICS } from "../src/node/metrics.js";

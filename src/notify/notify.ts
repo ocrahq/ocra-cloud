@@ -24,7 +24,7 @@ import {
 } from "./channels.js";
 import { type Attempt, deliver, type Outgoing, REFUSED, retryDeliveries } from "./deliveries.js";
 import { type Mailer, mailAttempt, mailBody } from "./email.js";
-import { unsubscribeUrl } from "./links.js";
+import { unsubscribeUrl } from "./link-tokens.js";
 import { slackDmAttempt, slackTargetOf } from "./slack-dm.js";
 import {
   fetchWebhook,

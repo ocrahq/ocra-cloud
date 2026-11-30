@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import type { Row } from "./db/scoped.js";
 import { apiError, jsonBody } from "./http.js";
+import { MAX_VIEWS, viewDto, viewsOf } from "./pull-sections.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
-import { DEFAULT_PULL_VIEWS, type PullView, type PullViewsAnswer } from "./shared/index.js";
+import { DEFAULT_PULL_VIEWS, type PullViewsAnswer } from "./shared/index.js";
 import type { AppEnv } from "./types.js";
 
 // The account's own sections of its pull request inbox: each a named set of
@@ -13,8 +13,6 @@ import type { AppEnv } from "./types.js";
 // DEFAULT_PULL_VIEWS, which it keeps to change them.
 
 export const pullViewsRoute = new Hono<AppEnv>();
-
-const MAX_VIEWS = 20;
 const MAX_VALUES = 50;
 
 const text = z
@@ -51,23 +49,6 @@ const changeSchema = z
   })
   .strict();
 const orderSchema = z.object({ ids: z.array(z.string().min(1).max(64)).max(MAX_VIEWS) }).strict();
-
-export const viewDto = (r: Row<"pullViews">) =>
-  ({
-    id: r.id,
-    name: r.name,
-    filters: r.filters,
-    position: r.position,
-    hidden: r.hidden,
-  }) satisfies PullView;
-
-const byPosition = (a: Row<"pullViews">, b: Row<"pullViews">) =>
-  a.position - b.position || a.createdAt.getTime() - b.createdAt.getTime();
-
-/** The account's views in their order. */
-export async function viewsOf(data: AppEnv["Variables"]["data"]): Promise<Row<"pullViews">[]> {
-  return (await data.find("pullViews", {}, MAX_VIEWS)).sort(byPosition);
-}
 
 const nameTaken = { issues: [{ path: ["name"], message: "another section has this name" }] };
 

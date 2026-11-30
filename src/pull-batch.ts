@@ -7,7 +7,7 @@ import type { FileFixes } from "./platforms/actions.js";
 import { type FixSkip, fixMessage, type LineFix, repoFilePath } from "./platforms/fix.js";
 import type { CodePlatform } from "./platforms/platform.js";
 import { findingsOfSuggestions, suggestionMessage } from "./platforms/threads.js";
-import { byKind, reach } from "./pull-page.js";
+import { byKind, reach } from "./pull-reach.js";
 import { pullRef, sha } from "./pull-ref.js";
 import { findingsOn, platformId } from "./pull-threads.js";
 import { perMinute } from "./rate.js";

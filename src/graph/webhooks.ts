@@ -7,7 +7,7 @@ import { apiError, jsonBody } from "../http.js";
 import { COMMIT_ID } from "../platforms/contents.js";
 import { gitlabClientOf } from "../platforms/registry.js";
 import type { AppEnv } from "../types.js";
-import type { GraphService } from "./routes.js";
+import type { GraphService } from "./service.js";
 
 // Pushes to a repository's default branch queue a graph build of the new
 // commit for every account that added the repository. Only trusted

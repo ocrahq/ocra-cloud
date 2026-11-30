@@ -26,7 +26,7 @@ import { recordGitlabFlow } from "./flows.js";
 import { renameRepository } from "./lifecycle.js";
 import { gitlabNote, queueGitlabNote } from "./replies.js";
 import { recordGitlabRequests } from "./requests.js";
-import type { AutoReviewService } from "./routes.js";
+import type { AutoReviewService } from "./service.js";
 
 // A pull request of an enrolled repository is queued for review when it
 // opens, reopens, leaves draft or gains commits (ADR-0046, 2). A draft is

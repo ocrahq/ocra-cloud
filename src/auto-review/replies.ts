@@ -4,7 +4,7 @@ import { type ReviewRepo, reviewRepoFor } from "../db/review-jobs.js";
 import { scoped } from "../db/scoped.js";
 import type { AppEnv } from "../types.js";
 import { parseCommand, takeCommand } from "./commands.js";
-import type { AutoReviewService } from "./routes.js";
+import type { AutoReviewService } from "./service.js";
 
 // A comment that mentions @ocra on an enrolled repository's pull request
 // queues an answer (`ocra reply`), once per comment. The CLI decides whether

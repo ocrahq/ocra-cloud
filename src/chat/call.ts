@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { END_STATUS, HEADERS_TIMEOUT_MS, PENDING, TIMED_OUT } from "../call-status.js";
 import { keepLargest, NO_USAGE, priceCall, type Usage } from "../call-usage.js";
 import { outboundFetch } from "../calls.js";
 import { catalogOf } from "../catalog.js";
@@ -6,7 +7,6 @@ import { config } from "../config.js";
 import type { Row } from "../db/scoped.js";
 import { deadline } from "../deadline.js";
 import { defer } from "../defer.js";
-import { END_STATUS, HEADERS_TIMEOUT_MS, PENDING, TIMED_OUT } from "../gateway.js";
 import { apiError } from "../http.js";
 import { keyFor, masterKeys } from "../keyring.js";
 import { applyAuth, type ChatRoute, chatRoute, type Provider } from "../providers.js";

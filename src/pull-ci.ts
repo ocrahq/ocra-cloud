@@ -5,7 +5,7 @@ import type { Scoped } from "./db/scoped.js";
 import { apiError, jsonBody } from "./http.js";
 import { shownLog } from "./platforms/ci-log.js";
 import type { CodePlatform } from "./platforms/platform.js";
-import { byKind, reach } from "./pull-page.js";
+import { byKind, reach } from "./pull-reach.js";
 import { pullRef, sha } from "./pull-ref.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";

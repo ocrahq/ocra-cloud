@@ -6,7 +6,7 @@ import { explainPrompt } from "./chat/ci-prompt.js";
 import { makeNonce } from "./chat/prompt.js";
 import { apiError, jsonBody } from "./http.js";
 import { shownLog } from "./platforms/ci-log.js";
-import { byKind, reach } from "./pull-page.js";
+import { byKind, reach } from "./pull-reach.js";
 import { pullRef } from "./pull-ref.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";

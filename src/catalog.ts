@@ -1,7 +1,5 @@
-import { Hono } from "hono";
 import { modelEndpoints } from "./model-endpoints.js";
 import { type Provider, providers } from "./providers.js";
-import type { AppEnv } from "./types.js";
 
 // The providers this deployment forwards to: the built-in ones, unless
 // BUILTIN_PROVIDERS is off (a network that must not reach public model
@@ -43,29 +41,3 @@ export function catalogOf(env: CatalogSettings): Catalog {
   if (cached?.key !== key) cached = { key, catalog: build(env) };
   return cached.catalog;
 }
-
-/**
- * GET /api/providers: the providers and paths the gateway forwards, for the
- * web app and the CLI. It needs no session and changes only with a deploy,
- * so a browser keeps it an hour instead of asking the server on every page
- * (audit C1). A provider whose key the server holds says so; the key never
- * leaves it.
- */
-export const providersRoute = new Hono<AppEnv>().get("/", (c) =>
-  c.json(
-    {
-      providers: catalogOf(c.env).entries.map(([name, p]) => ({
-        name,
-        label: p.label,
-        group: p.group,
-        base: p.base,
-        paths: p.routes.map((r) => (typeof r.path === "string" ? r.path : r.path.source)),
-        ...(p.effort ? { effort: p.effort } : {}),
-        ...(p.prices ? { prices: p.prices } : {}),
-        ...(p.sharedKey ? { managed: true } : {}),
-      })),
-    },
-    200,
-    { "cache-control": "public, max-age=3600" },
-  ),
-);

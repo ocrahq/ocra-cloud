@@ -1,6 +1,6 @@
 import { keptImpactRoute } from "./kept-impact.js";
 import { graphPolicy } from "./policy.js";
-import type { GraphService } from "./routes.js";
+import type { GraphService } from "./service.js";
 
 // A host that neither builds a graph nor reads one (the Worker: a request
 // there has no time to parse one, and its database is small) still keeps

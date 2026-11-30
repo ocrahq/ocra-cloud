@@ -17,7 +17,7 @@ import {
   type PullFixJobsView,
 } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
-import type { AutoReviewService } from "./routes.js";
+import type { AutoReviewService } from "./service.js";
 
 // "Fix with ocra" (./fix-work.ts): a fix asked of `ocra fix` in the runner
 // for a finding of a review of a pull request in a repository the account

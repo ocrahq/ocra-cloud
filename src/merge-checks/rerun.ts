@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AutoReviewService } from "../auto-review/routes.js";
+import type { AutoReviewService } from "../auto-review/service.js";
 import type { Db } from "../db/client.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
 import { scoped } from "../db/scoped.js";

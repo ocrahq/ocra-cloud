@@ -1,4 +1,3 @@
-import type { CodeGraph } from "@open-cr-agent/code-graph";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { BuildSummary } from "../db/graphs.js";
@@ -11,9 +10,7 @@ import type { ImpactView } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 import { gunzip } from "./gzip.js";
 import { blobIdOf, CODE_LINES, impactOf, MAX_FILE_BYTES, pullView, withCode } from "./impact.js";
-
-/** Reads a stored graph's text; undefined for one of a format it does not read. */
-export type GraphParser = (text: string) => CodeGraph | undefined;
+import type { GraphParser } from "./service.js";
 
 export const pullNumber = z.coerce
   .number()

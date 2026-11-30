@@ -1,0 +1,36 @@
+# Architecture
+
+How the code is layered, and which check keeps each rule. The product's design is in the engine's ADRs ([ADR-0024](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0024-ocra-cloud.md) first); the README's layout table says where things are.
+
+## Layers
+
+Each layer imports only the ones below it.
+
+| Layer | Where | What it holds |
+|---|---|---|
+| Hosts | `src/index.ts` (Workers), `src/node/` (self-hosted server and runner) | Open the database, build the services a host has, call `createApp` |
+| Routes | modules that mount a Hono router (`src/app.ts`, `*-routes.ts`, a root module named for its resource) | Read the request through `src/http.ts`, call the domain, answer with a projection |
+| Domain | the feature folders (`src/auto-review/`, `src/notify/`, `src/graph/`, ...) and the root modules that mount nothing | Rules, queues, webhooks' side effects, sweeps; what runs the same in a request, a cron and a runner |
+| Platforms | `src/platforms/` | GitHub and GitLab behind `CodePlatform` |
+| Database | `src/db/` | The tables, `scoped()`, every query; D1, SQLite and Postgres through `dialect.ts` |
+| Shared | `src/shared/` | Words and shapes the web console also uses; no Drizzle, no zod |
+
+The web console (`web/src/`) is its own program: it sees the server only through `/api` and `src/shared/`.
+
+## Rules and their checks
+
+| Rule | Check |
+|---|---|
+| Account data is reached only through `scoped()`; nothing outside `src/db/` imports the tables | `test/isolation.test.ts`, `test/shared-boundary.test.ts` |
+| A route module is imported only by route modules and by the hosts' entries. What a cron, a webhook step or a runner also needs lives in a module that mounts nothing | `test/layers.test.ts` |
+| `src/db/` imports, outside itself, only `src/shared/` and the leaves `config`, `crypto`, `log`, `page-cursor`, `time`, which import only `src/shared/` | `test/layers.test.ts` |
+| `src/shared/` imports only itself and the contract's types; the web imports `src/` only from there | `test/shared-boundary.test.ts` |
+| No import cycle between files | Biome `noImportCycles` |
+| Request bodies are read by `jsonBody(schema)` alone | `test/boundary.test.ts` |
+| The console reads and writes the browser's storage only through `web/src/stored.ts` | `web/src/stored.test.tsx` |
+| The console's tokens, type, spacing, motion and contrast (`web/DESIGN.md`) | `web/src/styles.test.ts`, `web/src/contrast.test.ts` |
+
+## Naming
+
+- `<feature>/service.ts`: what a host gives the API for that feature (`AutoReviewService`, `GraphService`).
+- `<feature>/routes.ts` or `*-routes.ts`: routers only. A helper two routers share that takes the request's context sits beside them in a module that mounts nothing (`src/pull-reach.ts`).
