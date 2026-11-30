@@ -105,6 +105,7 @@ describe("the settings", () => {
       excluded: ["octocat"],
       rounds: 6,
       merge: false,
+      instructions: null,
     });
     expect(await repo()).toMatchObject({ mend: "propose", shipLevel: "ship" });
     expect(await (await putRepo({ rounds: 3 })).json()).toMatchObject({ rounds: 3 });

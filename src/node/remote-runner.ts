@@ -83,7 +83,12 @@ const assignment = z
         // A round over failed checks or conflicts alone brings no input.
         input: z.unknown().optional(),
         more: z
-          .array(z.object({ flag, input: z.unknown() }))
+          .array(
+            z.union([
+              z.object({ flag, input: z.string(), text: z.literal(true) }),
+              z.object({ flag, input: z.unknown() }),
+            ]),
+          )
           .max(4)
           .optional(),
         switches: z.array(flag).max(4).optional(),

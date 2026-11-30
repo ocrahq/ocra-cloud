@@ -51,7 +51,7 @@ export function accountReviewJobs(db: Db, accountId: string) {
       const [row] = await db
         .insert(t)
         .select(sql`SELECT ${crypto.randomUUID()}, ${accountId}, ${repo.platform}, ${repo.host},
-          ${repo.platformRepoId}, ${repo.fullName}, ${repo.webhookSecretHash ?? null}, ${Date.now()}, 1, ${DEFAULT_REVIEW_DEPTH}, ${repo.automatic ? 1 : 0}, ${DEFAULT_LEARN_MODE}, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, ${DEFAULT_MEND_LEVEL}, 0, 0, ${repo.shipLevel ?? DEFAULT_SHIP_LEVEL}, 1, 1, 0, 0, NULL, NULL, ${MAX_SHIP_ROUNDS}
+          ${repo.platformRepoId}, ${repo.fullName}, ${repo.webhookSecretHash ?? null}, ${Date.now()}, 1, ${DEFAULT_REVIEW_DEPTH}, ${repo.automatic ? 1 : 0}, ${DEFAULT_LEARN_MODE}, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, ${DEFAULT_MEND_LEVEL}, 0, 0, ${repo.shipLevel ?? DEFAULT_SHIP_LEVEL}, 1, 1, 0, 0, NULL, NULL, NULL, ${MAX_SHIP_ROUNDS}
         WHERE (SELECT count(*) FROM ${t} WHERE account_id = ${accountId}) < ${cap}
           OR EXISTS (SELECT 1 FROM ${t} WHERE account_id = ${accountId} AND platform = ${repo.platform}
             AND host = ${repo.host} AND platform_repo_id = ${repo.platformRepoId})`)

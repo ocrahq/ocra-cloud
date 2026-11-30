@@ -992,6 +992,8 @@ export const reviewRepos = sqliteTable(
     shipConflicts: integer("ship_conflicts", { mode: "boolean" }).notNull().default(true),
     shipDrafts: integer("ship_drafts", { mode: "boolean" }).notNull().default(false),
     shipMerge: integer("ship_merge", { mode: "boolean" }).notNull().default(false),
+    /** What the maintainers tell every fix ocra makes here (`ocra mend --instructions`). */
+    shipInstructions: text("ship_instructions"),
     /** Logins whose pull requests Ship acts on unasked; null for everyone's. */
     shipRunsFor: text("ship_runs_for", { mode: "json" }).$type<string[]>(),
     /** Logins whose pull requests Ship fixes only when a person asks. */

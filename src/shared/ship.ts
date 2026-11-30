@@ -85,7 +85,16 @@ export type ShipRepoView = {
    * merge when ready, as its author and only where they let it (`mergeMine`).
    */
   merge: boolean;
+  /** What the maintainers tell every fix ocra makes here; null for none. */
+  instructions: string | null;
 };
+
+/**
+ * The longest fix instructions, as the web counts them: the contract's
+ * MAX_FIX_INSTRUCTIONS, whose value the web may not import
+ * (test-node/ship-instructions.test.ts keeps them equal).
+ */
+export const MAX_SHIP_INSTRUCTIONS = 4_000;
 
 /** The enrolled repositories whose Ship settings the signed-in user may change: those they administer. */
 export type ShipAdminView = { repos: Record<string, boolean> };

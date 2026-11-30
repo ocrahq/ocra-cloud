@@ -1,3 +1,4 @@
+import { MAX_FIX_INSTRUCTIONS } from "@open-cr-agent/cloud-contract";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { auditRow } from "../audit.js";
@@ -63,6 +64,7 @@ const repoBody = z
     excluded: logins,
     rounds: z.number().int().min(1).max(MAX_SHIP_ROUNDS),
     merge: z.boolean(),
+    instructions: z.string().max(MAX_FIX_INSTRUCTIONS).nullable(),
   })
   .partial()
   .strict();
@@ -99,6 +101,7 @@ const shipChanged = (r: Row<"reviewRepos">) =>
     excluded: r.shipExcluded?.length ?? 0,
     rounds: r.shipRounds,
     merge: r.shipMerge,
+    instructions: !!r.shipInstructions,
   });
 
 const readSettings = (c: Context<AppEnv>) => c.var.data.findOne("shipSettings", {});
@@ -207,6 +210,10 @@ export function shipRoute() {
         shipExcluded: distinct(body.excluded ?? repo.shipExcluded ?? []),
         shipRounds: body.rounds ?? repo.shipRounds,
         shipMerge: body.merge ?? repo.shipMerge,
+        shipInstructions:
+          body.instructions === undefined
+            ? repo.shipInstructions
+            : body.instructions?.trim() || null,
       };
       const kept = { ...repo, ...changes };
       await c.var.data.batch((w) => [

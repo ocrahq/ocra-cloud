@@ -319,6 +319,38 @@ describe("a repository's Ship options", () => {
   });
 });
 
+describe("a repository's fix instructions", () => {
+  it("are saved when asked, trimmed", async () => {
+    const sent: Sent[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === ADMIN_URL) return Response.json(ADMIN);
+        const body = JSON.parse(String(init?.body));
+        sent.push({ method: String(init?.method), url, body });
+        return Response.json({ ...REPO.ship, level: "ship", ...body });
+      }),
+    );
+    const r = { ...REPO, ship: { ...REPO.ship, level: "ship" } };
+    render(<RepoShip r={r as unknown as AutoReviewRepoView} onChanged={() => {}} />);
+    const save = screen.getByRole("button", { name: "Save instructions" });
+    expect(save).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByLabelText("Fix instructions"), {
+      target: { value: " Use early returns. " },
+    });
+    await act(async () => {
+      fireEvent.click(save);
+    });
+    expect(sent).toEqual([
+      {
+        method: "PUT",
+        url: "/api/auto-review/repos/rr1/ship",
+        body: { instructions: "Use early returns." },
+      },
+    ]);
+  });
+});
+
 describe("a repository the user does not administer", () => {
   it("shows its Ship level and options read only", async () => {
     vi.stubGlobal(

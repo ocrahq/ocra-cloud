@@ -114,8 +114,8 @@ export type Assignment = WorkRef & {
   graph?: { repoId: string; pull: number };
   /**
    * An answered kind's run: `input`, when given, is written to a file the
-   * CLI is given with `flag`, as each of `more` is, and the last line the
-   * CLI prints is the answer.
+   * CLI is given with `flag`, as each of `more` is (as text where `text`,
+   * else as JSON); the last line the CLI prints is the answer.
    */
   answered?: AnsweredRun;
 };
@@ -123,7 +123,7 @@ export type Assignment = WorkRef & {
 export type AnsweredRun = {
   flag?: string;
   input?: unknown;
-  more?: { flag: string; input: unknown }[];
+  more?: { flag: string; input: unknown; text?: true }[];
   /** Flags given as they are, with no value. */
   switches?: string[];
 };

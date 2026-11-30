@@ -49,7 +49,12 @@ export const round = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-type Seen = { args: string[]; findings?: { fingerprint: string }[]; state?: unknown };
+type Seen = {
+  args: string[];
+  findings?: { fingerprint: string }[];
+  state?: unknown;
+  instructions?: string;
+};
 
 /** The machine: git clones, the CLI prints `printed` and exits with code. */
 export function fakeExec(printed: string, code = 0, during?: () => Promise<unknown>) {
@@ -65,6 +70,8 @@ export function fakeExec(printed: string, code = 0, during?: () => Promise<unkno
     if (findings) seen.findings = JSON.parse(await readFile(findings, "utf8"));
     const state = file("--state");
     if (state) seen.state = JSON.parse(await readFile(state, "utf8"));
+    const instructions = file("--instructions");
+    if (instructions) seen.instructions = await readFile(instructions, "utf8");
     await during?.();
     return { code, ...(options.stdout ? { stdout: printed } : {}) };
   };
