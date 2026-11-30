@@ -1,14 +1,14 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { apiError } from "../http.js";
-import { evaluatePull, heldBySpend, statusOf } from "../merge-checks/run.js";
 import { byKind, reach } from "../pull-reach.js";
 import { pullRef } from "../pull-ref.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
 import type { PullReadinessView } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
-import { type PremergeOutcome, readinessItems, worstOf } from "./items.js";
+import { readinessItems, worstOf } from "./items.js";
+import { premergeOf } from "./premerge.js";
 
 // One answer for the pull request's page: what still stands between it and
 // its merge, read live as the signed-in user (src/platforms/readiness.ts)
@@ -43,23 +43,7 @@ pullReadiness.get("/readiness", requireSession(["web"]), perMinute("platform"), 
       canUpdateBranch: false,
     } satisfies PullReadinessView);
   }
-  let premerge: PremergeOutcome = "none";
-  if (enrolled) {
-    const evaluated = await evaluatePull(
-      c.var.data,
-      platform,
-      token,
-      enrolled,
-      number,
-      facts.facts,
-    );
-    const held = evaluated.report && (await heldBySpend(c.var.data, evaluated.report));
-    premerge = evaluated.report
-      ? { report: evaluated.report, title: statusOf(evaluated.report, "", held).title }
-      : evaluated.reason === "unreachable"
-        ? "unreachable"
-        : "none";
-  }
+  const premerge = await premergeOf(c.var.data, platform, token, enrolled, number, facts.facts);
   const { items, groups } = readinessItems(facts, platform.kind, premerge);
   return c.json({
     ...base,
