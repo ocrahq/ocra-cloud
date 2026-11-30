@@ -1,5 +1,4 @@
-import type { CodePlatform } from "./platforms/platform.js";
-import { repoIdentity } from "./platforms/platform.js";
+import { type CodePlatform, identityOf } from "./platforms/platform.js";
 import type { PlatformPull } from "./platforms/pulls.js";
 import type { PullAiVerdict } from "./shared/index.js";
 import type { AppEnv } from "./types.js";
@@ -7,15 +6,6 @@ import type { AppEnv } from "./types.js";
 // What the account's own reviews say of each pull request the inbox lists:
 // a review names its pull request by the repository's identity, as the CLI
 // writes it, and its number.
-
-/** The repository's identity as reviews name it, lower case; null for a path that is none. */
-export const identityOf = (platform: CodePlatform, repo: string) => {
-  try {
-    return repoIdentity(platform, repo).toLowerCase();
-  } catch {
-    return null;
-  }
-};
 
 type OfReviews = { verdict: PullAiVerdict; reviewedAt: number | null };
 const NONE: OfReviews = { verdict: null, reviewedAt: null };

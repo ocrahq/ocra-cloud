@@ -6,7 +6,7 @@ import { type Row, type Scoped, scoped } from "../db/scoped.js";
 import { recordThreadReactions } from "../finding-reactions.js";
 import { isBot, user } from "../notify/comment-hooks.js";
 import { type StartOf, timeOf } from "../notify/thread-hooks.js";
-import { repoIdentity } from "../platforms/platform.js";
+import { identityOf } from "../platforms/platform.js";
 import type { Reactions } from "../platforms/reactions.js";
 import { isBotLogin } from "../platforms/reviewers.js";
 import { findingStarting } from "../platforms/threads.js";
@@ -39,14 +39,6 @@ type Person = { id: string; login: string };
 type Reply = { by: Person; at: Date; body: string };
 
 /** The repository as a review's prRepository names it; null when its address is not one. */
-function identityOf(platformUrl: string, repo: Repo): string | null {
-  try {
-    return repoIdentity({ url: platformUrl }, repo.fullName).toLowerCase();
-  } catch {
-    return null;
-  }
-}
-
 /** How long after a person's last word on a finding's thread its pull request is read: they often answer several. */
 const LEARN_AFTER_MS = 5 * 60_000;
 
@@ -137,7 +129,7 @@ export async function recordGithubFindingThread(
   const number = (commented ?? changed)?.pull_request.number ?? 0;
   const threadKey = String(first.in_reply_to_id ?? first.id);
   if (finding) {
-    const repository = identityOf(platformUrl, repo);
+    const repository = identityOf({ url: platformUrl }, repo.fullName);
     if (!repository) return;
     await data.findingThreads.start(
       {
@@ -242,7 +234,7 @@ export async function keepGitlabFindingThread(
   const data = scoped(db, repo.accountId);
   const on = { reviewRepoId: repo.id, threadKey: n.discussion_id };
   const start = async (fingerprint: string, starterId: string, commentId: string) => {
-    const repository = identityOf(platformUrl, repo);
+    const repository = identityOf({ url: platformUrl }, repo.fullName);
     if (!repository) return false;
     await data.findingThreads.start(
       { ...on, repository, number: mr.iid, fingerprint, starterId, commentId },

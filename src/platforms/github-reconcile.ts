@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CallBudget } from "../calls.js";
+import { parseTime } from "../time.js";
 import { avatarOf } from "./changes.js";
 import { githubHeaders, githubRepoPath } from "./github-changes.js";
 import type { GithubHost } from "./github-host.js";
@@ -13,7 +14,6 @@ import {
   type ReconcileListing,
   type RepoReconcile,
   type Spent,
-  timeOf,
 } from "./reconcile.js";
 import { isBotLogin } from "./reviewers.js";
 
@@ -82,7 +82,7 @@ function reviewOf(raw: unknown): ReconciledReview | null {
     reviewer: user.login,
     bot: user.type === "Bot" || isBotLogin(user.login),
     approved: state.toLowerCase() === "approved",
-    submittedAt: timeOf(submitted_at),
+    submittedAt: parseTime(submitted_at),
   };
 }
 
@@ -90,7 +90,7 @@ function pullOf(raw: unknown, org: string): ReconciledPull | null {
   const parsed = pull.safeParse(raw);
   if (!parsed.success) return null;
   const p = parsed.data;
-  const merged = timeOf(p.merged_at);
+  const merged = parseTime(p.merged_at);
   return {
     number: p.number,
     title: p.title,
@@ -98,9 +98,9 @@ function pullOf(raw: unknown, org: string): ReconciledPull | null {
     authorId: p.user ? String(p.user.id) : null,
     draft: p.draft === true,
     state: p.state === "open" ? "open" : merged ? "merged" : "closed",
-    openedAt: timeOf(p.created_at),
-    updatedAt: timeOf(p.updated_at),
-    closedAt: p.state === "open" ? null : (merged ?? timeOf(p.closed_at)),
+    openedAt: parseTime(p.created_at),
+    updatedAt: parseTime(p.updated_at),
+    closedAt: p.state === "open" ? null : (merged ?? parseTime(p.closed_at)),
     asks: asksOf(p, org),
     ...(p.html_url
       ? {

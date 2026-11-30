@@ -3,6 +3,7 @@ import type { Db } from "../db/client.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
 import { teamReviewerId } from "../db/review-teams.js";
 import { scoped } from "../db/scoped.js";
+import { parseTime } from "../time.js";
 
 // Whose review an enrolled repository's pull request waits for, by the
 // platform's id of each reviewer, as its webhooks say: asked, asked no
@@ -14,11 +15,6 @@ import { scoped } from "../db/scoped.js";
 // taken back opens its reviewer's ended ask again.
 
 type Repo = { id: string; accountId: string; host: string };
-
-function timeOf(text: string | null | undefined, now: Date): Date {
-  const ms = text ? Date.parse(text) : Number.NaN;
-  return Number.isFinite(ms) ? new Date(ms) : now;
-}
 
 const githubUser = z.object({ id: z.number(), login: z.string().optional() });
 
@@ -70,7 +66,7 @@ export async function recordGithubRequest(
       number: pull.number,
       reviewerId: String(review.user.id),
       reviewer: review.user.login ?? null,
-      at: timeOf(review.submitted_at, now),
+      at: parseTime(review.submitted_at) ?? now,
     };
     const requests = scoped(db, repo.accountId).reviewRequests;
     await requests.done(done);
@@ -89,7 +85,7 @@ export async function recordGithubRequest(
   if (!who || (!asked && action !== "review_request_removed")) return false;
   const repo = await reviewRepoFor(db, "github", host, String(parsed.data.repository.id));
   if (!repo) return false;
-  const e = { reviewRepoId: repo.id, number, ...who, at: timeOf(pull.updated_at, now) };
+  const e = { reviewRepoId: repo.id, number, ...who, at: parseTime(pull.updated_at) ?? now };
   const requests = scoped(db, repo.accountId).reviewRequests;
   await (asked ? requests.asked(e) : requests.done(e));
   return true;
@@ -184,7 +180,7 @@ export async function recordGitlabRequests(
     a.action && APPROVALS.has(a.action) && user && user.id !== a.author_id ? user.id : null;
   if (approved) removed.push(approved);
   const requests = scoped(db, repo.accountId).reviewRequests;
-  const at = a.action === "open" ? timeOf(a.created_at, now) : now;
+  const at = a.action === "open" ? (parseTime(a.created_at) ?? now) : now;
   const of = (id: number) => ({
     reviewRepoId: repo.id,
     number: a.iid,

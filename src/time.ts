@@ -28,3 +28,10 @@ export function utcMonth(month: string): { from: Date; to: Date } | null {
   const index = Number(m[2]) - 1;
   return { from: new Date(Date.UTC(year, index, 1)), to: new Date(Date.UTC(year, index + 1, 1)) };
 }
+
+/** A platform's timestamp as a date; null for none or one that does not parse. */
+export function parseTime(text: unknown): Date | null {
+  if (typeof text !== "string" || !text) return null;
+  const ms = Date.parse(text);
+  return Number.isFinite(ms) ? new Date(ms) : null;
+}

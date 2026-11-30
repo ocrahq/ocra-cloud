@@ -4,6 +4,7 @@ import { defer } from "./defer.js";
 import { readPageReactions } from "./finding-reactions.js";
 import { apiError, jsonBody } from "./http.js";
 import type { CodePlatform } from "./platforms/platform.js";
+import { identityOf } from "./platforms/platform.js";
 import {
   type Comment,
   MAX_APPLIED_SUGGESTIONS,
@@ -14,7 +15,6 @@ import {
 import { byKind, reach } from "./pull-reach.js";
 import { pullRef, sha } from "./pull-ref.js";
 import { perMinute } from "./rate.js";
-import { identityOf } from "./review-pull.js";
 import { requireSession } from "./session.js";
 import {
   MAX_THREAD_REPLY_CHARS,
@@ -98,7 +98,7 @@ export const findingsOn = (
   ref: { repo: string; number: number },
   action: Pick<ThreadAction, "findings">,
 ) => {
-  const identity = identityOf(platform, ref.repo)?.toLowerCase();
+  const identity = identityOf(platform, ref.repo);
   return {
     identity: identity ?? "",
     number: ref.number,
