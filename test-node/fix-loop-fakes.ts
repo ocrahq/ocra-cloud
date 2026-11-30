@@ -107,6 +107,8 @@ export function fixLoop() {
     second: "",
     /** The access each bot token was asked with. */
     access,
+    /** Whether GitHub says the signed-in user administers Octo/API. */
+    admin: true,
   };
   const data = () => scoped(t.s.host.db, t.accountId);
   const ask = async (findings: string[], headers = t.auth) =>
@@ -164,9 +166,13 @@ export function fixLoop() {
 
   beforeEach(async () => {
     access.length = 0;
+    t.admin = true;
     const passed = globalThis.fetch;
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = new Request(input, init).url;
+      if (url === `${GITHUB_COM.api}/repos/Octo/API`) {
+        return Response.json({ permissions: { admin: t.admin } });
+      }
       if (url.startsWith(GITHUB_COM.api) || url === GITHUB_COM.graphql) {
         return new Response(null, { status: 404 });
       }

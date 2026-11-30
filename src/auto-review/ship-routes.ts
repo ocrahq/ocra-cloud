@@ -12,12 +12,14 @@ import {
   SHIP_LEVELS,
   SHIP_MINE,
   SHIP_MODES,
+  type ShipAdminView,
   type ShipRepoView,
   type ShipSettingsView,
 } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 import { MAX_REVIEW_REPOS } from "./enroll.js";
 import { shipRepoView } from "./ship.js";
+import { administered, administers } from "./ship-admin.js";
 
 // Ship mode's settings (src/shared/ship.ts): the account's mode, what its
 // setup chose, and each enrolled repository's level and people lists. What
@@ -100,6 +102,7 @@ const shipChanged = (r: Row<"reviewRepos">) =>
   });
 
 const readSettings = (c: Context<AppEnv>) => c.var.data.findOne("shipSettings", {});
+const where = (c: Context<AppEnv>) => ({ data: c.var.data, env: c.env, url: c.req.url });
 
 export function shipRoute() {
   const route = new Hono<AppEnv>();
@@ -107,6 +110,12 @@ export function shipRoute() {
   route.get("/ship", requireSession(), async (c) =>
     c.json(settingsView(await readSettings(c)) satisfies ShipSettingsView),
   );
+
+  route.get("/ship/admin", requireSession(["web"]), perMinute("platform"), async (c) => {
+    const repos = await c.var.data.find("reviewRepos", {}, MAX_REVIEW_REPOS);
+    const admin = await administered(where(c), repos);
+    return c.json({ repos: Object.fromEntries(admin) } satisfies ShipAdminView);
+  });
 
   route.put(
     "/ship",
@@ -148,6 +157,8 @@ export function shipRoute() {
       const relevel = (
         await Promise.all(Object.keys(levels).map((id) => c.var.data.get("reviewRepos", id)))
       ).filter((r): r is Row<"reviewRepos"> => !!r && levels[r.id] !== r.shipLevel);
+      const admin = await administered(where(c), relevel);
+      if (relevel.some((r) => !admin.get(r.id))) return apiError(c, "forbidden_for_session");
       await c.var.data.batch((w) => [
         ...relevel.flatMap((r) => {
           const shipLevel = levels[r.id] ?? r.shipLevel;
@@ -185,6 +196,7 @@ export function shipRoute() {
       const body = c.req.valid("json");
       const repo = await c.var.data.get("reviewRepos", c.req.param("id"));
       if (!repo) return apiError(c, "not_found");
+      if (!(await administers(where(c), repo))) return apiError(c, "forbidden_for_session");
       const runsFor = body.runsFor === undefined ? repo.shipRunsFor : body.runsFor;
       const changes = {
         shipLevel: body.level ?? repo.shipLevel,

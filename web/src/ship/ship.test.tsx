@@ -52,6 +52,9 @@ const REPO = {
 
 type Sent = { method: string; url: string; body: unknown };
 
+const ADMIN_URL = "/api/auto-review/ship/admin";
+const ADMIN = { repos: { rr1: true } };
+
 /** The server as Ship mode's pages read it; what they write is kept in `sent`. */
 function server(settings: Record<string, unknown>, routes: Record<string, unknown> = {}) {
   const sent: Sent[] = [];
@@ -70,6 +73,7 @@ function server(settings: Record<string, unknown>, routes: Record<string, unknow
         return Response.json(now);
       }
       if (url === "/api/auto-review/repos") return Response.json({ repos: [REPO] });
+      if (url === ADMIN_URL) return Response.json(ADMIN);
       const path = url.split("?")[0] as string;
       if (path in routes) return Response.json(routes[path]);
       return Response.json({}, { status: 404 });
@@ -254,6 +258,7 @@ describe("a repository's Ship level", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === ADMIN_URL) return Response.json(ADMIN);
         const body = JSON.parse(String(init?.body));
         sent.push({ method: String(init?.method), url, body });
         if (refuse) return Response.json({ error: "rate_limited" }, { status: 429 });
@@ -262,6 +267,11 @@ describe("a repository's Ship level", () => {
     );
     const changed = vi.fn();
     render(<LevelMenu r={REPO as unknown as AutoReviewRepoView} onChanged={changed} />);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Ship level of octo/api: Fix when asked" }),
+      ).toHaveProperty("disabled", false),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Ship level of octo/api: Fix when asked" }));
     await act(async () => {
       fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Ship/ }));
@@ -289,6 +299,7 @@ describe("a repository's Ship options", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === ADMIN_URL) return Response.json(ADMIN);
         const body = JSON.parse(String(init?.body));
         sent.push({ method: String(init?.method), url, body });
         return Response.json({ ...REPO.ship, level: "ship", ...body });
@@ -305,5 +316,31 @@ describe("a repository's Ship options", () => {
     expect(sent).toEqual([
       { method: "PUT", url: "/api/auto-review/repos/rr1/ship", body: { rounds: 3 } },
     ]);
+  });
+});
+
+describe("a repository the user does not administer", () => {
+  it("shows its Ship level and options read only", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ repos: { rr1: false } })),
+    );
+    const r = REPO as unknown as AutoReviewRepoView;
+    render(
+      <>
+        <LevelMenu r={r} onChanged={() => {}} />
+        <RepoShip r={r} onChanged={() => {}} />
+      </>,
+    );
+    expect(
+      await screen.findByText("Only admins of this repository on GitHub change its Ship settings."),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Ship level of octo/api: Fix when asked" }),
+    ).toHaveProperty("disabled", true);
+    expect(screen.getByRole("group", { name: /Fix rounds/ }).closest("fieldset")).toHaveProperty(
+      "disabled",
+      true,
+    );
   });
 });
