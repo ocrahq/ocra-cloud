@@ -34,7 +34,8 @@ import { pullCommandRoute } from "./pull-command-routes.js";
 import { repoTokenRoute } from "./repo-token-routes.js";
 import { restackRoute } from "./restack-routes.js";
 import type { AutoReviewService } from "./service.js";
-import { shipRepoView, shipRoute } from "./ship-routes.js";
+import { shipRepoView } from "./ship.js";
+import { shipRoute } from "./ship-routes.js";
 import { autoReviewWebhooks } from "./webhooks.js";
 
 const enrollSchema = z.object({

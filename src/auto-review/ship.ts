@@ -4,7 +4,12 @@ import { type Row, type Scoped, scoped } from "../db/scoped.js";
 import { ownUser } from "../notify/pull-events.js";
 import type { BotTokens } from "../platforms/bot.js";
 import type { CodePlatform } from "../platforms/platform.js";
-import { type ShipLevel, type ShipPullView, shipOptedOut } from "../shared/index.js";
+import {
+  type ShipLevel,
+  type ShipPullView,
+  type ShipRepoView,
+  shipOptedOut,
+} from "../shared/index.js";
 
 // What the fix loop may do on one pull request: Classic reads the
 // repository's own Fixes settings; Ship mode reads its Ship level, the
@@ -238,3 +243,13 @@ export async function shipsDraft(
   const author = known.author === undefined ? {} : { author: known.author };
   return (await fixPolicy(db, data, repo, number, author)).drafts;
 }
+
+/** A repository's Ship settings, as the console shows them. */
+export const shipRepoView = (r: Row<"reviewRepos">): ShipRepoView => ({
+  level: r.shipLevel,
+  checks: r.shipChecks,
+  conflicts: r.shipConflicts,
+  drafts: r.shipDrafts,
+  runsFor: r.shipRunsFor,
+  excluded: r.shipExcluded ?? [],
+});
