@@ -7,6 +7,7 @@ import type {
   PullFilesView,
 } from "../../../src/shared/index.js";
 import { api, why } from "../api.js";
+import { PLATFORM_NAME } from "../platform-names.js";
 import { useAction } from "../ui.js";
 import { methodLabels } from "./merge-method.js";
 
@@ -62,16 +63,16 @@ export function MergeNow(props: {
       )}
       {props.conflicts && !asking && (
         <p className="subtle small m-0">
-          It conflicts with its base branch. Resolve the conflicts
+          It conflicts with its base branch. Resolve the conflicts with ocra above
           {props.data.url ? (
             <>
-              {" "}
+              {" or "}
               <a
                 href={conflictsPage(props.pull.platform, props.data.url)}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                on the platform
+                on {PLATFORM_NAME[props.pull.platform]}
               </a>
             </>
           ) : null}

@@ -28,9 +28,10 @@ const merge = (conflicts: boolean) => {
 
 it("holds merge now while the pull request conflicts with its base, and says where to resolve it", () => {
   expect(merge(true).disabled).toBe(true);
-  expect(screen.getByRole("link", { name: "on the platform" }).getAttribute("href")).toBe(
+  expect(screen.getByText(/Resolve the conflicts with ocra above/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "on GitHub" }).getAttribute("href")).toBe(
     "https://github.com/octo/api/pull/13/conflicts",
   );
   expect(merge(false).disabled).toBe(false);
-  expect(screen.queryByRole("link", { name: "on the platform" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "on GitHub" })).toBeNull();
 });
