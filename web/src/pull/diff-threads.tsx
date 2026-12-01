@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext } from "react";
 import type { PullFindingView, ReviewThreadView } from "../../../src/shared/index.js";
+import { findingCovers } from "./conversation.js";
 import { anchorOf, type DiffLine } from "./diff.js";
 import { readComment } from "./thread-body.js";
 import { ThreadItem } from "./thread-item.js";
@@ -22,14 +23,6 @@ export const usePageThreads = () => useContext(ThreadsContext);
 const isOcra = (t: ReviewThreadView) =>
   Boolean(t.comments[0] && readComment(t.comments[0].body).head);
 
-/** Whether a finding the diff shows is on the thread's line, on the head's side. */
-const coveredBy = (t: ReviewThreadView, f: PullFindingView) =>
-  t.side === "new" &&
-  t.line !== null &&
-  f.lineStart !== null &&
-  f.lineStart <= t.line &&
-  t.line <= (f.lineEnd ?? f.lineStart);
-
 /** A file's open threads by the index of the drawn line each is on; one whose line is not drawn is left to the panel. */
 export function threadsOnLines(
   lines: readonly DiffLine[],
@@ -45,7 +38,7 @@ export function threadsOnLines(
   const placed = new Map<number, ReviewThreadView[]>();
   for (const t of threads) {
     if (t.path !== path || t.resolved || t.outdated || t.line === null) continue;
-    if (isOcra(t) && findings.some((f) => f.file === path && coveredBy(t, f))) continue;
+    if (isOcra(t) && findings.some((f) => findingCovers(f, t))) continue;
     const i = at.get(`${t.side}:${t.line}`);
     if (i !== undefined) placed.set(i, [...(placed.get(i) ?? []), t]);
   }

@@ -90,6 +90,37 @@ describe("conversationOf", () => {
     expect(items.map((i) => i.id).sort()).toEqual(["finding:f2", "thread:t1"]);
   });
 
+  it("leaves ocra's earlier thread to the finding the head's review has on its line", () => {
+    const ocraThread = (id: string, title: string, over: Partial<ReviewThreadView> = {}) =>
+      thread(id, {
+        comments: [
+          {
+            id: `${id}c`,
+            author: "ocra-bot",
+            body: ocraBody(title),
+            createdAt: null,
+            suggestions: [],
+          },
+        ],
+        ...over,
+      });
+    const items = conversationOf(
+      [
+        ocraThread("t1", "Cap makes delays never below maxMs"),
+        ocraThread("t2", "Settled earlier", { resolved: true }),
+        ocraThread("t3", "Elsewhere", { line: 40 }),
+        thread("t4"),
+      ],
+      [finding("f1", { title: "Cap makes every delay at least maxMs" })],
+    );
+    expect(items.map((i) => i.id).sort()).toEqual([
+      "finding:f1",
+      "thread:t2",
+      "thread:t3",
+      "thread:t4",
+    ]);
+  });
+
   it("counts each file's comments and names its first conversation", () => {
     const items = conversationOf(
       [
