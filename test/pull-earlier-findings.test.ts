@@ -51,6 +51,75 @@ describe("which findings are earlier", () => {
     );
     expect(listed.map((e) => [e.finding.id, e.head])).toEqual([["c", THEN]]);
   });
+
+  it("leaves out an earlier finding the head's review said again in other words", () => {
+    const issue = { file: "src/a.ts", category: "correctness" };
+    const listed = earlierOpen(
+      [
+        {
+          review: review("r2", NOW),
+          findings: [
+            finding({
+              ...issue,
+              id: "a",
+              fingerprint: "new1",
+              title: "Cap is a floor",
+              lineStart: 23,
+              lineEnd: 23,
+            }),
+            finding({
+              ...issue,
+              id: "b",
+              fingerprint: "new2",
+              title: "Off by one",
+              lineStart: 40,
+              lineEnd: 41,
+            }),
+          ],
+        },
+        {
+          review: review("r1", THEN),
+          findings: [
+            finding({
+              ...issue,
+              id: "c",
+              fingerprint: "old1",
+              title: "Cap never caps",
+              lineStart: 23,
+              lineEnd: 23,
+            }),
+            finding({
+              ...issue,
+              id: "d",
+              fingerprint: "old2",
+              title: "Off by one",
+              lineStart: 22,
+              lineEnd: 22,
+            }),
+            finding({
+              ...issue,
+              id: "e",
+              fingerprint: "old3",
+              title: "Null header",
+              lineStart: 5,
+              lineEnd: 5,
+            }),
+            finding({
+              id: "f",
+              fingerprint: "old4",
+              file: "src/a.ts",
+              category: "security",
+              title: "Cap never caps",
+              lineStart: 23,
+              lineEnd: 23,
+            }),
+          ],
+        },
+      ],
+      NOW,
+    );
+    expect(listed.map((e) => e.finding.id)).toEqual(["e", "f"]);
+  });
 });
 
 const text = (...lines: string[]) => new TextEncoder().encode(`${lines.join("\n")}\n`);
