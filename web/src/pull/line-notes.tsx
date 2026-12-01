@@ -5,12 +5,15 @@ import type {
   LineComment,
   PullActionOutcome,
   PullFindingView,
+  ReviewThreadView,
 } from "../../../src/shared/index.js";
 import { FixProposal } from "../fixes/fix-proposal.js";
 import { anchorOf, type DiffLine } from "./diff.js";
 import { lineName } from "./diff-row.js";
+import { DiffThread } from "./diff-threads.js";
 import { FindingNote } from "./findings.js";
 import { SuggestionText } from "./suggestion.js";
+import type { PullThreads } from "./thread-steps.js";
 
 // What sits under a line of the diff: ocra's findings and fixes for it, the
 // comments waiting in the page's review, and the box a new one is written in.
@@ -18,6 +21,9 @@ import { SuggestionText } from "./suggestion.js";
 export type Notes = {
   findingsAt: ReadonlyMap<number, PullFindingView[]>;
   fixesAt: ReadonlyMap<number, FixProposalView[]>;
+  threadsAt: ReadonlyMap<number, ReviewThreadView[]>;
+  /** The page's threads, which a thread under a line replies to and resolves through. */
+  threads: PullThreads | null;
   review: string | null;
   /** A finding marked fixed or dismissed here (true), or put back (false). */
   onDecided: (finding: string, decided: boolean) => void;
@@ -28,13 +34,17 @@ export type Notes = {
 
 /** Whether anything sits under the line, so a run holding it is measured, not guessed. */
 export const hasNotes = (notes: Notes, at: number) =>
-  Boolean(notes.findingsAt.get(at)?.length || notes.fixesAt.get(at)?.length) ||
-  notes.pendingAt(at).length > 0;
+  Boolean(
+    notes.findingsAt.get(at)?.length ||
+      notes.fixesAt.get(at)?.length ||
+      notes.threadsAt.get(at)?.length,
+  ) || notes.pendingAt(at).length > 0;
 
 export function LineNotes(props: { at: number; notes: Notes; columns: number }) {
   const { notes, at, columns } = props;
   const { review } = notes;
-  // What is wrong, then what would fix it, then what the reviewer wrote.
+  const { threads } = notes;
+  // What is wrong, what people said of it, then what would fix it, then what the reviewer wrote.
   return (
     <>
       {review &&
@@ -42,6 +52,14 @@ export function LineNotes(props: { at: number; notes: Notes; columns: number }) 
           <tr key={f.id} className="diff-note">
             <td colSpan={columns}>
               <FindingNote finding={f} onDecided={(d) => notes.onDecided(f.id, d)} />
+            </td>
+          </tr>
+        ))}
+      {threads &&
+        notes.threadsAt.get(at)?.map((t) => (
+          <tr key={t.id} className="diff-note">
+            <td colSpan={columns}>
+              <DiffThread thread={t} page={threads} />
             </td>
           </tr>
         ))}

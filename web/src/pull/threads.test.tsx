@@ -2,13 +2,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PullThreadsView, ReviewThreadView } from "../../../src/shared/index.js";
 import { ToastProvider } from "../toast.js";
-import { ThreadsPanel, usePullThreads } from "./threads.js";
+import { usePullThreads } from "./thread-steps.js";
+import { ThreadsPanel } from "./threads.js";
 
 function Panel(props: {
   pull: { platform: string; repo: string; number: number };
   onDone: () => void;
 }) {
-  return <ThreadsPanel {...props} read={usePullThreads(props.pull)} />;
+  return <ThreadsPanel {...props} threads={usePullThreads(props.pull)} />;
 }
 
 afterEach(() => {
