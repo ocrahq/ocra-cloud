@@ -202,7 +202,8 @@ export function FileDiff(props: {
   const notes: Notes = {
     findingsAt: props.review ? findingsAt : NO_NOTES,
     fixesAt,
-    threadsAt: threads ? threadsAt : NO_NOTES,
+    // A narrowed compare draws other lines than the head's, which the threads are on.
+    threadsAt: threads && !props.readOnly ? threadsAt : NO_NOTES,
     threads,
     review: props.review,
     onDecided: props.onDecided,
