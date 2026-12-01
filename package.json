@@ -88,6 +88,9 @@
     },
     "@esbuild-kit/core-utils": {
       "esbuild": "^0.25.4"
+    },
+    "@opencode-ai/sdk": {
+      "cross-spawn": "^7.1.2"
     }
   }
 }
