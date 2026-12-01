@@ -19,7 +19,9 @@ const plain = (path: string) => {
   }
 };
 
-export function rememberQueue(paths: readonly string[]): void {
+/** The inbox's rows, each pull request once: one shown in two sections is stepped to once. */
+export function rememberQueue(shown: readonly string[]): void {
+  const paths = [...new Map(shown.map((p) => [plain(p), p])).values()];
   if (paths.length === queue.length && paths.every((p, i) => p === queue[i])) return;
   queue = paths;
   for (const tell of listeners) tell();

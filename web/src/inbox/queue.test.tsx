@@ -32,4 +32,13 @@ describe("a pull request's place in the inbox", () => {
     const { container } = render(<QueueNav path="/pull/github/octo%2Fapi/99" />);
     expect(container.innerHTML).toBe("");
   });
+
+  it("steps past a pull request shown in two sections, so the last ones can be reached", () => {
+    rememberQueue([paths[0] ?? "", paths[1] ?? "", "/pull/github/octo/api/7", paths[2] ?? ""]);
+    render(<QueueNav path={paths[1] ?? ""} />);
+    expect(screen.getByText("2 of 3")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Next pull request" }).getAttribute("href")).toBe(
+      paths[2],
+    );
+  });
 });
