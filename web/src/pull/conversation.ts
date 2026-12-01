@@ -51,12 +51,38 @@ function threadItem(t: ReviewThreadView): ConversationItem {
   };
 }
 
-/** The platform's threads and ocra's findings, by file and line, a finding ocra posted as a thread once. */
+/** Whether a finding is on a line, on the head's side. */
+export const findingCovers = (
+  f: PullFindingView,
+  at: { path: string; side: LineSide; line: number | null },
+) =>
+  f.file === at.path &&
+  at.side === "new" &&
+  at.line !== null &&
+  f.lineStart !== null &&
+  f.lineStart <= at.line &&
+  at.line <= (f.lineEnd ?? f.lineStart);
+
+/**
+ * The platform's threads and ocra's findings, by file and line, a finding ocra
+ * posted as a thread once. ocra's open thread from an earlier review, on a line
+ * where the head's review found the issue again under another title, is left
+ * to the finding.
+ */
 export function conversationOf(
   threads: readonly ReviewThreadView[],
   findings: readonly PullFindingView[],
 ): ConversationItem[] {
-  const items = threads.map(threadItem);
+  const titled = new Set(findings.map((f) => `${f.file}\n${f.title}`));
+  const items = threads
+    .map(threadItem)
+    .filter(
+      (i) =>
+        !i.ocra ||
+        i.state !== "open" ||
+        titled.has(`${i.path}\n${i.title}`) ||
+        !findings.some((f) => findingCovers(f, i)),
+    );
   const posted = new Set(items.filter((i) => i.ocra).map((i) => `${i.path}\n${i.title}`));
   for (const f of findings) {
     if (posted.has(`${f.file}\n${f.title}`)) continue;
