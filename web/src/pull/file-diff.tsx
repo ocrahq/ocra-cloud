@@ -15,6 +15,7 @@ import { type ContextSource, useContextLines } from "./context-lines.js";
 import { anchorOf, type DiffLine, parsePatch, placeOnLines, splitPath } from "./diff.js";
 import { DiffRowView, type LineLook } from "./diff-row.js";
 import { chunksOf, type DiffLayout, type DiffRow, linesOfRow, rowsOf } from "./diff-rows.js";
+import { threadsOnLines, usePageThreads } from "./diff-threads.js";
 import { type WordRange, wordChanges } from "./diff-words.js";
 import { FileTypeIcon } from "./file-icon.js";
 import { languageName } from "./file-language.js";
@@ -129,6 +130,12 @@ export function FileDiff(props: {
     () => placeOnLines(lines, props.findings.map(underLine)),
     [lines, props.findings],
   );
+  const threads = usePageThreads();
+  const threadsAt = useMemo(
+    () =>
+      threadsOnLines(lines, file.path, threads?.threads ?? [], props.review ? props.findings : []),
+    [lines, file.path, threads?.threads, props.review, props.findings],
+  );
   const [runs, setRuns] = useState<ReadonlyMap<number, CodeRun[]>>(NO_RUNS);
   useEffect(() => {
     // Colours wait until the file is open and near the window: a long page reads only what is read.
@@ -195,6 +202,8 @@ export function FileDiff(props: {
   const notes: Notes = {
     findingsAt: props.review ? findingsAt : NO_NOTES,
     fixesAt,
+    threadsAt: threads ? threadsAt : NO_NOTES,
+    threads,
     review: props.review,
     onDecided: props.onDecided,
     onFixDone: props.onFixDone,
@@ -398,4 +407,4 @@ function Wide(props: { wrap: boolean; children: React.ReactNode }) {
 }
 
 const NO_RUNS: ReadonlyMap<number, CodeRun[]> = new Map();
-const NO_NOTES: ReadonlyMap<number, PullFindingView[]> = new Map();
+const NO_NOTES: ReadonlyMap<number, never[]> = new Map();

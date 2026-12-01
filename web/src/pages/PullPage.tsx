@@ -28,6 +28,7 @@ import { ConversationColumn, useConversationOpen } from "../pull/conversation-co
 import { DescriptionBox } from "../pull/description-box.js";
 import { DiffBar } from "../pull/diff-bar.js";
 import { useDiffLayout, useDiffWhitespace, useDiffWrap, useHeld } from "../pull/diff-layout.js";
+import { ThreadsOnDiff } from "../pull/diff-threads.js";
 import { DraftToggle } from "../pull/draft-toggle.js";
 import { EarlierFindings, useEarlierFindings } from "../pull/earlier-findings.js";
 import { FileDiff } from "../pull/file-diff.js";
@@ -60,7 +61,8 @@ import { ReviewersPanel } from "../pull/reviewers.js";
 import { SearchBar } from "../pull/search-bar.js";
 import { StackPanel } from "../pull/stack.js";
 import { conflicts, nextStep, PullStatus } from "../pull/status.js";
-import { ThreadsPanel, usePullThreads } from "../pull/threads.js";
+import { usePullThreads } from "../pull/thread-steps.js";
+import { ThreadsPanel } from "../pull/threads.js";
 import { UpdateBranch } from "../pull/update-branch.js";
 import { type SearchFocus, useDiffSearch } from "../pull/use-diff-search.js";
 import { useVersions, versionFiles } from "../pull/versions.js";
@@ -176,7 +178,7 @@ export function PullPage(props: {
   const layout = useDiffLayout();
   const wrap = useDiffWrap(layout.narrow);
   const otherLayout = layout.picked === "split" ? "unified" : "split";
-  const threads = usePullThreads(ref);
+  const threads = usePullThreads(ref, () => setReadinessRev((n) => n + 1));
   const convo = useConversationOpen();
   // A conversation's line being shown, for the files as drawn when it was asked for.
   const [jump, setJump] = useState<(SearchFocus & { drawn: string }) | null>(null);
@@ -228,7 +230,7 @@ export function PullPage(props: {
   const narrowed = versionFiles(versions) ?? sinceFiles(since);
   const listed = treeOrder(narrowed ?? data.files);
   const shown = fileViews.narrow(listed, isViewed);
-  const items = conversationOf(threads.data?.threads ?? [], narrowed === null ? findings : []);
+  const items = conversationOf(threads.threads, narrowed === null ? findings : []);
   const onFile = commentsByFile(items);
   const drawnAs = `${versions.range?.from ?? ""}:${versions.range?.to ?? since.picked ?? ""}:${drawn?.filter}`;
   const goTo = (item: (typeof items)[number]) => {
@@ -346,12 +348,7 @@ export function PullPage(props: {
               if (o === "done") description.reload();
             }}
           />
-          <ThreadsPanel
-            pull={ref}
-            read={threads}
-            onDone={(o) => done("Review threads", o)}
-            onMoved={() => setReadinessRev((n) => n + 1)}
-          />
+          <ThreadsPanel pull={ref} threads={threads} onDone={(o) => done("Review threads", o)} />
         </div>
         <aside className="pull-rail" aria-label="Status">
           {!settled && (
@@ -431,46 +428,48 @@ export function PullPage(props: {
             <NoFileShown onShowAll={() => fileViews.pick(null)} />
           )}
           <FixJobsOf query={query.toString()} onProposed={fixProposed}>
-            {shown.map((f) => (
-              <FileDiff
-                key={`${drawnAs}:${f.path}`}
-                hideWhitespace={drawn?.filter !== ""}
-                layout={layout.drawn}
-                wrap={wrap.drawn}
-                found={search.found.get(f.path)}
-                focus={
-                  search.focus?.path === f.path
-                    ? search.focus
-                    : jump?.path === f.path && jump.drawn === drawnAs
-                      ? jump
-                      : null
-                }
-                comments={commentsOn(f.path)}
-                atHead={f.status === "removed" ? null : fileAtHead(data.url, data.head, f.path)}
-                context={{ pull: ref, head: data.head }}
-                readOnly={narrowed !== null}
-                noPatch={
-                  versions.view?.lines === false
-                    ? `Changed between these versions (${f.status}); the platform sends no lines for this compare.`
-                    : undefined
-                }
-                file={f}
-                viewed={viewed.isViewed(f.path)}
-                onViewed={(v) => viewed.mark(f.path, v)}
-                pending={pending}
-                onComment={(c) => setPending([...pending, c])}
-                onDrop={(c) => setPending(pending.filter((x) => x !== c))}
-                findings={narrowed === null ? findings.filter((x) => x.file === f.path) : []}
-                review={found.review?.id ?? null}
-                onDecided={decide}
-                fixes={
-                  narrowed === null
-                    ? fixes.filter((x) => x.file === f.path && !decided.has(x.finding))
-                    : []
-                }
-                onFixDone={(o) => done("Fix", o)}
-              />
-            ))}
+            <ThreadsOnDiff threads={threads}>
+              {shown.map((f) => (
+                <FileDiff
+                  key={`${drawnAs}:${f.path}`}
+                  hideWhitespace={drawn?.filter !== ""}
+                  layout={layout.drawn}
+                  wrap={wrap.drawn}
+                  found={search.found.get(f.path)}
+                  focus={
+                    search.focus?.path === f.path
+                      ? search.focus
+                      : jump?.path === f.path && jump.drawn === drawnAs
+                        ? jump
+                        : null
+                  }
+                  comments={commentsOn(f.path)}
+                  atHead={f.status === "removed" ? null : fileAtHead(data.url, data.head, f.path)}
+                  context={{ pull: ref, head: data.head }}
+                  readOnly={narrowed !== null}
+                  noPatch={
+                    versions.view?.lines === false
+                      ? `Changed between these versions (${f.status}); the platform sends no lines for this compare.`
+                      : undefined
+                  }
+                  file={f}
+                  viewed={viewed.isViewed(f.path)}
+                  onViewed={(v) => viewed.mark(f.path, v)}
+                  pending={pending}
+                  onComment={(c) => setPending([...pending, c])}
+                  onDrop={(c) => setPending(pending.filter((x) => x !== c))}
+                  findings={narrowed === null ? findings.filter((x) => x.file === f.path) : []}
+                  review={found.review?.id ?? null}
+                  onDecided={decide}
+                  fixes={
+                    narrowed === null
+                      ? fixes.filter((x) => x.file === f.path && !decided.has(x.finding))
+                      : []
+                  }
+                  onFixDone={(o) => done("Fix", o)}
+                />
+              ))}
+            </ThreadsOnDiff>
           </FixJobsOf>
         </div>
         <ConversationColumn items={items} open={convo.open} onToggle={convo.toggle} onJump={goTo} />
