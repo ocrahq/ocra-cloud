@@ -30,11 +30,14 @@ export type ConversationItem = {
   comments: number;
 };
 
+/** A comment's first line as plain text: the column shows no Markdown, so its code and emphasis marks go. */
 const firstLine = (text: string) =>
-  text
-    .split("\n")
-    .find((l) => l.trim() !== "")
-    ?.trim() ?? "";
+  (
+    text
+      .split("\n")
+      .find((l) => l.trim() !== "")
+      ?.trim() ?? ""
+  ).replace(/`+|\*\*/g, "");
 
 function threadItem(t: ReviewThreadView): ConversationItem {
   const said = t.comments[0] ? readComment(t.comments[0].body) : null;

@@ -92,6 +92,8 @@ it("shows an open thread under the line it is on, with its reply and resolve", a
   expect(row?.previousElementSibling?.textContent).toContain("if (amount > left) {");
   expect(within(row as HTMLElement).getByRole("button", { name: "Reply" })).toBeTruthy();
   expect(within(row as HTMLElement).getByRole("button", { name: "Resolve" })).toBeTruthy();
+  expect(within(row as HTMLElement).getByText("1 comment")).toBeTruthy();
+  expect(within(row as HTMLElement).queryByText(":53")).toBeNull();
 });
 
 it("puts a thread on a removed line under that line, by its side", async () => {

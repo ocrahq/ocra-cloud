@@ -74,6 +74,19 @@ describe("conversationOf", () => {
     expect(ocra).toMatchObject({ ocra: true, title: "Null check" });
   });
 
+  it("shows a comment's first line without its Markdown marks", () => {
+    const body = "Could `delays` be **sized** up front?\n\nMore.";
+    const [item] = conversationOf(
+      [
+        thread("t1", {
+          comments: [{ id: "c", author: "ana", body, createdAt: null, suggestions: [] }],
+        }),
+      ],
+      [],
+    );
+    expect(item?.title).toBe("Could delays be sized up front?");
+  });
+
   it("lists a finding ocra posted as a thread once", () => {
     const posted = thread("t1", {
       comments: [

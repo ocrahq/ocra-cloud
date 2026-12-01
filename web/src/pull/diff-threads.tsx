@@ -51,6 +51,7 @@ export function DiffThread(props: { thread: ReviewThreadView; page: PullThreads 
   return (
     <ul className="thread-list diff-thread">
       <ThreadItem
+        onLine
         t={t}
         picked={picks.picked}
         blocked={picks.blocked(t)}

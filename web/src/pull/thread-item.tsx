@@ -168,6 +168,8 @@ function Reply(props: { send: (body: string) => Promise<boolean> }) {
 /** One review thread: where it is, its comments and suggestions, a reply, and its resolve switch. */
 export function ThreadItem(
   props: ItemProps & {
+    /** Drawn under its own line, where naming the file and line again says nothing. */
+    onLine?: boolean;
     resolve: () => void;
     /** Sends a reply as the user; true once the platform took it. */
     reply: (body: string) => Promise<boolean>;
@@ -178,14 +180,20 @@ export function ThreadItem(
   return (
     <li className={`thread-card${t.resolved ? " is-resolved" : ""}`}>
       <div className="thread-head">
-        <span className="thread-where mono small" title={t.path}>
-          <FileTypeIcon name={name} />
-          <span className="thread-path">
-            <span className="subtle">{dir}</span>
-            {name}
-            {t.line !== null && <span className="subtle">:{t.line}</span>}
+        {props.onLine ? (
+          <span className="thread-where subtle small">
+            {t.comments.length} {t.comments.length === 1 ? "comment" : "comments"}
           </span>
-        </span>
+        ) : (
+          <span className="thread-where mono small" title={t.path}>
+            <FileTypeIcon name={name} />
+            <span className="thread-path">
+              <span className="subtle">{dir}</span>
+              {name}
+              {t.line !== null && <span className="subtle">:{t.line}</span>}
+            </span>
+          </span>
+        )}
         {t.outdated && (
           <Status tone="quiet" icon={History}>
             Outdated
