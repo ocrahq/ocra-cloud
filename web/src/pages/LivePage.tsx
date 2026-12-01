@@ -21,6 +21,7 @@ import { PlatformMark } from "../platform-mark.js";
 import { pullPath } from "../pull/path.js";
 import { Link, navigate } from "../router.js";
 import { SeverityCounts } from "../severity.js";
+import { usePageTitle } from "../title.js";
 import { ActionError, EmptyState, LoadError, Loading, PageHead, useAction } from "../ui.js";
 import { VerdictStatus } from "../verdict-status.js";
 
@@ -45,6 +46,8 @@ export function LivePage(props: { id: string }) {
   const [share, setShare] = useState(run.data?.share);
   const [confirming, setConfirming] = useState(false);
   const remove = useAction(() => api(`/live/${props.id}`, { method: "DELETE" }));
+  const named = run.data?.run;
+  usePageTitle(named?.title || progress.target || named?.target || "Live review");
 
   const byFinding = useMemo(() => {
     const map = new Map<string | null, LiveCommentView[]>();

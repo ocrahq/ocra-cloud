@@ -13,6 +13,7 @@ import { type GraphLoad, useGraph } from "../code-graph/use-graph.js";
 import { bytes, count } from "../format.js";
 import { short } from "../impact/select.js";
 import { Link } from "../router.js";
+import { usePageTitle } from "../title.js";
 import { EmptyState, LoadError, Loading, PageHead } from "../ui.js";
 
 // One repository's code graph, to explore: a folder's map, a file's or a
@@ -24,6 +25,7 @@ type Repos = { repos: GraphRepoView[] };
 export function CodeGraph(props: { id: string }) {
   const repos = useCached("/graphs/repos", () => api<Repos>("/graphs/repos"));
   const repo = repos.data?.repos.find((r) => r.id === props.id);
+  usePageTitle(repo ? `Code graph of ${repo.fullName}` : "Code graph");
   if (repos.error && !repos.data) {
     return (
       <>

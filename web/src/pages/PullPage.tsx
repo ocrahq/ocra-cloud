@@ -70,7 +70,7 @@ import { useViewed } from "../pull/viewed.js";
 import { rememberPull } from "../recent-pulls.js";
 import { ShipBox } from "../ship/ship-box.js";
 import { useShip } from "../ship/state.js";
-import { setPageTitle } from "../title.js";
+import { usePageTitle } from "../title.js";
 import { useToast } from "../toast.js";
 import { useLoad } from "../ui.js";
 
@@ -168,11 +168,11 @@ export function PullPage(props: {
   useClearance(barEl);
   const where = `${props.repo} #${props.number}`;
   const title = data?.title ?? where;
+  usePageTitle(data?.title ? `#${props.number} ${data.title}` : undefined);
   useEffect(() => {
     if (!data?.title) return;
-    setPageTitle(`#${props.number} ${data.title}`);
     rememberPull({ to: pullPath(platform, props.repo, number), title: data.title, ref: where });
-  }, [data?.title, props.number, platform, props.repo, number, where]);
+  }, [data?.title, platform, props.repo, number, where]);
   const beside = useBeside(pullPath(platform, props.repo, number));
   const viewed = useViewed(ref, data, (o) => said("Viewed", o));
   const layout = useDiffLayout();

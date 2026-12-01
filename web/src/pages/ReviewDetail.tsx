@@ -23,6 +23,7 @@ import { pullPath } from "../pull/path.js";
 import { ReviewChat } from "../review-chat/chat.js";
 import { Link } from "../router.js";
 import { SeverityCounts } from "../severity.js";
+import { usePageTitle } from "../title.js";
 import { EmptyState, LoadError, Loading, PageHead, Seg } from "../ui.js";
 import { VerdictStatus } from "../verdict-status.js";
 import { reviewCommands } from "./review-commands.js";
@@ -78,6 +79,7 @@ export function ReviewDetail(props: { id: string; graphs: boolean }) {
     props.graphs,
   );
   const pull = pr ? pullOf(pr) : null;
+  usePageTitle(pr ? titleOf(pr) : undefined);
   const withFix = pull !== null && (data?.findings ?? []).some((f) => f.fix !== null);
   const fixes = useFixes(withFix ? `/pulls/fixes/review/${encodeURIComponent(props.id)}` : null);
   const [focused, setFocused] = useState<FocusedFinding | null>(null);

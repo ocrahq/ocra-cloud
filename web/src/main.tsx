@@ -13,7 +13,7 @@ import { rememberSignedIn, wasSignedIn } from "./signed-in.js";
 import { SignIn } from "./signin.js";
 import { reloadOnStaleBuild } from "./stale-build.js";
 import { followTheme } from "./theme.js";
-import { setPageTitle } from "./title.js";
+import { setRouteTitle } from "./title.js";
 import { ToastProvider } from "./toast.js";
 import { ErrorBoundary, Loading, NotFound } from "./ui.js";
 import "./styles.css";
@@ -69,7 +69,7 @@ function App() {
   const setupNeeded = useSetupNeeded(me === null);
   const found = matchRoute(path, me ?? undefined);
   useEffect(() => {
-    setPageTitle(path === "/demo" ? "Live demo" : me ? found?.route.tab : undefined);
+    setRouteTitle(path === "/demo" ? "Live demo" : me ? found?.route.tab : undefined);
   }, [found?.route, me, path]);
 
   if (path === "/demo") {
