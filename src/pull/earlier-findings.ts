@@ -14,20 +14,31 @@ const MAX_EARLIER = 30;
 
 export type Earlier = { finding: Row<"findings">; head: string };
 
+type Place = Pick<Row<"findings">, "file" | "category" | "title" | "lineStart" | "lineEnd">;
+
+/**
+ * Whether two findings are one issue said twice: a model quotes the code it
+ * is about differently from run to run, so the fingerprint can differ for the
+ * same issue. Same file and category, and the same title or touching lines.
+ */
+function sameIssue(a: Place, b: Place): boolean {
+  if (!a.category || a.file !== b.file || a.category !== b.category) return false;
+  if (a.title && a.title === b.title) return true;
+  if (a.lineStart === null || b.lineStart === null) return false;
+  return a.lineStart <= (b.lineEnd ?? b.lineStart) && b.lineStart <= (a.lineEnd ?? a.lineStart);
+}
+
 /**
  * Of reviews newest first, the open findings of those of another head than
  * `head`, one per fingerprint (the newest review's word stands), leaving out
- * every fingerprint a review of `head` holds, whatever its status there.
+ * every one a review of `head` holds, whatever its status there.
  */
 export function earlierOpen(
   reviews: { review: Row<"reviews">; findings: Row<"findings">[] }[],
   head: string,
 ): Earlier[] {
-  const seen = new Set(
-    reviews
-      .filter((r) => r.review.prHeadSha === head)
-      .flatMap((r) => r.findings.map((f) => f.fingerprint)),
-  );
+  const now = reviews.filter((r) => r.review.prHeadSha === head).flatMap((r) => r.findings);
+  const seen = new Set(now.map((f) => f.fingerprint));
   const out: Earlier[] = [];
   for (const { review, findings } of reviews) {
     const at = review.prHeadSha;
@@ -35,7 +46,8 @@ export function earlierOpen(
     for (const f of findings) {
       if (seen.has(f.fingerprint)) continue;
       seen.add(f.fingerprint);
-      if (f.status === "open") out.push({ finding: f, head: at });
+      if (f.status === "open" && !now.some((n) => sameIssue(n, f)))
+        out.push({ finding: f, head: at });
     }
   }
   return out.slice(0, MAX_EARLIER);
