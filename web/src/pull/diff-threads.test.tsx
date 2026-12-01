@@ -111,13 +111,18 @@ it("leaves resolved and outdated threads to the panel", async () => {
   expect(screen.queryByText("Written on older lines.")).toBeNull();
 });
 
-it("leaves ocra's thread to its finding when the diff shows that finding", () => {
+it("leaves ocra's thread to the finding the diff shows on its line", () => {
   const ocra = thread(
     "t1",
     "<!-- ocra:finding abc -->\n**Refund can exceed**\\\nwarning · correctness\n\nWhy.",
   );
   const other = thread("t2", "A person's note.");
-  const shown = { title: "Refund can exceed", file: PATH } as PullFindingView;
+  const shown = {
+    title: "Refund may pass the captured amount",
+    file: PATH,
+    lineStart: 52,
+    lineEnd: 53,
+  } as PullFindingView;
   const placed = threadsOnLines(parsePatch(PATCH), PATH, [ocra, other], [shown]);
   expect([...placed.values()].flat().map((t) => t.id)).toEqual(["t2"]);
   expect(threadsOnLines(parsePatch(PATCH), PATH, [ocra], []).size).toBe(1);

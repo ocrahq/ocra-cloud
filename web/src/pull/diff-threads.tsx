@@ -7,8 +7,8 @@ import { type PullThreads, useSuggestionPicks } from "./thread-steps.js";
 
 // The open review threads on the lines they are about, under each line as on
 // the platform, with the reply and resolve the panel above the diff offers.
-// ocra's thread for a finding the diff already shows under its line is left
-// to the finding.
+// ocra's thread on a line where the diff already shows one of ocra's findings
+// is left to the finding.
 
 const ThreadsContext = createContext<PullThreads | null>(null);
 
@@ -19,8 +19,16 @@ export function ThreadsOnDiff(props: { threads: PullThreads; children: ReactNode
 /** The page's review threads and the steps on them; null outside a page that read them. */
 export const usePageThreads = () => useContext(ThreadsContext);
 
-const ocraTitle = (t: ReviewThreadView) =>
-  t.comments[0] ? readComment(t.comments[0].body).head?.title : undefined;
+const isOcra = (t: ReviewThreadView) =>
+  Boolean(t.comments[0] && readComment(t.comments[0].body).head);
+
+/** Whether a finding the diff shows is on the thread's line, on the head's side. */
+const coveredBy = (t: ReviewThreadView, f: PullFindingView) =>
+  t.side === "new" &&
+  t.line !== null &&
+  f.lineStart !== null &&
+  f.lineStart <= t.line &&
+  t.line <= (f.lineEnd ?? f.lineStart);
 
 /** A file's open threads by the index of the drawn line each is on; one whose line is not drawn is left to the panel. */
 export function threadsOnLines(
@@ -29,7 +37,6 @@ export function threadsOnLines(
   threads: readonly ReviewThreadView[],
   findings: readonly PullFindingView[],
 ): Map<number, ReviewThreadView[]> {
-  const shownFindings = new Set(findings.map((f) => f.title));
   const at = new Map<string, number>();
   lines.forEach((l, i) => {
     const a = anchorOf(l);
@@ -38,8 +45,7 @@ export function threadsOnLines(
   const placed = new Map<number, ReviewThreadView[]>();
   for (const t of threads) {
     if (t.path !== path || t.resolved || t.outdated || t.line === null) continue;
-    const title = ocraTitle(t);
-    if (title !== undefined && shownFindings.has(title)) continue;
+    if (isOcra(t) && findings.some((f) => f.file === path && coveredBy(t, f))) continue;
     const i = at.get(`${t.side}:${t.line}`);
     if (i !== undefined) placed.set(i, [...(placed.get(i) ?? []), t]);
   }
