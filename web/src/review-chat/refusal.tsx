@@ -1,12 +1,8 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { parseModelId } from "../../../src/shared/index.js";
 import { why } from "../api.js";
 import { Link } from "../router.js";
 import { ChatRefusal } from "./stream.js";
-
-/** The part of a model's name a reader knows it by. */
-export const modelName = (id: string) => parseModelId(id)?.model ?? id;
 
 /** What stopped an answer, and the one step that lifts it. */
 export function Refusal(props: { error: unknown; limit: number; onClear: () => void }) {

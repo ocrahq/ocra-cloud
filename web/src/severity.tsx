@@ -24,7 +24,7 @@ const MARK: Record<Severity, LucideIcon> = {
 };
 
 /** A severity's mark in its colour, beside words that already name it. */
-function SeverityMark(props: { severity: Severity }) {
+export function SeverityMark(props: { severity: Severity }) {
   const Icon = MARK[props.severity];
   return <Icon size={14} className={`sev-mark sev-${props.severity}`} aria-hidden="true" />;
 }

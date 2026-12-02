@@ -1,4 +1,4 @@
-/* Ask ocra: the conversation about one review, under its walkthrough. */
+/* Ask ocra: the conversation about one review, under its walkthrough, or about a pull request, in a drawer. */
 .chat {
   margin: 16px 0;
 }
@@ -7,20 +7,55 @@
   gap: 12px;
   padding: 16px var(--gutter);
 }
-/* Suggested questions: quiet rows, each one click from being asked. */
+.chat-empty {
+  display: grid;
+  gap: 12px;
+}
+
+/* Before the first question in a drawer: ocra's mark, what can be asked, and from what,
+   on the keyline just over the field, where the conversation will start. */
+.chat-intro {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 0 4px;
+}
+.chat-intro-mark {
+  margin-bottom: 8px;
+}
+.chat-intro-title {
+  margin: 0;
+  color: var(--t1);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 24px;
+}
+.chat-intro-text {
+  margin: 0;
+  color: var(--t3);
+  line-height: 20px;
+}
+
+/* Suggested questions: rows of one card, set apart by hairlines. */
 .chat-starters {
   display: grid;
-  margin: 0 0 0 -8px;
-  padding: 0;
+  margin: 0;
+  padding: 4px;
   list-style: none;
+  border-radius: var(--r-sheet);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.chat-starters li + li {
+  border-top: 0.5px solid var(--hair);
 }
 .chat-starter {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
-  min-height: var(--ctl-h);
-  padding: 0 8px;
+  min-height: 40px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--r-ctl);
   background: none;
@@ -29,28 +64,51 @@
   line-height: 20px;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--d-fast) var(--e-std);
 }
 .chat-starter:hover {
   background: var(--fill);
   color: var(--t1);
 }
 .chat-starter .lucide {
+  flex: none;
   color: var(--t3);
 }
+
+/* The conversation: a question at the right on a quiet fill, the answer as text across the panel. */
 .chat-log {
   display: grid;
-  gap: 12px;
+  align-content: start;
+  gap: 16px;
   max-height: 440px;
   overflow-y: auto;
   padding-right: 4px;
 }
+.chat-asked {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  margin-top: 8px;
+}
+.chat-asked:first-child {
+  margin-top: 0;
+}
+.chat-asked-about {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(560px, 85%);
+  color: var(--t3);
+  font-size: var(--text-sm);
+  line-height: 16px;
+}
 .chat-question {
-  justify-self: end;
   max-width: min(560px, 85%);
   margin: 0;
   padding: 8px 12px;
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-sheet);
   background: var(--fill2);
+  color: var(--t1);
   overflow-wrap: anywhere;
 }
 .chat-answer {
@@ -81,58 +139,136 @@
   align-items: center;
   margin-top: 0;
 }
-/* The question and what sends it share one field: the text on top, the model and Ask on a bar inside its foot. */
+
+/* The question and what sends it share one raised field: what it is about on a chip
+   over the text, the model and Ask on a bar under it. */
 .chat-composer {
   display: grid;
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-sheet);
   background: var(--field);
-  box-shadow: var(--field-edge);
+  box-shadow: var(--shadow);
+  transition: box-shadow var(--d-fast) var(--e-std);
 }
 .chat-composer:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline: 1px solid var(--focus);
+  outline-offset: 0;
+}
+.chat-composer.is-off {
+  opacity: 0.64;
+}
+.chat-context {
+  display: flex;
+  min-width: 0;
+  padding: 8px 8px 0;
 }
 .chat-composer textarea {
   width: 100%;
-  min-height: 48px;
-  padding: 8px var(--ctl-pad) 0;
+  min-height: 44px;
+  max-height: 240px;
+  padding: 8px 12px 0;
   border: 0;
   outline: none;
   background: none;
   color: var(--t1);
   font: inherit;
   line-height: 20px;
-  resize: vertical;
+  resize: none;
+  field-sizing: content;
 }
 .chat-composer textarea::placeholder {
   color: var(--t4);
 }
 .chat-tools {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  min-width: 0;
   padding: 8px;
 }
+
+/* The chips on the field: what the question is about, and the model. Quiet until pointed at. */
+.chat-about,
 .chat-model {
-  max-width: 220px;
-  height: var(--ctl-h);
-  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 8px;
   border: 0;
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-chip);
   background: none;
   color: var(--t2);
   font: inherit;
   font-size: var(--text-sm);
   line-height: 16px;
+}
+.chat-about {
+  background: var(--fill);
   cursor: pointer;
 }
-.chat-model:hover {
-  background: var(--fill);
+.chat-model {
+  padding-left: 4px;
+}
+.chat-model.is-picker {
+  cursor: pointer;
+}
+.chat-about:hover,
+.chat-model.is-picker:hover,
+.chat-about[data-popup-open],
+.chat-model[data-popup-open] {
+  background: var(--fill2);
   color: var(--t1);
 }
+.chat-about:focus-visible,
+.chat-model:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.chat-about .lucide-chevron-down,
+.chat-model .lucide-chevron-down {
+  flex: none;
+  color: var(--t3);
+}
+.chat-about .sev-mark,
+.chat-about .file-type,
+.chat-asked-about .sev-mark,
+.chat-asked-about .file-type,
+.chat-asked-about .lucide {
+  flex: none;
+}
+.chat-about-text,
+.chat-model-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-model .prov-logo,
+.chat-menu .prov-logo {
+  border-radius: var(--r-tag);
+}
+.chat-send {
+  border-radius: 99px;
+}
+.chat-send::before {
+  border-radius: 99px;
+}
+
+/* Their menus open over the field, as wide as what they name needs. */
+.chat-menu [data-slot="menu-radio-item"] > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.chat-about-menu {
+  width: min(400px, calc(100vw - 32px));
+  max-height: min(420px, var(--available-height));
+}
+
 @media (max-width: 560px) {
-  .chat-hint,
   .chat .walkthrough-meta {
     display: none;
   }
@@ -143,11 +279,12 @@
     animation: none;
   }
 }
-/* In a drawer the box is the panel's body: the conversation scrolls inside it
-   and the question keeps the foot. */
+/* In a drawer the box is the panel's body: the conversation scrolls inside it,
+   an empty one centres what can be asked, and the question keeps the foot. */
 .drawer-body:has(> .chat-bare) {
   display: flex;
   flex-direction: column;
+  padding: 16px;
 }
 .chat-bare {
   flex: 1;
@@ -156,10 +293,17 @@
   flex-direction: column;
   padding: 0;
 }
+.chat-bare .chat-empty {
+  flex: 1;
+  align-content: end;
+  gap: 24px;
+  padding: 24px 0 16px;
+}
 .chat-bare .chat-log {
   flex: 1;
   min-height: 0;
   max-height: none;
+  padding: 8px 4px 8px 8px;
 }
 .chat-bare .chat-composer {
   margin-top: auto;
