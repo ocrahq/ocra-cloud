@@ -1,10 +1,10 @@
 import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { SetupState } from "../../src/shared/index.js";
 import { completeAgents } from "./agent-prefs.js";
 import { ApiError, api, type Me, prefetch } from "./api.js";
 import { cacheFor, clearCache } from "./cache.js";
 import { Footer, TopBar } from "./chrome.js";
+import { useInstance } from "./instance.js";
 import { PrefsProvider } from "./prefs.js";
 import { prepareWith, usePath } from "./router.js";
 import { loadLikelyPages, matchRoute, prefetchRoute } from "./routes.js";
@@ -22,19 +22,6 @@ import "./styles.css";
 const Privacy = lazy(() => import("./pages/Privacy.js").then((m) => ({ default: m.Privacy })));
 const Demo = lazy(() => import("./pages/Demo.js").then((m) => ({ default: m.Demo })));
 const Setup = lazy(() => import("./setup/Setup.js").then((m) => ({ default: m.Setup })));
-
-/** A self-hosted server nobody can sign in to yet opens on its settings page; elsewhere /api/setup is missing. */
-function useSetupNeeded(signedOut: boolean): boolean | undefined {
-  const [needed, setNeeded] = useState<boolean | undefined>(undefined);
-  useEffect(() => {
-    if (!signedOut) return;
-    api<SetupState>("/setup").then(
-      (s) => setNeeded(s.needed === true),
-      () => setNeeded(false),
-    );
-  }, [signedOut]);
-  return needed;
-}
 
 function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
@@ -67,7 +54,9 @@ function App() {
     const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1000));
     idle(() => loadLikelyPages(me));
   }, [me]);
-  const setupNeeded = useSetupNeeded(me === null);
+  // A self-hosted server nobody can sign in to yet opens on its settings page.
+  const instance = useInstance();
+  const setupNeeded = instance === undefined ? undefined : instance?.needed === true;
   const found = matchRoute(path, me ?? undefined);
   const { ship } = useShip(me?.autoReview ?? false);
   useEffect(() => {

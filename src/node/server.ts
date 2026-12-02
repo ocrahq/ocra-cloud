@@ -114,6 +114,7 @@ async function start(): Promise<Running> {
       env: ENV,
       needed,
       startedAt,
+      instanceName: vars.INSTANCE_NAME,
       startError,
       health: {
         bindings,

@@ -38,6 +38,8 @@ export type SetupOptions = {
   needed: boolean;
   /** When this configuration started: the page waits for a newer one after a restart. */
   startedAt: number;
+  /** What the pages call this server (INSTANCE_NAME). */
+  instanceName?: string | undefined;
   /** Why the server would not start with these variables; undefined when it would. */
   startError: (vars: Record<string, string>) => string | undefined;
   /** What the health page reads besides the database. */
@@ -56,7 +58,11 @@ export function setupRoute(options: SetupOptions) {
   const route = new Hono<AppEnv>();
 
   route.get("/", (c) =>
-    c.json({ needed: options.needed, startedAt: options.startedAt } satisfies SetupState),
+    c.json({
+      needed: options.needed,
+      startedAt: options.startedAt,
+      ...(options.instanceName ? { instanceName: options.instanceName } : {}),
+    } satisfies SetupState),
   );
 
   route.post("/unlock", jsonBody(z.object({ code: z.string().max(64) })), async (c) => {

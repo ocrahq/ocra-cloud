@@ -1,42 +1,6 @@
-/* Shell: the signed-out top bar, the account menu, the rail and the page panel,
+/* Shell: the top bar's links, the account menu, the rail and the page panel,
    the page bar and its tabs, the settings list, page header, policy, footer,
    save bar. */
-/* Top bar (signed out, data policy) */
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 16px;
-  color: var(--t1);
-  background: color-mix(in srgb, var(--ground) 90%, transparent);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  box-shadow: inset 0 -0.5px 0 var(--hair2);
-}
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  margin-right: 8px;
-  font-weight: 600;
-  font-size: var(--text-lg);
-  letter-spacing: -0.01em;
-  text-decoration: none;
-}
-.brand-tag {
-  font: 400 var(--text-xs) var(--mono);
-  font-variant-ligatures: none;
-  line-height: 16px;
-  color: var(--t3);
-  padding: 1px 6px;
-  border-radius: var(--r-chip);
-  box-shadow: inset 0 0 0 0.5px var(--hair2);
-}
 .spacer {
   flex: 1;
 }

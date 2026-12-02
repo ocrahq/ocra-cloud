@@ -28,9 +28,9 @@ With Docker Compose on one machine: Postgres, the server, and Caddy in front of 
 3. **Go through its steps.** Each one tests its connection with what is typed before it is saved, and says in plain words what failed and what to change:
 
    - **Network:** the company's certificate authority (PEM) and proxy, when GitLab, the sign-in provider or the model gateway sit behind them. The tests of the other steps go through them.
-   - **Sign-in:** the company's OpenID Connect provider (issuer, client id and secret), with the redirect URI to register shown beside the fields, and who may sign in (Who may sign in).
+   - **Sign-in:** the company's OpenID Connect provider (issuer, client id and secret), with the redirect URI to register shown beside the fields, who may sign in (Who may sign in), and the name the sign-in page calls the server.
    - **Code host:** a self-managed GitLab (its application and the review bot's token, [gitlab.md](gitlab.md)), or a GitHub App on github.com or a GitHub Enterprise Server.
-   - **Models:** the company's model gateway (OpenAI chat completions or Anthropic messages), its key, and the model of each tier; the test lists the gateway's models and names any tier's model it does not list.
+   - **Models:** the company's model gateway (OpenAI chat completions or Anthropic messages), its key, the model of each tier and its price (input / output US dollars per million tokens, then cached input), which a review's cost and the spend limits count with; the test lists the gateway's models and names any tier's model it does not list.
    - **Health:** every part tested as the server runs now (below).
 
    Saving keeps the settings in the database, secrets sealed under the master key. **Start again now** applies them: the server starts again in the same process, in a few seconds, and the page waits for it.
@@ -122,7 +122,9 @@ Without Docker: `npm ci && npm run build:web && npm run build:node`, then `node 
 | `METRICS_TOKEN` | for `/metrics` | the bearer token a Prometheus scrape sends (`openssl rand -hex 32`; at least 32 characters, no spaces); `/metrics` answers 404 without it (Health and metrics) |
 | `RETENTION_DAYS` | no | how many days the daily retention keeps an account's records (reviews, gateway calls, the audit log, finished jobs, read marks and the rest of Retention below): a whole number from 30 to 3650, 90 when unset. The server refuses to start with any other value. The `days` a listing accepts and the window `REVIEW_MAX_FINDINGS` counts follow it |
 | `PORT` | no | 8787 |
-| `GATEWAY_DAILY_CALLS`, `REVIEW_DAILY_UPLOADS`, `REVIEW_MAX_FINDINGS`, `DEVICE_DAILY_CODES`, `DEVICE_DAILY_CODES_PER_NETWORK` | no | the Worker's defaults (`wrangler.jsonc`) |
+| `GATEWAY_DAILY_CALLS` | no | 20000 model calls per account per UTC day, a guard against a runaway loop; the hosted service's 500 is sized for strangers |
+| `REVIEW_DAILY_UPLOADS`, `REVIEW_MAX_FINDINGS`, `DEVICE_DAILY_CODES`, `DEVICE_DAILY_CODES_PER_NETWORK` | no | the Worker's defaults (`wrangler.jsonc`) |
+| `INSTANCE_NAME` | no | what the sign-in page and the bar on top call the server, such as "Acme code review" (at most 40 characters); or set it on the setup page (Sign-in). A self-hosted server's signed-out pages leave out the hosted service's copy, early access note and data policy either way |
 
 ### Retention
 
@@ -221,8 +223,8 @@ What a company gateway usually needs:
 - **Model names** are passed as the gateway spells them, with `/`, `:`, `@` and capitals (`ocra-corp/Corp/Qwen3-Coder:32k@v2`).
 - **A private certificate authority** goes in `NODE_EXTRA_CA_CERTS`, and a **proxy** in `HTTPS_PROXY` with `NO_PROXY` for the hosts that are reached directly (Variables). The server's calls to the endpoint and each review's CLI both use them.
 - **Rate limits:** a `429` from the endpoint reaches the CLI as it is, which waits for its `Retry-After` and sends the request again; a quota that outlasts the review ends it with the files it did not reach named.
-- **The daily cap** (`GATEWAY_DAILY_CALLS`, 500 calls per account when unset) is sized for a public service. Raise it for a team that reviews every merge request, or let an account lower its own on the Budget page.
-- **Prices** are yours to declare (`prices`); the server knows none for a company's models.
+- **The daily cap** (`GATEWAY_DAILY_CALLS`, 20000 calls per account when unset) only stops a runaway loop. Lower it for a stricter guard, or let an account lower its own on the Budget page.
+- **Prices** are yours to declare (`prices`, or each model's price on the setup page's Models step); the server knows none for a company's models, and without them a review's cost reads $0 and a spend limit never stops one.
 - **Function calling:** the models must call tools. For an endpoint that refuses them, see the engine's manual (Providers, An endpoint without function calling).
 
 With `DEFAULT_MODELS` naming them, a colleague who signs in for the first time reviews with the company's models without setting anything. The endpoints appear in the console's "Your company" group, and the CLI reaches them through the gateway like any other provider, with the same metering and daily caps. A declaration the server cannot read stops it from starting, naming the field. Keep the filled-in environment file secret when it holds a `key`.
