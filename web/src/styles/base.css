@@ -98,6 +98,8 @@
   --field-edge: 0 0 0 1px var(--input);
   --scrim: rgb(0 0 0 / 0.28);
   --focus: var(--blue);
+  /* What a focus ring takes outside its control: 2 px of line on a 2 px offset. */
+  --ring-room: 4px;
   --d-press: 80ms;
   --d-fast: 120ms;
   --d-move: 160ms;
@@ -266,6 +268,10 @@ input:is([type="checkbox"], [type="radio"]) {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+/* Focus that scrolls a control into a scroll box brings its ring in too. */
+:where(a[href], button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin: var(--ring-room);
 }
 /* A row, tab or tree link reaches the edge of what holds it, and that clips
    a ring drawn outside: these draw it inside. */

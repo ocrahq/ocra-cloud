@@ -268,7 +268,9 @@
 .pull-frame,
 .pull-frame .diff-file {
   scroll-margin-top: var(--pull-clear, 144px);
-  /* Clips to the card's corners without becoming a scroller, so its head can stick. */
+}
+/* Clips to the card's corners without becoming a scroller, so its head can stick. */
+.pull-frame .diff-file {
   overflow: clip;
 }
 /* A file's head stays under the page's head while its diff scrolls by. */
@@ -476,8 +478,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   /* Room for focus rings inside the scroll box. */
-  padding: 2px;
-  margin: -2px;
+  padding: var(--ring-room);
+  margin: calc(-1 * var(--ring-room));
   display: grid;
   align-content: start;
   grid-template-columns: minmax(0, 1fr);

@@ -36,6 +36,13 @@ describe("focus ring", () => {
   );
 });
 
+describe("ring room", () => {
+  it.each(sheets)("%s leaves a box room for focus rings only through --ring-room", (sheet) => {
+    const literal = css(sheet).match(/margin:\s*-[1-4]px;/g) ?? [];
+    expect(literal).toEqual([]);
+  });
+});
+
 describe("colour", () => {
   it.each(sheets)("%s takes its colours from base.css's tokens", (sheet) => {
     const literal =
