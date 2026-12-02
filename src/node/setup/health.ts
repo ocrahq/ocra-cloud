@@ -18,6 +18,8 @@ import type { Settings } from "./settings.js";
 // The server's health page: each part of the deployment tested as it runs
 // now, the settings the environment set included, in plain words.
 
+const RUNNER_GUIDE = "https://github.com/ocrahq/ocra-cloud/blob/main/docs/runner.md";
+
 export type HealthSection = { title: string; checks: Check[] };
 
 export type HealthContext = {
@@ -219,7 +221,8 @@ function reviewChecks(ctx: HealthContext, deep: DeepHealth): Check[] {
             ok: false,
             title: "Review runners",
             detail: "No remote runner asked for work in the last five minutes, so reviews wait.",
-            fix: "Start a runner, or check its log (docs/runner.md).",
+            fix: "Start a runner, or check its log.",
+            guide: { label: "Running a review runner", url: RUNNER_GUIDE },
           }
         : { ok: true, title: "Review runners", detail: "A remote runner asked for work lately." },
     );

@@ -19,6 +19,11 @@ export function CheckList(props: { checks: SetupCheck[]; section?: string }) {
             {c.title !== props.section && <div className="strong">{c.title}</div>}
             <div>{c.detail}</div>
             {c.fix && <div className="muted">{c.fix}</div>}
+            {c.guide && (
+              <a href={c.guide.url} target="_blank" rel="noreferrer">
+                {c.guide.label}
+              </a>
+            )}
           </div>
         </li>
       ))}
