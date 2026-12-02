@@ -26,7 +26,7 @@ export type Answered = ({ answer: unknown } | { failure: RunFailure }) & { detai
 export const MAX_RUN_DETAIL = 602;
 
 type Settler = (
-  source: Pick<WorkSource, "db" | "dailyCalls">,
+  source: Pick<WorkSource, "db" | "dailyCalls"> & Partial<Pick<WorkSource, "platforms" | "bots">>,
   ref: WorkRef,
   answer: unknown,
   now: Date,

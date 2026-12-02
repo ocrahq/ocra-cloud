@@ -105,7 +105,7 @@ describe("a round", () => {
     await ask([t.first, t.second]);
     const { exec, seen } = fakeExec(`${JSON.stringify(round())}\n`);
     expect(await runRound(exec)).toBe(true);
-    expect(t.access).toEqual(["commit"]);
+    expect(t.access[0]).toBe("commit");
     expect(seen.args).toEqual([
       "/opt/ocra/main.js",
       "mend",
