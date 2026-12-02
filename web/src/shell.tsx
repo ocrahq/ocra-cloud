@@ -91,11 +91,10 @@ function placeAs(id: Place, ship: boolean) {
   return renamed ? { ...place, ...renamed } : place;
 }
 
-/** The tab's name for a route: its place's name in the mode the console is in where the route is that place's own tab. */
+/** The tab's name for a route: its place's name in the mode the console is in where the route is the place's first tab. */
 export function routeTitle(route: Route | undefined, ship: boolean): string | undefined {
   if (!route?.tab || !route.place || route.place === "settings") return route?.tab;
-  const place = PLACES.find((p) => p.id === route.place);
-  return place?.label === route.tab ? placeAs(route.place, ship)?.label : route.tab;
+  return placeHome(route.place) === route.path ? placeAs(route.place, ship)?.label : route.tab;
 }
 
 const SETTINGS_ICONS: Record<string, LucideIcon> = {

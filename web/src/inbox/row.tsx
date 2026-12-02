@@ -181,7 +181,8 @@ function PullLink(props: {
       <span className="pull-ref" title={`${r.repo} ${pullNumber(r.platform, r.number)}`}>
         <PlatformMark platform={r.platform} size={14} />
         <span className="pull-ref-text">
-          <RepoPath repo={r.repo} /> <span className="pull-num">{pullNumber(r.platform, r.number)}</span>
+          <RepoPath repo={r.repo} />{" "}
+          <span className="pull-num">{pullNumber(r.platform, r.number)}</span>
         </span>
       </span>
       <span className="pull-review">

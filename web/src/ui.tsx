@@ -21,6 +21,7 @@ import { DayChart } from "./charts/day-chart.js";
 import { compact, num } from "./format.js";
 import { usePickedGlide } from "./glide.js";
 import { Link } from "./router.js";
+import { usePageTitle } from "./title.js";
 
 /** Set by the frame on a place's own tabs, whose bar already names the page. */
 export const NamedByBar = createContext(false);
@@ -355,6 +356,7 @@ export function ActionError(props: { what: string; error: unknown }) {
 const capital = (s: string) => (s.startsWith("ocra") ? s : s.charAt(0).toUpperCase() + s.slice(1));
 
 export function NotFound() {
+  usePageTitle("Page not found");
   return (
     <>
       <PageHead title="Page not found" standalone />
