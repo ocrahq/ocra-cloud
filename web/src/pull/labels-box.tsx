@@ -1,3 +1,4 @@
+import Plus from "lucide-react/icons/plus";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuCheckboxItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import type { PullActionOutcome, PullLabel, PullLabelsView } from "../../../src/shared/index.js";
@@ -50,8 +51,12 @@ export function LabelsBox(props: { pull: Pull; onDone: (o: PullActionOutcome) =>
         {applied.length === 0 && <span className="subtle small">None yet</span>}
         {data.available.length > 0 && (
           <Menu>
-            <MenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
-              Edit
+            <MenuTrigger
+              render={
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Edit labels" />
+              }
+            >
+              <Plus size={14} aria-hidden="true" />
             </MenuTrigger>
             <MenuPopup align="end" className="label-menu">
               {data.available.map((l) => (

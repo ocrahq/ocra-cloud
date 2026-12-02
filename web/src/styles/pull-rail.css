@@ -1,0 +1,121 @@
+/* A pull request's status rail: the merge card, then quiet sections. */
+/* The rail scrolls with the page, never inside itself. What stands between
+   the pull request and its merge, and the merge, are its one card; the rest
+   are quiet sections on the card's keyline, a hairline between them. */
+.pull-overview .card {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+.pull-ship {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gutter);
+  margin-bottom: 16px;
+  padding: var(--gutter);
+  border-radius: var(--r-ctl);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.pull-ship:not(:has(section)) {
+  display: none;
+}
+.pull-rail > .card {
+  padding: 16px var(--gutter);
+  box-shadow: 0 -0.5px 0 var(--hair);
+}
+.pull-rail > :is(.card:first-child, .pull-ship + .card) {
+  box-shadow: none;
+}
+.pull-ship > * + .pull-merge > .card {
+  padding-top: var(--gutter);
+  box-shadow: 0 -0.5px 0 var(--hair);
+}
+.merge-split {
+  display: flex;
+  gap: 4px;
+}
+.merge-split > .grow {
+  flex: 1;
+  min-width: 0;
+}
+.tally {
+  display: flex;
+  gap: 2px;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.tally-part {
+  flex: 1 0 0;
+  background: var(--t4);
+}
+.tally-part.ok {
+  background: var(--green);
+}
+.tally-part.err {
+  background: var(--critical);
+}
+.tally-part.warn {
+  background: var(--warning);
+}
+/* Reviewers and assignees: a login, where they stand, and a way to take them off. */
+.people-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.people-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ctl-h);
+}
+.people-login {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.people-part {
+  padding-top: 12px;
+  border-top: 0.5px solid var(--hair);
+}
+.people-found {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.people-option {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--ctl-h-lg);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-tab);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.people-option:hover {
+  background: var(--tint);
+}
+.people-picker .input {
+  width: 100%;
+}
+/* Inside merge readiness: what the user can do about a branch that fell behind. */
+.update-branch {
+  justify-items: start;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--hair);
+}

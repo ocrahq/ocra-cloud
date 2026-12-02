@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
 import { Button } from "@/components/ui/button";
+import { MenuCheckboxItem, MenuSeparator } from "@/components/ui/menu";
 import type {
   MergeIntentReason,
   MergeIntentState,
@@ -12,6 +13,7 @@ import type {
 import { api, why } from "../api.js";
 import { ago } from "../format.js";
 import { useAction, useLoad } from "../ui.js";
+import { MergeSplit } from "./merge-split.js";
 import { OUTCOME } from "./outcome.js";
 
 // Merge when ready: the platform's own auto-merge, or this server merging
@@ -53,6 +55,10 @@ export function MergeWhenReady(props: {
   head: string;
   method: MergeMethod;
   label: Record<MergeMethod, string>;
+  /** Whether it can still be armed: not once it can merge now. */
+  arm?: boolean;
+  /** The menu's items after its own: the methods, and merging now instead. */
+  options?: ReactNode;
 }) {
   const q = new URLSearchParams({ ...props.pull, number: String(props.pull.number) });
   const { data, reload } = useLoad(
@@ -78,6 +84,7 @@ export function MergeWhenReady(props: {
   };
   const intent = data?.intent;
   const live = intent && (intent.state === "armed" || intent.state === "merging");
+  if (props.arm === false && !intent) return null;
   return (
     <section className="stack merge-when-ready" aria-label="Merge when ready">
       {intent && (
@@ -98,15 +105,29 @@ export function MergeWhenReady(props: {
           Cancel merge when ready
         </Button>
       ) : (
-        <>
-          <label className="check small">
-            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
-            Keep armed on new commits
-          </label>
-          <Button type="button" variant="outline" loading={write.busy} onClick={() => send("POST")}>
-            Merge when ready
-          </Button>
-        </>
+        props.arm !== false && (
+          <MergeSplit
+            options={
+              <>
+                <MenuCheckboxItem checked={keep} closeOnClick={false} onCheckedChange={setKeep}>
+                  Keep armed on new commits
+                </MenuCheckboxItem>
+                {props.options && <MenuSeparator />}
+                {props.options}
+              </>
+            }
+          >
+            <Button
+              type="button"
+              variant="outline"
+              className="grow"
+              loading={write.busy}
+              onClick={() => send("POST")}
+            >
+              Merge when ready
+            </Button>
+          </MergeSplit>
+        )
       )}
       {said && said !== "done" && (
         <p className="error small m-0" role="status">

@@ -265,13 +265,12 @@ describe("a pull request's page", () => {
 
   it("names a rebase the way each platform does", async () => {
     show(undefined, { ...files, mergeMethods: ["rebase"] });
-    expect(await screen.findAllByRole("option", { name: "Rebase and merge" })).not.toHaveLength(0);
+    const merge = async () => within(await screen.findByRole("region", { name: "Merge" }));
+    expect((await merge()).getByText("Rebase and merge")).toBeTruthy();
     cleanup();
     show(undefined, { ...files, mergeMethods: ["rebase"] }, "gitlab");
-    expect(await screen.findAllByRole("option", { name: "Fast-forward merge" })).not.toHaveLength(
-      0,
-    );
-    expect(screen.queryByRole("option", { name: "Rebase and merge" })).toBeNull();
+    expect((await merge()).getByText("Fast-forward merge")).toBeTruthy();
+    expect(screen.queryByText("Rebase and merge")).toBeNull();
   });
 
   it("writes a suggestion on a new line into the review", async () => {
@@ -392,7 +391,7 @@ describe("a pull request's page", () => {
     const box = await screen.findByRole("region", { name: "Labels" });
     expect(within(box).getByText("bug")).toBeTruthy();
     expect(within(box).queryByText("docs")).toBeNull();
-    fireEvent.click(within(box).getByRole("button", { name: "Edit" }));
+    fireEvent.click(within(box).getByRole("button", { name: "Edit labels" }));
     const docs = await screen.findByRole("menuitemcheckbox", { name: "docs" });
     expect(screen.getByRole("menuitemcheckbox", { name: "bug" }).getAttribute("aria-checked")).toBe(
       "true",
