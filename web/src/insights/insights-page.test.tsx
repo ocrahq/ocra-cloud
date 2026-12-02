@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearCache } from "../cache.js";
 import { Insights } from "../pages/Insights.js";
@@ -100,11 +100,15 @@ describe("Insights", () => {
     const security = await screen.findByRole("row", { name: /^Security/ });
     expect(within(security).getByText("75% of 4")).toBeTruthy();
     expect(within(security).getByText("25% of 4")).toBeTruthy();
+    expect(screen.getByText(/· 75% upvoted/)).toBeTruthy();
     const tests = screen.getByRole("row", { name: /^Tests/ });
     expect(within(tests).getAllByText("–")).toHaveLength(2);
-    expect(screen.getByText(/· 75% upvoted/)).toBeTruthy();
-    expect(screen.getByRole("row", { name: /^Warning/ })).toBeTruthy();
-    expect(screen.getByRole("row", { name: /^no-raw-sql \(rule\)/ })).toBeTruthy();
+    const by = (name: string) =>
+      fireEvent.click(within(screen.getByRole("group", { name: "Findings by" })).getByText(name));
+    by("Severity");
+    expect(await screen.findByRole("row", { name: /^Warning/ })).toBeTruthy();
+    by("Rule");
+    expect(await screen.findByRole("row", { name: /^no-raw-sql \(rule\)/ })).toBeTruthy();
     expect(screen.getByRole("row", { name: /^No rule named/ })).toBeTruthy();
     expect(screen.getByText("And 2 more rules, with 10 findings: 67% accepted.")).toBeTruthy();
   });
