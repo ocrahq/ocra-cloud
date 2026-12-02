@@ -20,6 +20,7 @@ import {
   withFiles,
 } from "./env.js";
 import { openDatabase, openHost } from "./host.js";
+import { logJsonLines } from "./json-lines.js";
 import { rateLimitStore } from "./limits.js";
 import { smtpMailer } from "./mailer.js";
 import { installedCliVersion } from "./review-runner.js";
@@ -34,6 +35,8 @@ import { loadSettings } from "./setup/store.js";
 // every variable. The settings page's saved settings fill in what the
 // environment leaves unset; saving them starts the server again in this
 // process, from the database it keeps open.
+
+logJsonLines();
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
