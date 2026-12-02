@@ -160,7 +160,7 @@ export function ReleaseNotes() {
                 checked={range.reviews}
                 onChange={(e) => set({ reviews: e.target.checked })}
               />
-              ocra's review of each
+              ocra's review of each pull request
             </label>
             <Button type="submit" size="sm" loading={draft.busy} disabled={draft.busy || !ready}>
               Draft notes
