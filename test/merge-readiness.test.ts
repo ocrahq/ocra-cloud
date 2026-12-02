@@ -1,7 +1,11 @@
+import { reviewUploadSchema } from "@open-cr-agent/cloud-contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
+import { parseFindings } from "../src/findings.js";
 import { forgetPlatformAnswers } from "../src/platforms/answer-cache.js";
+import { reviewRow } from "../src/reviews.js";
+import { finding, upload } from "./finding-uploads.js";
 import { db, resetDb, signIn } from "./helpers.js";
 import { connectGitlab, GITLAB, githubFake, signInWithGithub } from "./platform-fakes.js";
 import {
@@ -213,6 +217,37 @@ describe("merge readiness on GitHub", () => {
     expect(await offered({ mergeStateStatus: "BLOCKED" })).toBe(false);
     expect(await offered({ mergeStateStatus: "DIRTY", mergeable: "CONFLICTING" })).toBe(false);
     expect(await offered({ mergeStateStatus: "BEHIND", state: "MERGED" })).toBe(false);
+  });
+
+  it("holds the merge on ocra's open critical findings until each is decided, past an unsure one", async () => {
+    githubPull({ rule: null, protection: NOT_PROTECTED, decision: null });
+    const a = await signInWithGithub();
+    const data = scoped(db, await accountId());
+    const before = byKind(await readiness(a.send, "platform=github&repo=octo/api&number=7"));
+    expect(before.critical_findings).toBeUndefined();
+    const { reviewersDropped: _, ...row } = reviewRow(
+      reviewUploadSchema.parse({
+        ...upload("run-critical", []),
+        pullRequest: { repository: "https://github.com/octo/api", number: 7, headSha: HEAD },
+      }),
+    );
+    const { rows } = parseFindings([
+      finding({ fingerprint: "fp-crit" }),
+      finding({ fingerprint: "fp-unsure", lowConfidence: true }),
+      finding({ fingerprint: "fp-warn", severity: "warning" }),
+    ]);
+    const stored = await data.insertReview(row, rows, { dailyUploads: 10, maxFindings: 10 });
+    if (stored.outcome !== "stored") throw new Error(stored.outcome);
+    const held = await readiness(a.send, "platform=github&repo=octo/api&number=7");
+    expect(byKind(held).critical_findings).toEqual([
+      "unmet",
+      `1 critical finding open from ocra's review of ${HEAD.slice(0, 7)}; fix, dismiss or decline it`,
+    ]);
+    expect(held.ready).toBe("unmet");
+    const [crit] = (await data.findingsOf(stored.id)).filter((f) => f.fingerprint === "fp-crit");
+    await data.update("findings", crit?.id ?? "", { status: "dismissed" });
+    const decided = byKind(await readiness(a.send, "platform=github&repo=octo/api&number=7"));
+    expect(decided.critical_findings).toEqual(["met", "No critical finding open"]);
   });
 
   it("lists nothing for a merged pull request and refuses a bad reference", async () => {
