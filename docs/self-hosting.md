@@ -65,14 +65,13 @@ It asks whether to back up first (yes by default; `--yes` backs up without askin
 ./backup.sh
 ```
 
-writes `selfhost/backups/<UTC time>/`: `ocra.dump` (`pg_dump`) and `secrets.tar`, the `secrets` and `db-password` volumes. Keep both, and a copy somewhere else: the database's model and platform keys open only with that master key. To restore into a fresh deployment, start it once (`docker compose up -d`), then:
+writes `selfhost/backups/<UTC time>/`: `ocra.dump` (`pg_dump`) and `secrets.tar`, the `secrets` and `db-password` volumes. Keep both, and a copy somewhere else: the database's model and platform keys open only with that master key. To restore, into this deployment or a fresh one:
 
 ```sh
-docker compose stop ocra
-docker compose run --rm --no-deps -T secrets sh -c 'cd / && tar -xf -' < backups/<time>/secrets.tar
-docker compose exec -T postgres pg_restore -U ocra -d ocra --clean --if-exists < backups/<time>/ocra.dump
-docker compose restart postgres && docker compose up -d
+./restore.sh backups/<time>
 ```
+
+It starts Postgres, stops the server, puts back the `secrets` volume and the database's rows, and starts everything again. The database's password stays the deployment's own, which Postgres took when its data folder was made; the backup's copy of it is only for restoring the volumes themselves. A fresh deployment has a new Caddy authority when `OCRA_TLS` is `internal`: export its root again for the machines that trusted the old one.
 
 Behind your own load balancer instead, run the image alone:
 
