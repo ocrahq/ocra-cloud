@@ -5,7 +5,7 @@ import type { Ledger, LedgerRow } from "../api.js";
 import { useRead } from "../cache.js";
 import { compact, count, num, usd } from "../format.js";
 import { StackTable } from "../stack-table.js";
-import { EmptyNote, LoadError, Loading, Seg } from "../ui.js";
+import { CellName, EmptyNote, LoadError, Loading, Seg } from "../ui.js";
 
 // What the account's model calls used and cost in a calendar month, by UTC
 // day and model, and the month as a CSV to set beside the provider's own
@@ -100,9 +100,7 @@ function Cells(props: { row: LedgerRow }) {
   ];
   return values.map((v, i) => (
     <td key={COLUMNS[i]} className="num">
-      <span className="cell-name" aria-hidden="true">
-        {COLUMNS[i]}
-      </span>
+      <CellName>{COLUMNS[i]}</CellName>
       {v}
     </td>
   ));

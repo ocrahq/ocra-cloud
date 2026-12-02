@@ -12,7 +12,16 @@ import { RepoPath } from "../repo-path.js";
 import { daysParam, Link, navigate } from "../router.js";
 import { StackTable } from "../stack-table.js";
 import { reviewerLabel } from "../trace/model.js";
-import { CountCell, EmptyState, LoadError, Loading, PageHead, Seg, useAction } from "../ui.js";
+import {
+  CellName,
+  CountCell,
+  EmptyState,
+  LoadError,
+  Loading,
+  PageHead,
+  Seg,
+  useAction,
+} from "../ui.js";
 import { VerdictStatus } from "../verdict-status.js";
 
 const RANGES = [7, 30, 90].map(period);
@@ -151,7 +160,7 @@ export function Reviews(props: {
                 : ""}
             </span>
           </div>
-          <div className="table-wrap">
+          <StackTable>
             <table>
               <thead>
                 <tr>
@@ -172,23 +181,28 @@ export function Reviews(props: {
                   .map(([id, r]) => (
                     <tr key={id}>
                       <td>{reviewerLabel(id)}</td>
-                      <CountCell n={r.tasks} />
+                      <CountCell n={r.tasks} name="Tasks" />
                       <td className="num">
+                        <CellName>Failed</CellName>
                         {r.failedTasks ? <span className="error">{r.failedTasks}</span> : 0}
                       </td>
-                      <CountCell n={r.findingsTotal} />
-                      <CountCell n={r.findings.critical} />
-                      <CountCell n={r.fixed} />
-                      <CountCell n={r.dismissed} />
+                      <CountCell n={r.findingsTotal} name="Findings" />
+                      <CountCell n={r.findings.critical} name="Critical" />
+                      <CountCell n={r.fixed} name="Fixed" />
+                      <CountCell n={r.dismissed} name="Dismissed" />
                       <td className="num">
+                        <CellName>Acceptance</CellName>
                         {r.acceptanceRate === null ? "–" : `${Math.round(r.acceptanceRate * 100)}%`}
                       </td>
-                      <td className="num">{usd(r.costUsd)}</td>
+                      <td className="num">
+                        <CellName>Cost</CellName>
+                        {usd(r.costUsd)}
+                      </td>
                     </tr>
                   ))}
               </tbody>
             </table>
-          </div>
+          </StackTable>
         </div>
       )}
 
@@ -238,42 +252,30 @@ export function Reviews(props: {
                       <VerdictStatus verdict={r.verdict} complete={r.complete} brief />
                     </td>
                     <td className="num">
-                      <span className="cell-name" aria-hidden="true">
-                        Critical
-                      </span>
+                      <CellName>Critical</CellName>
                       {r.critical}
                     </td>
                     <td className="num">
-                      <span className="cell-name" aria-hidden="true">
-                        Warning
-                      </span>
+                      <CellName>Warning</CellName>
                       {r.warning}
                     </td>
                     <td className="num">
-                      <span className="cell-name" aria-hidden="true">
-                        Suggestion
-                      </span>
+                      <CellName>Suggestion</CellName>
                       {r.suggestion}
                     </td>
                     <td className="num" title={`${r.filesNotReviewed} not reviewed`}>
-                      <span className="cell-name" aria-hidden="true">
-                        Files
-                      </span>
+                      <CellName>Files</CellName>
                       {r.filesReviewed}
                       {r.filesNotReviewed ? (
                         <span className="subtle">/{r.filesReviewed + r.filesNotReviewed}</span>
                       ) : null}
                     </td>
                     <td className="num">
-                      <span className="cell-name" aria-hidden="true">
-                        Tokens
-                      </span>
+                      <CellName>Tokens</CellName>
                       {compact(r.tokensIn + r.tokensOut)}
                     </td>
                     <td className="num">
-                      <span className="cell-name" aria-hidden="true">
-                        Duration
-                      </span>
+                      <CellName>Duration</CellName>
                       {(r.durationMs / 1000).toFixed(0)}s
                     </td>
                     <td className="num subtle">

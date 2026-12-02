@@ -466,8 +466,22 @@ export function Stat(props: {
 }
 
 /** A count in a table: a zero steps back, so the rows that hold something stand out. */
-export function CountCell(props: { n: number; className?: string }) {
+export function CountCell(props: { n: number; className?: string; name?: string }) {
   const tone = props.n === 0 ? " subtle" : "";
   const extra = props.className ? ` ${props.className}` : "";
-  return <td className={`num${tone}${extra}`}>{num(props.n)}</td>;
+  return (
+    <td className={`num${tone}${extra}`}>
+      {props.name && <CellName>{props.name}</CellName>}
+      {num(props.n)}
+    </td>
+  );
+}
+
+/** A cell's column name, shown only once a StackTable stacks its rows. */
+export function CellName(props: { children: ReactNode }) {
+  return (
+    <span className="cell-name" aria-hidden="true">
+      {props.children}
+    </span>
+  );
 }
