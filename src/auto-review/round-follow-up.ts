@@ -25,7 +25,8 @@ export async function resolveFixedThreads(
   const { platforms, bots } = source;
   if (fingerprints.length === 0 || !platforms || !bots) return 0;
   const platform = platforms.find((p) => p.kind === repo.platform && p.host === repo.host);
-  const bot = platform && (await bots.forRepo(repo).catch(() => null));
+  // Resolving a thread takes write access to the repository, as it does for a person.
+  const bot = platform && (await bots.forRepo(repo, "commit").catch(() => null));
   if (!platform || !bot) return 0;
   const listing = await platform.threads.list(bot.token, repo.fullName, number);
   if (!listing) return 0;

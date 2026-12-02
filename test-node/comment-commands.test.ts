@@ -27,13 +27,20 @@ const MARKER = `<!-- ocra:finding ${"a".repeat(16)} -->`;
 type Sent = { method: string; url: string; body: unknown };
 let s: Server;
 let sent: Sent[];
+let access: (string | undefined)[];
 const writes = () => sent.filter((w) => w.method !== "GET");
 const posted = () => writes().map((w) => (w.body as { body?: string }).body);
 
 beforeEach(async () => {
+  access = [];
   s = await graphServer(dir, `commands-${n++}.db`, "off", undefined, {
     bots: { githubApi: GITHUB_COM.api },
-    tokens: { forRepo: async () => ({ token: "bot-token" }) },
+    tokens: {
+      forRepo: async (_repo: unknown, asked?: string) => {
+        access.push(asked);
+        return { token: "bot-token" };
+      },
+    },
     workers: 0,
   });
   sent = [];
@@ -314,6 +321,7 @@ describe("commands on GitLab", () => {
         body: { body: "Resolved 1 of ocra's open threads." },
       },
     ]);
+    expect(access.at(-1)).toBe("commit");
   });
 
   it("queues tests for the head, and refuses a role below Developer", async () => {
