@@ -1,3 +1,4 @@
+import ArrowRightLeft from "lucide-react/icons/arrow-right-left";
 import { useEffect } from "react";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ShipMode } from "../../../src/shared/index.js";
@@ -5,7 +6,7 @@ import { useToast } from "../toast.js";
 import { ModeMark } from "./mark.js";
 import { beatDone, beatTo, type ModeBeat, openShipSetup, saveShip } from "./state.js";
 
-// The ocra eyes at the top of the rail switch the console between Classic
+// The ocra eyes and the mode's name at the top of the rail switch the console between Classic
 // and Ship mode. The first click, before the setup is done, opens it; later
 // clicks switch straight away with the saved setup, and a toast can take
 // the switch back.
@@ -43,7 +44,7 @@ export function useModeSwitch() {
 const TIP = {
   setup: { title: "Set up Ship mode", body: "ocra takes pull requests to ready to merge" },
   switch: { title: "Switch to Ship mode", body: "Uses your saved setup" },
-  ship: { title: "Ship mode is on", body: "Click to go back to Classic" },
+  ship: { title: "Switch to Classic", body: "Nothing on your repositories changes" },
 };
 
 /**
@@ -66,14 +67,15 @@ export function ModeSwitch(props: { ship: boolean; setUp: boolean | undefined; r
           <button
             type="button"
             className="rail-brand mode-switch"
-            aria-label={`ocra. ${tip.title}`}
+            aria-label={`${props.ship ? "Ship" : "Classic"} mode. ${tip.title}`}
             onClick={click}
           />
         }
       >
         <ModeMark />
         <span className="rail-label">
-          ocra{props.ship && <span className="rail-mode">Ship</span>}
+          {props.ship ? "Ship" : "Classic"}
+          <ArrowRightLeft size={14} className="mode-hint" />
         </span>
       </TooltipTrigger>
       <TooltipPopup side={props.row ? "bottom" : "right"} sideOffset={12}>
