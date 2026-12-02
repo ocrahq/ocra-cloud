@@ -21,6 +21,8 @@ export type LineLook = {
   words: ReadonlyMap<number, WordRange[]>;
   /** Opens the comment box under a line; undefined where lines take no comment. */
   onOpen: ((line: number) => void) | undefined;
+  /** Unified, the one side whose numbers are shown, for a file added or removed whole; null shows both. */
+  oneSide: "old" | "new" | null;
   /** The left-out lines before each hunk's head, by the head's index, and a way to show them. */
   gaps: ReadonlyMap<number, OpenGap>;
   expand: Expand | undefined;
@@ -59,10 +61,14 @@ function UnifiedRow(props: { at: number; look: LineLook }) {
   // The button sits on the number its comment anchors to: old for a removed line, new otherwise.
   return (
     <tr className={`diff-${line.kind}`}>
-      <td className="diff-no">
-        {line.kind === "del" ? number(line.old) : line.kind === "context" ? line.old : ""}
-      </td>
-      <td className="diff-no">{line.kind === "del" ? "" : number(line.new)}</td>
+      {props.look.oneSide !== "new" && (
+        <td className="diff-no">
+          {line.kind === "del" ? number(line.old) : line.kind === "context" ? line.old : ""}
+        </td>
+      )}
+      {props.look.oneSide !== "old" && (
+        <td className="diff-no">{line.kind === "del" ? "" : number(line.new)}</td>
+      )}
       <td className="diff-code" data-at={props.at}>
         <span className="diff-sign" aria-hidden="true">
           {line.kind === "add" ? "+" : line.kind === "del" ? "−" : " "}
