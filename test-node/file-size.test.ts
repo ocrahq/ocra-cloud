@@ -14,7 +14,7 @@ const OVER: Record<string, number> = {
   "src/db/scoped.ts": 677,
   "src/db/retention.ts": 502,
   "web/src/styles/pull.css": 678,
-  "web/src/styles/shell.css": 659,
+  "web/src/styles/shell.css": 588,
   "web/src/styles/code-graph.css": 554,
   "web/src/styles/live.css": 521,
   "test/query-plans.test.ts": 826,
