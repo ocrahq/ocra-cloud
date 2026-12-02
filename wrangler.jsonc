@@ -59,7 +59,8 @@
   // lookups and decisions an account, and an address, may make per minute
   // (/api/device/info and /decide), so a signed-in user cannot guess codes;
   // and an account's uploads, gateway calls, key checks and settings saves
-  // per minute, each kind counted apart (src/rate.ts).
+  // per minute, each kind counted apart (src/rate.ts), and an address's
+  // device token polls and refreshes.
   "ratelimits": [
     { "name": "DEVICE_CODES", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "DEVICE_LOOKUPS", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
