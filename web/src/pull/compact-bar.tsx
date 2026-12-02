@@ -25,6 +25,7 @@ function useScrolledPast(head: HTMLElement | null): boolean {
 
 export function CompactBar(props: {
   head: HTMLElement | null;
+  /** As the platform writes it: "#12" or "!12". */
   number: string;
   title: string;
   status: ReactNode;
@@ -38,7 +39,7 @@ export function CompactBar(props: {
       {shown && (
         <div className="pull-bar">
           <span className="pull-bar-title">
-            <span className="pull-bar-number">#{props.number}</span>
+            <span className="pull-bar-number">{props.number}</span>
             {props.title}
           </span>
           <span className="pull-bar-status">

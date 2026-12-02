@@ -7,6 +7,18 @@ export const PLATFORM_NAME: Record<CodePlatformKind, string> = {
   gitlab: "GitLab",
 };
 
+const NUMBER_MARK: Record<CodePlatformKind, string> = { github: "#", gitlab: "!" };
+
+/** A pull request's number as its platform writes it: "#12" on GitHub, "!12" on GitLab. */
+export const pullNumber = (platform: CodePlatformKind, number: number | string) =>
+  `${NUMBER_MARK[platform] ?? "#"}${number}`;
+
+/** What the platform calls a pull request, in sentence case. */
+export const PULL_NOUN: Record<CodePlatformKind, string> = {
+  github: "Pull request",
+  gitlab: "Merge request",
+};
+
 const PUBLIC_HOST: Record<CodePlatformKind, string> = {
   github: "github.com",
   gitlab: "gitlab.com",

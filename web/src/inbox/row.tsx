@@ -18,6 +18,7 @@ import { EyesMark } from "../eyes.js";
 import { since } from "../format.js";
 import { PersonMark } from "../person-mark.js";
 import { PlatformMark } from "../platform-mark.js";
+import { pullNumber } from "../platform-names.js";
 import { CheckMark } from "../pull/check-mark.js";
 import { pullPath } from "../pull/path.js";
 import { QUEUE_STATE } from "../pull/queue-words.js";
@@ -104,7 +105,7 @@ export function PullRow(props: {
       <button
         type="button"
         className="unread-mark"
-        aria-label={`Mark #${r.number} ${r.unread ? "read" : "unread"}`}
+        aria-label={`Mark ${pullNumber(r.platform, r.number)} ${r.unread ? "read" : "unread"}`}
         title={r.unread ? `${why ?? "Unread"}. Mark read` : "Mark unread"}
         onClick={() => props.onMark(r.unread)}
       />
@@ -177,10 +178,10 @@ function PullLink(props: {
         </span>
       )}
       <PullTalk r={r} />
-      <span className="pull-ref" title={`${r.repo} #${r.number}`}>
+      <span className="pull-ref" title={`${r.repo} ${pullNumber(r.platform, r.number)}`}>
         <PlatformMark platform={r.platform} size={14} />
         <span className="pull-ref-text">
-          <RepoPath repo={r.repo} /> <span className="pull-num">#{r.number}</span>
+          <RepoPath repo={r.repo} /> <span className="pull-num">{pullNumber(r.platform, r.number)}</span>
         </span>
       </span>
       <span className="pull-review">

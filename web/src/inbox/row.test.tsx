@@ -83,6 +83,8 @@ it("names the state of the checks and shows the author with their mark", () => {
   expect(screen.getByRole("img", { name: "A check failed" }).className).toContain("fail");
   expect(document.querySelector(".pull-author .person-mark")?.textContent).toBe("A");
   expect(document.querySelector(".pull-ref")?.textContent).toBe("octo/api #1");
+  standing({ platform: "gitlab" });
+  expect(document.querySelector(".pull-ref")?.textContent).toBe("octo/api !1");
   standing({ author: "ada", authorAvatar: "https://avatars.githubusercontent.com/u/1?v=4" });
   expect(screen.queryByRole("img", { name: /check/i })).toBeNull();
   expect(document.querySelector(".pull-author img")?.getAttribute("src")).toBe(

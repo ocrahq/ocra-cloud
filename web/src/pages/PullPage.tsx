@@ -16,6 +16,7 @@ import { useFixesRead } from "../fixes/use-fixes.js";
 import { useBeside } from "../inbox/queue.js";
 import { usePageCommands } from "../page-commands.js";
 import { PlatformMark } from "../platform-mark.js";
+import { pullNumber } from "../platform-names.js";
 import { PullBatch } from "../pull/batch.js";
 import { SinceBar, sinceFiles, useSince } from "../pull/changes-since.js";
 import { ChecksBox } from "../pull/checks-box.js";
@@ -52,6 +53,7 @@ import { OcraCommands } from "../pull/ocra-commands.js";
 import { OcraReviewBox } from "../pull/ocra-review-box.js";
 import { PullFailed, PullLoading } from "../pull/opening.js";
 import { DONE, type Done, OUTCOME } from "../pull/outcome.js";
+import { PullPageNotes } from "../pull/page-notes.js";
 import { pullPath } from "../pull/path.js";
 import { PeopleCard, usePullPeople } from "../pull/people.js";
 import { AskOcraButton, AskOcraDrawer } from "../pull/pull-chat.js";
@@ -161,9 +163,10 @@ export function PullPage(props: {
   const [headEl, setHeadEl] = useState<HTMLElement | null>(null);
   const [barEl, setBarEl] = useState<HTMLElement | null>(null);
   useClearance(barEl);
-  const where = `${props.repo} #${props.number}`;
+  const numbered = pullNumber(platform, props.number);
+  const where = `${props.repo} ${numbered}`;
   const title = data?.title ?? where;
-  usePageTitle(data?.title ? `#${props.number} ${data.title}` : undefined);
+  usePageTitle(data?.title ? `${numbered} ${data.title}` : undefined);
   useEffect(() => {
     if (!data?.title) return;
     rememberPull({ to: pullPath(platform, props.repo, number), title: data.title, ref: where });
@@ -303,24 +306,14 @@ export function PullPage(props: {
       </header>
       <CompactBar
         head={headEl}
-        number={props.number}
+        number={numbered}
         title={title}
         status={status}
         reviewers={reviewers}
         actions={actions}
         onAnchor={setBarEl}
       />
-      {settled && (
-        <p className="muted small">
-          This pull request is {data.state}: you can still comment on it, but not approve or merge
-          it.
-        </p>
-      )}
-      {data.truncated && (
-        <p className="muted small">
-          This pull request has more changes than one page reads; the rest are on the platform.
-        </p>
-      )}
+      <PullPageNotes platform={platform} state={data.state} truncated={data.truncated} />
       <div className="pull-overview">
         <div className="pull-about">
           <StackPanel

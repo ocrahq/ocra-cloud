@@ -1,9 +1,9 @@
 import type { SearchPullResult, SearchResultsView } from "../../../src/shared/index.js";
 import type { CommandEntry, CommandSection } from "../command-menu.js";
 import { count } from "../format.js";
+import { pullNumber } from "../platform-names.js";
 
-const pullRef = (p: SearchPullResult) =>
-  `${p.repo} ${p.platform === "gitlab" ? "!" : "#"}${p.number}`;
+const pullRef = (p: SearchPullResult) => `${p.repo} ${pullNumber(p.platform, p.number)}`;
 
 const pullEntry = (p: SearchPullResult, within: string): CommandEntry => ({
   label: p.title,

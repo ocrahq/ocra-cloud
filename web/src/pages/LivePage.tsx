@@ -18,6 +18,7 @@ import { ShareDrawer } from "../live/share-drawer.js";
 import { LiveTasks } from "../live/tasks.js";
 import { linkKey, useLive } from "../live/use-live.js";
 import { PlatformMark } from "../platform-mark.js";
+import { PULL_NOUN, pullNumber } from "../platform-names.js";
 import { pullPath } from "../pull/path.js";
 import { Link, navigate } from "../router.js";
 import { SeverityCounts } from "../severity.js";
@@ -127,11 +128,12 @@ export function LivePage(props: { id: string }) {
           )}
           {pull ? (
             <>
-              <dt>{pull.platform === "gitlab" ? "Merge request" : "Pull request"}</dt>
+              <dt>{PULL_NOUN[pull.platform]}</dt>
               <dd className="prop-pull">
                 <PlatformMark platform={pull.platform} size={14} />
                 <Link to={pullPath(pull.platform, pull.repo, pull.number)}>
-                  {pull.repo} <span className="subtle">#{pull.number}</span>
+                  {pull.repo}{" "}
+                  <span className="subtle">{pullNumber(pull.platform, pull.number)}</span>
                 </Link>
               </dd>
             </>

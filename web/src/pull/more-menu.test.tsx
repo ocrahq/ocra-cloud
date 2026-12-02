@@ -7,7 +7,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const pull = { platform: "gitlab", repo: "group/project", number: 3 };
+const pull = { platform: "gitlab", repo: "group/project", number: 3 } as const;
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -53,18 +53,18 @@ it("says a title someone changed since was not overwritten", async () => {
   expect((await screen.findByRole("alert")).textContent).toContain("someone changed it");
 });
 
-it("closes an open pull request and offers to reopen a closed one", async () => {
+it("closes an open merge request and offers to reopen a closed one, in GitLab's words", async () => {
   const fetch = stub(() => Response.json({ outcome: "done" }));
   const onDone = vi.fn();
   const { rerender } = render(
     <PullMoreMenu pull={pull} title="Fix the cache" state="open" onDone={onDone} />,
   );
-  await pick("Close pull request");
+  await pick("Close merge request");
   await waitFor(() => expect(onDone).toHaveBeenCalledWith("State", "done"));
   expect(sentBody(fetch)).toEqual({ url: "/api/pulls/state", body: { ...pull, state: "closed" } });
   rerender(<PullMoreMenu pull={pull} title="Fix the cache" state="closed" onDone={onDone} />);
   fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-  expect(await screen.findByRole("menuitem", { name: "Reopen pull request" })).toBeTruthy();
+  expect(await screen.findByRole("menuitem", { name: "Reopen merge request" })).toBeTruthy();
   expect(screen.queryByRole("menuitem", { name: "Edit title" })).toBeNull();
 });
 

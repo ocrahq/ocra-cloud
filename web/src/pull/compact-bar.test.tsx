@@ -33,7 +33,7 @@ function Page() {
       </header>
       <CompactBar
         head={head}
-        number="482"
+        number="#482"
         title="Cap refunds"
         status={<span>Ready to merge</span>}
         actions={<button type="button">Merge</button>}
