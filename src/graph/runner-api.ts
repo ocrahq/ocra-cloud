@@ -40,10 +40,13 @@ const impact = z.object({
   view: impactViewSchema,
 });
 
-export function graphRunnerApi(remote: RemoteGraphs) {
+/**
+ * Every host that keeps graphs answers a runner's review calls (the newest
+ * graph, the impact it worked out); only one whose runners build the graphs
+ * (`remote`) takes builds.
+ */
+export function graphRunnerApi(remote: RemoteGraphs | undefined) {
   const route = new Hono<AppEnv>();
-  // Base64 holds three bytes in four characters; the rest of the body is counts.
-  const maxBody = Math.ceil((remote.maxGraphBytes * 4) / 3) + 4096;
 
   // The newest graph kept of the repository, gzipped as it is kept: what a build or a review starts from.
   route.get("/repos/:id/graph", async (c) => {
@@ -56,28 +59,32 @@ export function graphRunnerApi(remote: RemoteGraphs) {
     });
   });
 
-  route.post("/builds/:id", jsonBody(z.union([built, failed]), { max: maxBody }), async (c) => {
-    const body = c.req.valid("json");
-    const build = { id: c.req.param("id"), accountId: body.accountId, attempts: body.attempts };
-    const now = new Date();
-    if ("failure" in body) {
-      await failBuild(c.var.db, build, body.failure, now);
-      return c.json({ kept: false });
-    }
-    const { graph: content, files, parsed, reused, skipped } = body;
-    if (Buffer.byteLength(content, "base64") > remote.maxGraphBytes) {
-      await failBuild(c.var.db, build, "too_large", now);
-      return c.json({ kept: false });
-    }
-    const kept = await scoped(c.var.db, build.accountId).graphs.finishBuild(
-      build.id,
-      build.attempts,
-      { content, files, parsed, reused, skipped, truncated: false },
-      now,
-      false,
-    );
-    return c.json({ kept });
-  });
+  if (remote) {
+    // Base64 holds three bytes in four characters; the rest of the body is counts.
+    const maxBody = Math.ceil((remote.maxGraphBytes * 4) / 3) + 4096;
+    route.post("/builds/:id", jsonBody(z.union([built, failed]), { max: maxBody }), async (c) => {
+      const body = c.req.valid("json");
+      const build = { id: c.req.param("id"), accountId: body.accountId, attempts: body.attempts };
+      const now = new Date();
+      if ("failure" in body) {
+        await failBuild(c.var.db, build, body.failure, now);
+        return c.json({ kept: false });
+      }
+      const { graph: content, files, parsed, reused, skipped } = body;
+      if (Buffer.byteLength(content, "base64") > remote.maxGraphBytes) {
+        await failBuild(c.var.db, build, "too_large", now);
+        return c.json({ kept: false });
+      }
+      const kept = await scoped(c.var.db, build.accountId).graphs.finishBuild(
+        build.id,
+        build.attempts,
+        { content, files, parsed, reused, skipped, truncated: false },
+        now,
+        false,
+      );
+      return c.json({ kept });
+    });
+  }
 
   route.post("/impacts", jsonBody(impact, { max: MAX_IMPACT_BYTES }), async (c) => {
     const { accountId, graphRepoId, number, view } = c.req.valid("json");

@@ -11,7 +11,10 @@ import { blobIdOf, CODE_LINES, impactOf, MAX_FILE_BYTES, pullView, withCode } fr
 import { buildView, pullNumber } from "./impact-view.js";
 import type { GraphParser } from "./service.js";
 
-/** GET /:id/impact?pull=N: what pull request N of the graph repository :id reaches, read from its graph on request. */
+/**
+ * GET /:id/impact?pull=N: what pull request N of the graph repository :id
+ * reaches, read from its graph on request, or kept by a remote runner's review.
+ */
 export function impactRoute(parse: GraphParser) {
   const route = new Hono<AppEnv>();
   route.get("/:id/impact", requireSession(["web"]), perMinute("platform"), async (c) => {
@@ -23,12 +26,19 @@ export function impactRoute(parse: GraphParser) {
       (p) => p.kind === repo.platform && p.host === repo.host,
     );
     if (!platform) return apiError(c, "not_found");
-    const token = await accessToken(c.var.data, c.env, platform);
-    if (!token) return apiError(c, "github_user");
-    const [changes, builds, stored] = await Promise.all([
+    const [token, stored] = await Promise.all([
+      accessToken(c.var.data, c.env, platform),
+      c.var.data.graphs.newestGraph(repo.id),
+    ]);
+    // A remote runner keeps what a review found when this host cannot work it out.
+    if (!token || !stored) {
+      const kept = await c.var.data.graphs.keptImpact(repo.id, pull.data);
+      if (kept) return c.body(kept, 200, { "content-type": "application/json" });
+      if (!token) return apiError(c, "github_user");
+    }
+    const [changes, builds] = await Promise.all([
       platform.changes.changes(token, repo.fullName, pull.data),
       c.var.data.graphs.latestBuilds(),
-      c.var.data.graphs.newestGraph(repo.id),
     ]);
     if (!changes) return apiError(c, "not_found");
     const latest = builds.find((b) => b.graphRepoId === repo.id);
