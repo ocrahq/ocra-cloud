@@ -9,6 +9,7 @@ import { graphPath } from "../code-graph/place.js";
 import { ago, bytes, count } from "../format.js";
 import { PLATFORM_NAME, PlatformSelect } from "../platform-names.js";
 import { Link } from "../router.js";
+import { RowMenu } from "../row-menu.js";
 import { StackTable } from "../stack-table.js";
 import { useToast } from "../toast.js";
 import {
@@ -303,11 +304,6 @@ function GraphRow(props: { repo: GraphRepoView; put: (r: GraphRepoView) => void;
             </>
           ) : (
             <>
-              {latest && (
-                <Button variant="outline" size="sm" render={<Link to={graphPath(repo.id)} />}>
-                  Explore
-                </Button>
-              )}
               <Button
                 type="button"
                 variant="outline"
@@ -317,24 +313,23 @@ function GraphRow(props: { repo: GraphRepoView; put: (r: GraphRepoView) => void;
               >
                 {rebuild.busy ? "Queuing…" : "Rebuild"}
               </Button>
-              <Button
-                type="button"
-                variant="destructive-outline"
-                size="sm"
-                disabled={busy || !latest || building(repo)}
-                onClick={() => setConfirm("purge")}
-              >
-                Purge
-              </Button>
-              <Button
-                type="button"
-                variant="destructive-outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => setConfirm("remove")}
-              >
-                Remove
-              </Button>
+              <RowMenu
+                label={`Actions for ${repo.fullName}`}
+                actions={[
+                  {
+                    label: "Purge",
+                    run: () => setConfirm("purge"),
+                    disabled: busy || !latest || building(repo),
+                    destructive: true,
+                  },
+                  {
+                    label: "Remove",
+                    run: () => setConfirm("remove"),
+                    disabled: busy,
+                    destructive: true,
+                  },
+                ]}
+              />
             </>
           )}
         </div>

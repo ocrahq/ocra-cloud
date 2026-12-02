@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offeredRepos } from "./auto-review/add-repo.js";
 import { AutoReview } from "./pages/AutoReview.js";
@@ -264,11 +264,19 @@ describe("the auto review page", () => {
     );
     render(<AutoReview platforms={["github", "gitlab"]} />);
     expect(await screen.findByText(/as project_7_bot/)).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Token" })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Token" }));
+    fireEvent.click(screen.getByRole("button", { name: "Actions for octo/web" }));
+    await screen.findByRole("menuitem", { name: "Checks" });
+    expect(screen.queryByRole("menuitem", { name: "Token" })).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Actions for pay/api" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Token" }));
     expect(screen.getByRole("region", { name: "Access token of pay/api" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Token" }));
-    expect(screen.queryByRole("region", { name: "Access token of pay/api" })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Actions for pay/api" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Hide token" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Access token of pay/api" })).toBeNull(),
+    );
   });
 
   it("sets a repository's review depth", async () => {
