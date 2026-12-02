@@ -67,9 +67,13 @@ beforeEach(async () => {
       return level ? Response.json({ access_level: level }) : new Response(null, { status: 404 });
     }
     if (req.method !== "GET") {
-      sent.push({ method: req.method, url, body: await req.clone().json() });
+      const text = await req.clone().text();
+      sent.push({ method: req.method, url, body: text ? JSON.parse(text) : undefined });
       if (url.startsWith(`${MR}/discussions/`)) return Response.json({ notes: [] });
       return Response.json({ id: 1 }, { status: 201 });
+    }
+    if (url === `${GH}/issues/7/labels?per_page=100`) {
+      return Response.json([{ name: "ocra: fixing" }, { name: "bug" }]);
     }
     if (url === MR) {
       return Response.json({ sha: C2, title: "t", diff_refs: { base_sha: C1, head_sha: C2 } });
@@ -168,6 +172,27 @@ describe("commands on GitHub", () => {
     // A close redelivered after the pull request was reopened and paused again.
     await closed(new Date(Date.now() - 60_000));
     expect(await paused()).toHaveLength(1);
+  });
+
+  it("takes ocra's fixing label off a pull request that closes with it", async () => {
+    const close = (labels: string[]) =>
+      fromGithub("pull_request", {
+        action: "closed",
+        number: 7,
+        pull_request: {
+          title: "t",
+          merged: true,
+          merged_at: new Date().toISOString(),
+          labels: labels.map((name) => ({ name })),
+        },
+        repository,
+      });
+    await close(["bug"]);
+    expect(writes()).toEqual([]);
+    await close(["ocra: fixing", "bug"]);
+    expect(writes()).toEqual([
+      { method: "DELETE", url: `${GH}/issues/7/labels/ocra%3A%20fixing`, body: undefined },
+    ]);
   });
 
   it("lists the pull request's commands and pauses it from the console, never naming the comment", async () => {

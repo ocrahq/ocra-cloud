@@ -18,6 +18,7 @@ import { recordGitlabVersion } from "../pull/versions/hooks.js";
 import { gitlabMerged, gitlabRetargeted } from "../stack-merge/hooks.js";
 import type { AppEnv } from "../types.js";
 import { recordGitlabClose } from "./closes.js";
+import { unlabelGitlabClose } from "./fix-label.js";
 import { recordGitlabFlow } from "./flows.js";
 import { queue } from "./pull-hooks.js";
 import { gitlabNote, queueGitlabNote } from "./replies.js";
@@ -126,7 +127,11 @@ export function autoReviewWebhooks(service: AutoReviewService) {
         await recordGitlabVersion(c.var.db, repo, body);
       }
       await automatePullEvents(c, await gitlabPullEvents(c.var.db, repo, kind, body));
-      if (mr && (await recordGitlabClose(c.var.db, repo, client.url, body))) return 0;
+      if (mr && (await recordGitlabClose(c.var.db, repo, client.url, body))) {
+        const labels = mr.data?.labels?.map((l) => l.title) ?? [];
+        if (mr.data) await unlabelGitlabClose(c, repo, mr.data.object_attributes.iid, labels);
+        return 0;
+      }
       const event = mr?.data;
       if (!event) return 0;
       const a = event.object_attributes;
