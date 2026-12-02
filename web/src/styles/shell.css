@@ -17,46 +17,11 @@
     background-color var(--d-fast) var(--e-std),
     color var(--d-fast) var(--e-std);
 }
-.avatar-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  margin-left: 6px;
-  border: 0;
-  background: transparent;
-  border-radius: var(--r-ctl);
-  padding: 0 8px 0 4px;
-  cursor: pointer;
-  color: var(--t1);
-  transition: background-color var(--d-fast) var(--e-std);
-}
-.avatar-btn.compact {
-  margin: 0;
-  padding: 0;
-  width: 32px;
-  justify-content: center;
-}
 @media (hover: hover) {
-  .toplink:hover,
-  .avatar-btn:hover {
+  .toplink:hover {
     background: var(--fill2);
     color: var(--t1);
   }
-}
-.avatar {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--fill2);
-}
-.account-menu {
-  min-width: 220px;
-}
-.account-menu .menu-head {
-  padding: 6px 8px 8px;
-  border-bottom: 0.5px solid var(--hair2);
-  margin-bottom: 4px;
 }
 
 /* The frame: the rail on the ground, the page on a panel beside it. */

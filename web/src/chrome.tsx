@@ -47,7 +47,9 @@ export function TopBar(props: { me: Me | null }) {
 
 function Avatar(props: { me: Me }) {
   return props.me.avatarUrl === null ? (
-    <span className="avatar" aria-hidden="true" />
+    <span className="avatar" aria-hidden="true">
+      {props.me.login.slice(0, 1).toUpperCase()}
+    </span>
   ) : (
     <img className="avatar" src={props.me.avatarUrl} alt="" />
   );
