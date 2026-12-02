@@ -13,8 +13,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   /* Room for the cards' shadows and focus rings inside the scroll box. */
-  padding: 2px;
-  margin: -2px;
+  padding: var(--ring-room);
+  margin: calc(-1 * var(--ring-room));
   display: grid;
   align-content: start;
   /* A card's widest line must not widen the column over the diffs. */
