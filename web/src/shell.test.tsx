@@ -177,3 +177,15 @@ describe("the tab's name", () => {
     expect(routeTitle(matchRoute("/live", me)?.route, true)).toBe("Live");
   });
 });
+
+describe("the page bar", () => {
+  it("names a pull request by its repository and number, under its place", () => {
+    const path = "/pull/github/octo%2Fapi/7";
+    render(
+      <Frame me={me} route={matchRoute(path)?.route} path={path}>
+        <p>page</p>
+      </Frame>,
+    );
+    expect(document.querySelector(".crumb-here")?.textContent).toBe("api #7");
+  });
+});
