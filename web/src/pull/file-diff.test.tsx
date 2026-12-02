@@ -58,6 +58,12 @@ const show = (
 
 const rowTexts = () => [...document.querySelectorAll("tbody tr")].map((r) => r.textContent ?? "");
 
+it("keeps Viewed's word apart from its ring, which a phone shows alone", () => {
+  show("unified");
+  const viewed = screen.getByRole("checkbox", { name: "Viewed src/refunds/partial.ts" });
+  expect(viewed.closest("label")?.querySelector(".diff-viewed-word")?.textContent).toBe("Viewed");
+});
+
 it("sets the removed line beside the one that replaced it, split", () => {
   show("split");
   const rows = rowTexts();
