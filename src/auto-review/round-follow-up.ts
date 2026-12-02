@@ -47,7 +47,7 @@ export async function resolveFixedThreads(
  * policy fixes findings unasked and nothing else will: a repository whose
  * reviews are automatic reviews the push from its webhook.
  */
-export async function reviewShipRound(
+async function reviewShipRound(
   db: Db,
   data: Scoped,
   repo: Row<"reviewRepos">,
