@@ -5,7 +5,8 @@ import { api, why } from "../api.js";
 import { useRead } from "../cache.js";
 import { ago } from "../format.js";
 import { Link } from "../router.js";
-import { EmptyState, LoadError, Loading, PageHead, useAction } from "../ui.js";
+import { StackTable } from "../stack-table.js";
+import { CellName, EmptyState, LoadError, Loading, PageHead, useAction } from "../ui.js";
 
 // What the account remembers (ADR-0028, 4): applied with a repository's own
 // .ocra/memory.json, which wins on a conflict.
@@ -69,7 +70,7 @@ export function Memory() {
               ones; reviews apply them all.
             </p>
           )}
-          <div className="table-wrap">
+          <StackTable>
             <table>
               <thead>
                 <tr>
@@ -90,8 +91,14 @@ export function Memory() {
                       <div>{m.title ?? <span className="subtle">(title removed)</span>}</div>
                       <div className="mono subtle small">{m.file ?? m.fingerprint}</div>
                     </td>
-                    <td className="text">{m.reason}</td>
-                    <td className="muted">{ago(m.createdAt)}</td>
+                    <td className="text">
+                      <CellName>Reason</CellName>
+                      {m.reason}
+                    </td>
+                    <td className="muted">
+                      <CellName>Added</CellName>
+                      {ago(m.createdAt)}
+                    </td>
                     <td className="num">
                       <button
                         type="button"
@@ -107,7 +114,7 @@ export function Memory() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </StackTable>
         </div>
       )}
     </>

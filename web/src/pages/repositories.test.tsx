@@ -103,6 +103,18 @@ describe("a reviewed repository", () => {
     expect(screen.getByRole("button", { name: "Rename octo/api" })).toBeTruthy();
   });
 
+  it("sits in a table that stacks its rows, its counts named, where a phone is too narrow", async () => {
+    serve(
+      [platform({ platform: "github", host: "github.com", linked: true })],
+      [repo({ pulledFrom: { host: "github.com", repo: "octo/api" } })],
+    );
+    const { container } = render(<Repositories me={ME} />);
+    expect(await screen.findByText("octo/api")).toBeTruthy();
+    expect(container.querySelector(".table-wrap.stack table")).toBeTruthy();
+    const names = [...container.querySelectorAll("td .cell-name")].map((e) => e.textContent);
+    expect(names).toEqual(["Reviews", "Findings", "Open"]);
+  });
+
   it("takes the platform's name for its hash, and stores it for every page", async () => {
     const posted = serve(
       [

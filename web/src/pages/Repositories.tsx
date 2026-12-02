@@ -14,6 +14,7 @@ import { PlatformMark } from "../platform-mark.js";
 import { PLATFORM_NAME, platformOn } from "../platform-names.js";
 import { Link } from "../router.js";
 import { PLATFORM_DOCS } from "../site.js";
+import { StackTable } from "../stack-table.js";
 import {
   CountCell,
   EmptyState,
@@ -408,7 +409,7 @@ export function Repositories(props: { me: Me }) {
         </div>
       ) : (
         <div className="section card">
-          <div className="table-wrap">
+          <StackTable>
             <table>
               <thead>
                 <tr>
@@ -435,9 +436,9 @@ export function Repositories(props: { me: Me }) {
                         saved={reload}
                       />
                     </td>
-                    <CountCell n={r.reviews} />
-                    <CountCell n={r.findings} />
-                    <CountCell n={r.openFindings} />
+                    <CountCell n={r.reviews} name="Reviews" />
+                    <CountCell n={r.findings} name="Findings" />
+                    <CountCell n={r.openFindings} name="Open" />
                     <td className="muted hide-narrow">
                       {r.lastReviewAt ? ago(r.lastReviewAt) : "Never"}
                     </td>
@@ -445,7 +446,7 @@ export function Repositories(props: { me: Me }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </StackTable>
         </div>
       )}
     </>
