@@ -65,13 +65,16 @@ describe("the code graphs page", () => {
     );
     expect(screen.getByRole("button", { name: "Rebuild" }).hasAttribute("disabled")).toBe(true);
     // A purge leaves a running build to finish, so the row would not be empty.
-    expect(screen.getByRole("button", { name: "Purge" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Actions for octo/api" }));
+    const purge = await screen.findByRole("menuitem", { name: "Purge" });
+    expect(purge.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("purges a graph only after a second click, and puts it back when the server refuses", async () => {
     const fetch = fakeApi([repo({})]);
     render(<CodeGraphs policy="keep" platforms={["github", "gitlab"]} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Purge" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for octo/api" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Purge" }));
     expect(fetch).not.toHaveBeenCalledWith("/api/graphs/repos/g1/graphs", expect.anything());
     fireEvent.click(screen.getByRole("button", { name: "Delete graphs" }));
     await waitFor(() =>

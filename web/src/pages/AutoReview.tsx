@@ -1,7 +1,6 @@
 import FolderGit2 from "lucide-react/icons/folder-git-2";
 import { Fragment, useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
-import { Button } from "@/components/ui/button";
 import {
   type AutoReviewRepoView,
   type CodePlatformKind,
@@ -31,6 +30,7 @@ import { PLATFORM_NAME } from "../platform-names.js";
 import { pullPath } from "../pull/path.js";
 import { ReviewTargetsCard } from "../review-targets/targets-card.js";
 import { Link } from "../router.js";
+import { type RowAction, RowMenu } from "../row-menu.js";
 import { LevelMenu } from "../ship/level-menu.js";
 import { RepoShip } from "../ship/repo-ship.js";
 import { useShip } from "../ship/state.js";
@@ -64,6 +64,10 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
   const [open, setOpen] = useState<{ id: string; panel: Panel } | null>(null);
   const shows = (id: string, panel: Panel) => open?.id === id && open.panel === panel;
   const toggle = (id: string, panel: Panel) => setOpen(shows(id, panel) ? null : { id, panel });
+  const panelAction = (id: string, panel: Panel, name: string): RowAction => ({
+    label: shows(id, panel) ? `Hide ${name.toLowerCase()}` : name,
+    run: () => toggle(id, panel),
+  });
   const remove = useAction((id: string) =>
     api(`/auto-review/repos/${encodeURIComponent(id)}`, { method: "DELETE" }),
   );
@@ -81,39 +85,6 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
       <RunnerStatus />
       <LimitReachedNotice />
       <NoKeyNotice />
-      <AddRepo
-        platforms={props.platforms}
-        full={(data?.repos.length ?? 0) >= 100}
-        listed={listed}
-        enrolled={data?.repos ?? []}
-        onAdded={(a) => {
-          // The App already sends this repository's events: nothing is left to do on GitHub.
-          setAdded(a.repo.platform === "github" && listedOn(listed, a.repo) ? null : a);
-          reload();
-        }}
-      />
-      {props.platforms.includes("github") && (
-        <>
-          <BulkEnroll
-            platform="github"
-            listed={listed}
-            enrolled={data?.repos ?? []}
-            onAdded={reload}
-          />
-          <AutoEnroll />
-        </>
-      )}
-      {props.platforms.includes("gitlab") && (
-        <>
-          <BulkEnroll
-            platform="gitlab"
-            listed={listed}
-            enrolled={data?.repos ?? []}
-            onAdded={reload}
-          />
-          <GroupEnroll />
-        </>
-      )}
       {added && <Hook added={added} onDone={() => setAdded(null)} />}
       {remove.error !== null && <ActionError what="remove it" error={remove.error} />}
       {error && !data ? (
@@ -123,7 +94,7 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
       ) : data.repos.length === 0 ? (
         <div className="card">
           <EmptyState icon={FolderGit2} title="No repositories yet">
-            Add one above. ocra reviews its pull requests when you ask, or each one as it opens once
+            Add one below. ocra reviews its pull requests when you ask, or each one as it opens once
             you switch Automatic on.
           </EmptyState>
         </div>
@@ -177,77 +148,29 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
                       <td>
                         <LastJob r={r} />
                       </td>
-                      <td className="num nobreak">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          aria-expanded={shows(r.id, "checks")}
-                          onClick={() => toggle(r.id, "checks")}
-                        >
-                          Checks
-                        </Button>{" "}
-                        {ship ? (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            aria-expanded={shows(r.id, "ship")}
-                            onClick={() => toggle(r.id, "ship")}
-                          >
-                            Ship options
-                          </Button>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            aria-expanded={shows(r.id, "fixes")}
-                            onClick={() => toggle(r.id, "fixes")}
-                          >
-                            Fixes
-                          </Button>
-                        )}{" "}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          aria-expanded={shows(r.id, "restack")}
-                          onClick={() => toggle(r.id, "restack")}
-                        >
-                          Restack
-                        </Button>{" "}
-                        {r.platform === "gitlab" && (
-                          <>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              aria-expanded={shows(r.id, "token")}
-                              onClick={() => toggle(r.id, "token")}
-                            >
-                              Token
-                            </Button>{" "}
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              aria-expanded={shows(r.id, "webhook")}
-                              onClick={() => toggle(r.id, "webhook")}
-                            >
-                              Webhook
-                            </Button>{" "}
-                          </>
-                        )}
-                        <Button
-                          type="button"
-                          variant="destructive-outline"
-                          size="sm"
-                          disabled={remove.busy}
-                          onClick={() => drop(r.id)}
-                        >
-                          Remove
-                        </Button>
+                      <td className="num">
+                        <RowMenu
+                          label={`Actions for ${r.fullName}`}
+                          actions={[
+                            panelAction(r.id, "checks", "Checks"),
+                            ship
+                              ? panelAction(r.id, "ship", "Ship options")
+                              : panelAction(r.id, "fixes", "Fixes"),
+                            panelAction(r.id, "restack", "Restack"),
+                            ...(r.platform === "gitlab"
+                              ? [
+                                  panelAction(r.id, "token", "Token"),
+                                  panelAction(r.id, "webhook", "Webhook"),
+                                ]
+                              : []),
+                            {
+                              label: "Remove",
+                              run: () => void drop(r.id),
+                              disabled: remove.busy,
+                              destructive: true,
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                     {shows(r.id, "checks") && (
@@ -299,6 +222,41 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
           </StackTable>
         </div>
       )}
+      <div className="section">
+        <AddRepo
+          platforms={props.platforms}
+          full={(data?.repos.length ?? 0) >= 100}
+          listed={listed}
+          enrolled={data?.repos ?? []}
+          onAdded={(a) => {
+            // The App already sends this repository's events: nothing is left to do on GitHub.
+            setAdded(a.repo.platform === "github" && listedOn(listed, a.repo) ? null : a);
+            reload();
+          }}
+        />
+        {props.platforms.includes("github") && (
+          <>
+            <BulkEnroll
+              platform="github"
+              listed={listed}
+              enrolled={data?.repos ?? []}
+              onAdded={reload}
+            />
+            <AutoEnroll />
+          </>
+        )}
+        {props.platforms.includes("gitlab") && (
+          <>
+            <BulkEnroll
+              platform="gitlab"
+              listed={listed}
+              enrolled={data?.repos ?? []}
+              onAdded={reload}
+            />
+            <GroupEnroll />
+          </>
+        )}
+      </div>
       <ReviewTargetsCard />
     </>
   );
