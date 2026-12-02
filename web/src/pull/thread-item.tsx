@@ -2,6 +2,7 @@ import History from "lucide-react/icons/history";
 import { type KeyboardEvent, useState } from "react";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   MAX_THREAD_REPLY_CHARS,
   type ReviewThreadView,
@@ -153,13 +154,18 @@ function Reply(props: { send: (body: string) => Promise<boolean> }) {
         onKeyDown={onKeyDown}
       />
       <div className="row-gap">
-        <Button size="sm" disabled={!body.trim()} onClick={send}>
-          Send reply
-        </Button>
+        <Tooltip>
+          <TooltipTrigger render={<Button size="sm" disabled={!body.trim()} onClick={send} />}>
+            Send reply
+          </TooltipTrigger>
+          <TooltipPopup>
+            Send reply
+            <KeyCaps keys="Mod+Enter" className="tip-key" />
+          </TooltipPopup>
+        </Tooltip>
         <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        <KeyCaps keys="Mod+Enter" />
       </div>
     </div>
   );

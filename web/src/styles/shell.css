@@ -98,18 +98,15 @@
 .rail-link:hover {
   color: var(--t1);
 }
-/* The marks keep their size in a closed rail; a place's name and its keys appear once it is open, not while it widens over them. */
+/* The marks keep their size in a closed rail; a place's name appears once it is open, not while it widens over it. */
 .rail :is(.rail-brand, .rail-link, .avatar-btn) > :not(.rail-label) {
   flex: none;
 }
-.rail :is(.rail-brand, .rail-link, .avatar-btn) > :is(.rail-label, .rail-key) {
+.rail :is(.rail-brand, .rail-link, .avatar-btn) > .rail-label {
   opacity: 0;
   transition: opacity var(--d-fast) var(--e-std);
 }
-.rail-key {
-  margin-left: auto;
-}
-.rail:is(:hover, :has(:focus-visible)) :is(.rail-label, .rail-key) {
+.rail:is(:hover, :has(:focus-visible)) .rail-label {
   opacity: 1;
 }
 .rail .avatar-btn.compact {
@@ -126,7 +123,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .rail,
-  .rail :is(.rail-label, .rail-key) {
+  .rail .rail-label {
     transition: none;
   }
 }
@@ -368,7 +365,7 @@
     border-radius: 0;
     box-shadow: none;
   }
-  .rail :is(.rail-label, .rail-key) {
+  .rail .rail-label {
     display: none;
   }
   .rail-brand {

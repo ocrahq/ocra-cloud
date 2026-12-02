@@ -94,7 +94,7 @@ describe("theme", () => {
 });
 
 describe("rail", () => {
-  it("carries each place's name and keys, which show as the rail opens", () => {
+  it("carries each place's name, and leaves its keys to the tip", () => {
     history.replaceState(null, "", "/");
     render(
       <Frame me={me} route={matchRoute("/")?.route} path="/">
@@ -104,7 +104,7 @@ describe("rail", () => {
     const insights = screen.getByRole("link", { name: "Insights" });
     expect(insights.getAttribute("title")).toBeNull();
     expect(insights.querySelector(".rail-label")?.textContent).toBe("Insights");
-    expect(insights.querySelector(".rail-key")?.textContent).toBe("gn");
+    expect(insights.querySelector("kbd")).toBeNull();
   });
 
   it("lets go of a link clicked with the pointer, so it closes when the pointer leaves", () => {
