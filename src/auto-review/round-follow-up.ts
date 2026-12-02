@@ -1,7 +1,7 @@
 import type { Db } from "../db/client.js";
 import type { Row, Scoped } from "../db/scoped.js";
 import { errorName, logError } from "../log.js";
-import { findingStarting } from "../platforms/threads.js";
+import { resolveOcraThreads } from "../platforms/own-threads.js";
 import { fixPolicy } from "./ship.js";
 import type { WorkSource } from "./work.js";
 
@@ -9,9 +9,6 @@ import type { WorkSource } from "./work.js";
 // findings it fixed are resolved, as a person would once they saw the fix,
 // and in Ship mode the new head is reviewed again even where reviews are not
 // automatic, since otherwise the loop would wait on nobody.
-
-/** Threads one round resolves at most; more is a person's to tidy. */
-const MAX_RESOLVED = 20;
 
 type Platforms = Partial<Pick<WorkSource, "platforms" | "bots">>;
 
@@ -28,19 +25,9 @@ export async function resolveFixedThreads(
   // Resolving a thread takes write access to the repository, as it does for a person.
   const bot = platform && (await bots.forRepo(repo, "commit").catch(() => null));
   if (!platform || !bot) return 0;
-  const listing = await platform.threads.list(bot.token, repo.fullName, number);
-  if (!listing) return 0;
-  const fixed = new Set(fingerprints);
-  const open = listing.threads.filter((t) => {
-    const finding = findingStarting(t.comments[0]?.body ?? "");
-    return !t.resolved && t.canResolve && finding !== undefined && fixed.has(finding);
-  });
-  let resolved = 0;
-  for (const thread of open.slice(0, MAX_RESOLVED)) {
-    const done = await platform.threads.resolve(bot.token, repo.fullName, number, thread.id, true);
-    if (done?.outcome === "done") resolved++;
-  }
-  return resolved;
+  const only = new Set(fingerprints);
+  const done = await resolveOcraThreads(platform.threads, bot.token, repo.fullName, number, only);
+  return done?.resolved ?? 0;
 }
 
 /**

@@ -176,8 +176,8 @@ export function githubThreads(
       const listing = await read(token, fullName, number);
       if (!listing) return null;
       const found = listing.threads.find((t) => t.id === thread);
-      // GitHub says whether the viewer may; one who may not is refused unsent.
-      if (!found || (found.resolved !== resolved && !found.canResolve)) return actionOf("refused");
+      // viewerCanResolve is not asked: it reads false for an App's token that may resolve.
+      if (!found) return actionOf("refused");
       const findings = findingsOfThread(found);
       if (found.resolved === resolved) return actionOf("done", findings);
       const answer = await post(token)<Mutated>({

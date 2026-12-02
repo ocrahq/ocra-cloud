@@ -7,9 +7,9 @@ import { type Scoped, scoped } from "../db/scoped.js";
 import { defer } from "../defer.js";
 import type { BotCredential } from "../platforms/bot.js";
 import { COMMIT_ID } from "../platforms/contents.js";
+import { resolveOcraThreads } from "../platforms/own-threads.js";
 import { type CodePlatform, repoIdentity } from "../platforms/platform.js";
 import { platformsOf } from "../platforms/registry.js";
-import { findingStarting } from "../platforms/threads.js";
 import { openAtHead } from "../pull/open-findings.js";
 import { type CommentCommand, MAX_DAILY_FIX_REQUESTS, MAX_MEND_REQUEST } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
@@ -27,8 +27,6 @@ import { fixPolicy } from "./ship.js";
 
 /** Platform calls one command makes: a token, the author's access, the work and the answer. */
 const MAX_CALLS = 40;
-/** Threads one `@ocra-cloud resolve` resolves; a second resolves the rest. */
-const MAX_RESOLVED = 20;
 
 const WORDS: Record<string, CommentCommand> = {
   review: "review",
@@ -210,19 +208,12 @@ async function generate(run: Run, number: number, kind: "tests" | "docstrings"):
 }
 
 async function resolve({ platform, bot, repo }: Run, number: number): Promise<Answer> {
-  const listing = await platform.threads.list(bot.token, repo.fullName, number);
-  if (!listing) return { ok: false, text: "ocra could not read this pull request's threads." };
-  const open = listing.threads.filter(
-    (t) => !t.resolved && t.canResolve && findingStarting(t.comments[0]?.body ?? "") !== undefined,
-  );
-  let resolved = 0;
-  for (const thread of open.slice(0, MAX_RESOLVED)) {
-    const done = await platform.threads.resolve(bot.token, repo.fullName, number, thread.id, true);
-    if (done?.outcome === "done") resolved++;
-  }
-  const left = open.length - resolved;
+  const done = await resolveOcraThreads(platform.threads, bot.token, repo.fullName, number);
+  if (!done) return { ok: false, text: "ocra could not read this pull request's threads." };
+  const { open, resolved } = done;
+  const left = open - resolved;
   const text =
-    open.length === 0
+    open === 0
       ? "ocra has no open threads on this pull request."
       : `Resolved ${resolved} of ocra's open threads.${left > 0 ? ` ${left} still open: \`@ocra-cloud resolve\` again for the rest.` : ""}`;
   return { ok: left === 0 || resolved > 0, text };

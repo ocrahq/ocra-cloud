@@ -93,6 +93,8 @@ describe("the threads of the findings a round fixed", () => {
             thread("t2", B),
             thread("t3", A, { resolved: true }),
             thread("t4", A, { comments: [{ body: `> <!-- ocra:finding ${A} -->` }] }),
+            // GitHub reads viewerCanResolve false for the App's own threads.
+            thread("t5", A, { canResolve: false }),
           ],
         }),
         resolve: async (token: string, _r: string, _n: number, id: string) => {
@@ -106,8 +108,8 @@ describe("the threads of the findings a round fixed", () => {
     } as unknown as ReturnType<typeof t.reader>["bots"];
     const source = { platforms: [platform], bots };
     const r: Row<"reviewRepos"> = await repo();
-    expect(await resolveFixedThreads(source, r, 7, [A])).toBe(1);
-    expect(resolved).toEqual(["t1:commit"]);
+    expect(await resolveFixedThreads(source, r, 7, [A])).toBe(2);
+    expect(resolved).toEqual(["t1:commit", "t5:commit"]);
     expect(await resolveFixedThreads(source, r, 7, [])).toBe(0);
   });
 });

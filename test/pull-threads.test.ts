@@ -244,9 +244,12 @@ describe("a GitHub pull request's threads", () => {
     expect(sent.filter((s) => s.body.query?.startsWith("mutation"))).toHaveLength(2);
   });
 
-  it("refuses unsent a resolve GitHub says the viewer may not make", async () => {
+  it("asks GitHub to resolve even where viewerCanResolve reads false, as it does for an App", async () => {
     const sent = platform({
-      [`POST ${GRAPHQL}`]: () => listed(HEAD, [thread({ viewerCanResolve: false }, [])]),
+      [`POST ${GRAPHQL}`]: (body: Sent["body"]) =>
+        body.query?.startsWith("mutation")
+          ? Response.json({ data: {} })
+          : listed(HEAD, [thread({ viewerCanResolve: false }, [])]),
     });
     const a = await signInWithGithub();
     const res = await post(a, "/api/pulls/resolve-thread", {
@@ -254,8 +257,8 @@ describe("a GitHub pull request's threads", () => {
       thread: "T1",
       resolved: true,
     });
-    expect(await res.json()).toEqual({ outcome: "refused" });
-    expect(sent.filter((s) => s.body.query?.startsWith("mutation"))).toEqual([]);
+    expect(await res.json()).toEqual({ outcome: "done" });
+    expect(sent.filter((s) => s.body.query?.startsWith("mutation"))).toHaveLength(1);
   });
 
   it("answers GitHub's refusal to resolve as one", async () => {
