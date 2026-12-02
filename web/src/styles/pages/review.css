@@ -105,6 +105,9 @@
   font-size: var(--text-2xl);
   line-height: 28px;
 }
+.review-title + .live-empty {
+  margin-top: 16px;
+}
 .review-tabs {
   display: flex;
   align-items: center;

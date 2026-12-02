@@ -206,22 +206,24 @@ export function LivePage(props: { id: string }) {
           <span className="subtle small">{r.title && r.repo ? of(r) : sourceLabel(r.source)}</span>
           <h1>{titleOf(r, progress.target)}</h1>
         </div>
-        <div className="review-tabs" hidden={ended && findings.length === 0}>
-          <span className="quiet-label" role="status">
-            {ended
-              ? `${findings.length} finding${findings.length === 1 ? "" : "s"}`
-              : [
-                  findings.length > 0 || checking === 0
-                    ? `${findings.length} confirmed so far`
-                    : null,
-                  checking > 0
-                    ? `${checking} ${findings.length > 0 ? "more " : ""}being checked`
-                    : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-          </span>
-        </div>
+        {!(ended && findings.length === 0) && (
+          <div className="review-tabs">
+            <span className="quiet-label" role="status">
+              {ended
+                ? `${findings.length} finding${findings.length === 1 ? "" : "s"}`
+                : [
+                    findings.length > 0 || checking === 0
+                      ? `${findings.length} confirmed so far`
+                      : null,
+                    checking > 0
+                      ? `${checking} ${findings.length > 0 ? "more " : ""}being checked`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+            </span>
+          </div>
+        )}
         {findings.length === 0 ? (
           <p className={`live-empty${ended ? " is-done" : ""}`}>
             {ended ? (
@@ -233,7 +235,7 @@ export function LivePage(props: { id: string }) {
               <strong>{ended ? "No findings" : "No confirmed findings yet"}</strong>
               <span className="subtle">
                 {ended
-                  ? "Nothing in this change needs your attention."
+                  ? "ocra read the change and reported nothing."
                   : "A critical finding appears here as soon as it is confirmed; the rest follow when the review ends."}
               </span>
             </span>
