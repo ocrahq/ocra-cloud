@@ -241,7 +241,7 @@ export function runnerApi(access: RunnerAccess) {
     return c.json({ ok: true });
   });
 
-  if (access.graphs?.remote) route.route("/graphs", graphRunnerApi(access.graphs.remote));
+  if (access.graphs) route.route("/graphs", graphRunnerApi(access.graphs.remote));
 
   return route;
 }
