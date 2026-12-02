@@ -79,8 +79,8 @@ describe("Insights' numbers", () => {
   it("link to the reviews of the period and the findings they count", async () => {
     serve();
     render(<Insights runner={false} platforms={["github"]} />);
-    const critical = await screen.findByRole("link", { name: /^Critical/ });
-    expect(critical.getAttribute("href")).toBe("/findings?status=all&severity=critical");
+    const findings = await screen.findByRole("link", { name: /^Findings/ });
+    expect(findings.getAttribute("href")).toBe("/findings?status=all");
     expect(screen.getByRole("link", { name: /^Reviews/ }).getAttribute("href")).toBe(
       "/reviews?days=30",
     );

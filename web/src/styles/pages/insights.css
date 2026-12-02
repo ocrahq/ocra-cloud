@@ -113,3 +113,16 @@
     grid-column: 2;
   }
 }
+
+/* What the figures count, for the reader who asks: folded under the tables, not set between them. */
+.counted {
+  color: var(--t2);
+  font-size: var(--text-sm);
+}
+.counted > summary {
+  font-weight: 500;
+}
+.counted > p {
+  max-width: 76ch;
+  margin: 8px 0 0;
+}
