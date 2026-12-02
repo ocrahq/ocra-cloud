@@ -12,4 +12,11 @@ describe("markup", () => {
     const unnamed = views.filter((f) => /<th\s*\/>|<th>\s*<\/th>/.test(readFileSync(f, "utf8")));
     expect(unnamed.map((f) => relative(root, f))).toEqual([]);
   });
+
+  it("sets a person's login in the text face, never mono, which is for literals", () => {
+    const mono = views.filter((f) =>
+      /className="mono[^"]*">\{[\w.]*login\}/.test(readFileSync(f, "utf8")),
+    );
+    expect(mono.map((f) => relative(root, f))).toEqual([]);
+  });
 });

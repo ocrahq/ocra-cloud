@@ -11,6 +11,7 @@ import type {
 } from "../../../src/shared/index.js";
 import { api, why } from "../api.js";
 import { IconButton } from "../icon-button.js";
+import { PersonMark } from "../person-mark.js";
 import { useAction, useLoad } from "../ui.js";
 import { OUTCOME } from "./outcome.js";
 import { PeoplePicker } from "./people-picker.js";
@@ -46,7 +47,8 @@ function Person(props: {
   const state = props.state && REVIEWER_STATE[props.state];
   return (
     <li>
-      <span className="mono people-login">{props.login}</span>
+      <PersonMark login={props.login} />
+      <span className="people-login">{props.login}</span>
       {state && <Status tone={state.tone}>{state.text}</Status>}
       {props.onRemove && (
         <button
