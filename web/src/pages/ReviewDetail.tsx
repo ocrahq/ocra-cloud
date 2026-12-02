@@ -303,7 +303,7 @@ function Properties(props: { r: Review }) {
             {r.prRepository && r.prNumber ? (
               <>
                 <dt>{r.source === "gitlab" ? "Merge request" : "Pull request"}</dt>
-                <dd>{`${r.prRepository}#${r.prNumber}`}</dd>
+                <dd>{`${r.prRepository} #${r.prNumber}`}</dd>
               </>
             ) : null}
             <dt>Source</dt>

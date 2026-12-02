@@ -127,7 +127,7 @@ export function Automations(props: { me: Me }) {
         <div className="card">
           <EmptyState
             icon={Zap}
-            title="No rules yet"
+            title="No automation rules yet"
             action={
               editing === null && (
                 <Button onClick={() => setEditing("new")}>

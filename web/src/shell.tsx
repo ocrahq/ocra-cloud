@@ -37,7 +37,7 @@ import {
 import { Menu, MenuLinkItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Me } from "./api.js";
-import { AccountMenu, signOut } from "./chrome.js";
+import { AccountMenu, focusBackForKeys, signOut } from "./chrome.js";
 import { CommandMenu, type CommandSection } from "./command-menu.js";
 import { EyesMark } from "./eyes.js";
 import { useHoverGlide, usePickedGlide } from "./glide.js";
@@ -80,6 +80,13 @@ function placeAs(id: Place, ship: boolean) {
   if (!place) return undefined;
   const renamed = ship ? SHIP_NAMES[id] : undefined;
   return renamed ? { ...place, ...renamed } : place;
+}
+
+/** The tab's name for a route: its place's name in the mode the console is in where the route is that place's own tab. */
+export function routeTitle(route: Route | undefined, ship: boolean): string | undefined {
+  if (!route?.tab || !route.place || route.place === "settings") return route?.tab;
+  const place = PLACES.find((p) => p.id === route.place);
+  return place?.label === route.tab ? placeAs(route.place, ship)?.label : route.tab;
 }
 
 const SETTINGS_ICONS: Record<string, LucideIcon> = {
@@ -186,7 +193,12 @@ function MorePlaces(props: { place: Place | undefined; row: boolean }) {
           <span className="rail-label">More</span>
         </MenuTrigger>
       </RailTip>
-      <MenuPopup side={props.row ? "bottom" : "right"} align="start" sideOffset={8}>
+      <MenuPopup
+        side={props.row ? "bottom" : "right"}
+        align="start"
+        sideOffset={8}
+        finalFocus={focusBackForKeys}
+      >
         {MORE_PLACES.map((id) => {
           const p = placeAs(id, true);
           if (!p) return null;

@@ -3,7 +3,7 @@ import type { CommandEntry, CommandSection } from "../command-menu.js";
 import { count } from "../format.js";
 
 const pullRef = (p: SearchPullResult) =>
-  `${p.repo}${p.platform === "gitlab" ? "!" : "#"}${p.number}`;
+  `${p.repo} ${p.platform === "gitlab" ? "!" : "#"}${p.number}`;
 
 const pullEntry = (p: SearchPullResult, within: string): CommandEntry => ({
   label: p.title,
@@ -24,7 +24,7 @@ export function resultSections(view: SearchResultsView): CommandSection[] {
     {
       value: "Reviews",
       items: view.reviews.map((r) => ({
-        label: `${r.repo ?? "Review"}${r.prNumber === null ? "" : `#${r.prNumber}`}`,
+        label: `${r.repo ?? "Review"}${r.prNumber === null ? "" : ` #${r.prNumber}`}`,
         hint: count(r.findings, "finding"),
         to: r.to,
         within: "Reviews",

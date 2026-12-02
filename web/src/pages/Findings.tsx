@@ -250,7 +250,7 @@ export function Findings(props: {
   const counts = data?.statuses;
   const option = (s: FindingStatus) => ({
     value: s,
-    label: counts ? `${FINDING_STATUS_NAME[s]} (${counts[s]})` : FINDING_STATUS_NAME[s],
+    label: counts ? `${FINDING_STATUS_NAME[s]} ${counts[s]}` : FINDING_STATUS_NAME[s],
   });
 
   return (

@@ -182,6 +182,16 @@ export function Inbox(props: { me?: Me }) {
         <span className="muted small grow" role="status">
           {data && stale ? `Refreshing… ${readBefore(readAt)}` : ""}
         </span>
+        {!byStatus && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setEditing({ draft: BLANK })}
+          >
+            New section
+          </Button>
+        )}
         {unread.length > 0 && (
           <Button
             type="button"
@@ -193,16 +203,6 @@ export function Inbox(props: { me?: Me }) {
           </Button>
         )}
         <Seg label="Group the inbox" value={grouping} options={GROUPINGS} onChange={pick} />
-        {!byStatus && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setEditing({ draft: BLANK })}
-          >
-            New section
-          </Button>
-        )}
       </div>
       {error && data ? (
         <p className="error small row-gap inbox-old" role="alert">
@@ -277,7 +277,6 @@ export function Inbox(props: { me?: Me }) {
                       run={stackRun(s.rows, at)}
                       onOpen={() => marks.opened(r)}
                       onMark={(read) => marks.mark([r], read)}
-                      byStatus={byStatus}
                     />
                   );
                 })}

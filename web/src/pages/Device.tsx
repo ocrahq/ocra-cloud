@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError, api } from "../api.js";
 import { ago } from "../format.js";
 import { DoneGlyph } from "../glyphs.js";
+import { usePageTitle } from "../title.js";
 import { PageHead } from "../ui.js";
 
 type Info = { user_code: string; label: string | null; createdAt: string };
@@ -17,6 +18,7 @@ export function Device() {
   const [state, setState] = useState<State>("enter");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  usePageTitle("Sign in a terminal");
 
   const lookup = async (value: string) => {
     setError("");

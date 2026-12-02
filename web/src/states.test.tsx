@@ -288,6 +288,9 @@ describe("addresses and crashes", () => {
     fakeApi(never);
     render(renderRoute("/no-such-page"));
     screen.getByText("Page not found");
+    expect(screen.getByRole("link", { name: "Back to pull requests" }).getAttribute("href")).toBe(
+      "/",
+    );
     expect(screen.queryByText("Requests today")).toBeNull();
   });
 

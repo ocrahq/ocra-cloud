@@ -119,6 +119,7 @@ const ROUTES: readonly Route[] = [
         repo={repo ?? ""}
         number={number ?? ""}
         runner={me.autoReview}
+        {...(me.githubId != null && { githubLogin: me.login })}
       />
     ),
   },

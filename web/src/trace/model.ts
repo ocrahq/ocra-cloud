@@ -46,9 +46,9 @@ export function callLabel(c: TraceCallView): string {
   return ROLES[c.agent] ?? `Plan for ${reviewerLabel(c.agent)}`;
 }
 
-/** A reviewer's id read as a name: "correctness" as "Correctness". */
+/** A reviewer's id read as a name: "correctness" as "Correctness", the AGENTS.md reviewer as its file. */
 export function reviewerLabel(id: string): string {
-  return id.charAt(0).toUpperCase() + id.slice(1);
+  return id === "agents-md" ? "AGENTS.md" : id.charAt(0).toUpperCase() + id.slice(1);
 }
 
 /** The model's own name: an ocra Cloud model without its provider, any other after its provider's slash. */

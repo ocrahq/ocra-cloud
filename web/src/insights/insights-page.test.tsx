@@ -97,10 +97,10 @@ describe("Insights", () => {
       }),
     );
     render(<Insights runner={false} platforms={["github"]} />);
-    const security = await screen.findByRole("row", { name: /^security/ });
+    const security = await screen.findByRole("row", { name: /^Security/ });
     expect(within(security).getByText("75% of 4")).toBeTruthy();
     expect(within(security).getByText("25% of 4")).toBeTruthy();
-    const tests = screen.getByRole("row", { name: /^tests/ });
+    const tests = screen.getByRole("row", { name: /^Tests/ });
     expect(within(tests).getAllByText("–")).toHaveLength(2);
     expect(screen.getByText(/· 75% upvoted/)).toBeTruthy();
     expect(screen.getByRole("row", { name: /^Warning/ })).toBeTruthy();
@@ -162,7 +162,7 @@ describe("Insights", () => {
       }),
     );
     render(<Insights runner={false} platforms={["github"]} />);
-    await screen.findByRole("row", { name: /^security/ });
+    await screen.findByRole("row", { name: /^Security/ });
     const text = document.body.textContent ?? "";
     expect(text).toContain("The tables count the 8 of the 17 findings that were shared");
     expect(text).toContain("1 fixed on a later review");

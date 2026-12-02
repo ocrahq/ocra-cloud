@@ -2,7 +2,7 @@ import type { ReviewLoadView, ReviewLoadWeek } from "../../../src/shared/index.j
 import { api } from "../api.js";
 import { useCached } from "../cache.js";
 import { count, num } from "../format.js";
-import { LoadError, Loading } from "../ui.js";
+import { CountCell, LoadError, Loading } from "../ui.js";
 import { span } from "./cycle.js";
 
 // Who carries the review work of the enrolled repositories: how fast a
@@ -108,8 +108,8 @@ function Reviewers(props: { reviewers: ReviewLoadView["reviewers"] }) {
           {props.reviewers.map((r) => (
             <tr key={r.login}>
               <td>{r.login}</td>
-              <td className="num">{num(r.reviews)}</td>
-              <td className="num hide-narrow">{num(r.asked)}</td>
+              <CountCell n={r.reviews} />
+              <CountCell n={r.asked} className="hide-narrow" />
               <td className="num">
                 {span(r.toFirstReview.median)}
                 {r.toFirstReview.p90 !== null && (
@@ -119,7 +119,7 @@ function Reviewers(props: { reviewers: ReviewLoadView["reviewers"] }) {
               <td className={r.openRequests > 0 ? "num strong" : "num subtle"}>
                 {num(r.openRequests)}
               </td>
-              <td className="num hide-narrow">{num(r.authored)}</td>
+              <CountCell n={r.authored} className="hide-narrow" />
             </tr>
           ))}
         </tbody>

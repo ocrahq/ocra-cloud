@@ -81,7 +81,7 @@ function lines(steps: readonly ShipStepView[]): Line[] {
 export function ShipSteps(props: { steps: readonly ShipStepView[] }) {
   if (props.steps.length === 0) return null;
   return (
-    <ol className="ship-steps" aria-label="What ocra did">
+    <ol className="ship-log" aria-label="What ocra did">
       {lines(props.steps).map((line) => (
         <li key={line.key} className="ship-step">
           <span className="ship-step-mark">{line.mark}</span>

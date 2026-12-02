@@ -11,6 +11,7 @@ import type {
 } from "../../../src/shared/index.js";
 import { api } from "../api.js";
 import { useRead } from "../cache.js";
+import { count } from "../format.js";
 import { AddGlyph } from "../glyphs.js";
 import { DeclinedLearning } from "../learnings/declined.js";
 import { LearningCard } from "../learnings/learning-card.js";
@@ -93,7 +94,8 @@ function RepoLearnings(props: { at: RepoChoice }) {
             <h2>
               On {page.data.branch}{" "}
               <span className="muted">
-                {page.data.total} · <span className="mono">{page.data.commit.slice(0, 7)}</span>
+                {count(page.data.total, "learning")} ·{" "}
+                <span className="mono">{page.data.commit.slice(0, 7)}</span>
               </span>
             </h2>
             <Button type="button" variant="outline" size="sm" onClick={() => setEditing("new")}>

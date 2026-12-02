@@ -36,7 +36,7 @@ Pages and components style only through the custom properties in `base.css`.
 - **Roles:** page title `--text-2xl`/600; section and card titles `--text-base`/600; table headers, stat labels and group labels (`.quiet-label`) `--text-sm`/500 in sentence case, `--t3`, never uppercase or tracked; big numbers `--text-3xl`/600 with tabular figures.
 - **Line heights:** 20 px for body text, 16 px for labels, tags and code chips at `--text-sm` and under, 28 px for a page title and a big number. A `font` shorthand is followed by its `line-height`, since the shorthand resets it.
 - **Weights:** 400, 500 and 600; `b` and `strong` are 600. A card's title is an `h2` (`.card-head h2` or `.card-title`), never a `div` at 500.
-- **Numbers** in tables, stats and badges use tabular figures and align right in columns (`.num`).
+- **Numbers** in tables, stats and badges use tabular figures and align right in columns (`.num`). A count of zero in a table steps back to `--t3` (`CountCell`), so the rows that hold something stand out. A count after a label (a tab, a fold, a group) is the bare number, never in parentheses.
 - **Times of day** go through `clock` (`web/src/format.ts`): the viewer's clock, the hour without a leading zero ("4:00 PM").
 - Chinese text gets no letter-spacing.
 

@@ -8,7 +8,8 @@ import { Footer, TopBar } from "./chrome.js";
 import { PrefsProvider } from "./prefs.js";
 import { prepareWith, usePath } from "./router.js";
 import { loadLikelyPages, matchRoute, prefetchRoute } from "./routes.js";
-import { Frame } from "./shell.js";
+import { Frame, routeTitle } from "./shell.js";
+import { useShip } from "./ship/state.js";
 import { rememberSignedIn, wasSignedIn } from "./signed-in.js";
 import { SignIn } from "./signin.js";
 import { reloadOnStaleBuild } from "./stale-build.js";
@@ -68,9 +69,10 @@ function App() {
   }, [me]);
   const setupNeeded = useSetupNeeded(me === null);
   const found = matchRoute(path, me ?? undefined);
+  const { ship } = useShip(me?.autoReview ?? false);
   useEffect(() => {
-    setRouteTitle(path === "/demo" ? "Live demo" : me ? found?.route.tab : undefined);
-  }, [found?.route, me, path]);
+    setRouteTitle(path === "/demo" ? "Live demo" : me ? routeTitle(found?.route, ship) : undefined);
+  }, [found?.route, me, path, ship]);
 
   if (path === "/demo") {
     return (

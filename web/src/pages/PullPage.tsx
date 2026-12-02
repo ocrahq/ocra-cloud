@@ -87,6 +87,7 @@ export function PullPage(props: {
   number: string;
   /** Whether this server runs ocra itself, which writing tests and docstrings needs. */
   runner?: boolean;
+  githubLogin?: string;
 }) {
   const platform = props.platform as CodePlatformKind;
   const number = Number(props.number);
@@ -480,6 +481,7 @@ export function PullPage(props: {
         pull={ref}
         pending={pending}
         wholeDiff={narrowed === null}
+        own={platform === "github" && data.author === props.githubLogin}
         open={reviewing}
         onClose={() => setReviewing(false)}
         onDone={(o) => done("Review", o)}
