@@ -9,7 +9,11 @@ const REBASE: Record<CodePlatformKind, { one: string; each: string }> = {
 };
 
 export function methodLabels(platform: CodePlatformKind): Labels {
-  return { merge: "Merge commit", squash: "Squash and merge", rebase: REBASE[platform].one };
+  return {
+    merge: "Create a merge commit",
+    squash: "Squash and merge",
+    rebase: REBASE[platform].one,
+  };
 }
 
 export function stackMethodLabels(platform: CodePlatformKind): Labels {

@@ -20,7 +20,8 @@ import { MergeWhenReady } from "./merge-when-ready.js";
 /**
  * Merging in one place, behind one button: merge now, or merge when ready
  * while something is known to be in the way. The method and the other of
- * the two are in the menu beside it.
+ * the two are in the menu beside it. Merging now names its method on the
+ * button; arming says it under it.
  */
 export function MergeCard(props: {
   data: PullFilesView;
@@ -77,7 +78,7 @@ export function MergeCard(props: {
         arm={!now}
         options={options}
       />
-      <span className="subtle small">{label[method]}</span>
+      {!now && <span className="subtle small">{label[method]}</span>}
     </section>
   );
 }

@@ -35,22 +35,24 @@ const pick = async (role: string, name: string) => {
 };
 
 describe("the merge card", () => {
-  it("offers one button: merge when ready while something is in the way, with merging now in its menu", async () => {
+  it("offers one button: merge when ready while something is in the way, its method under it, with merging now in its menu", async () => {
     show({ ready: false, unmet: true });
     expect(await screen.findByRole("button", { name: "Merge when ready" })).toBeTruthy();
-    expect(button("Merge pull request")).toBeNull();
+    expect(button("Squash and merge")).toBeNull();
+    expect(screen.getByText("Squash and merge")).toBeTruthy();
     await pick("menuitem", "Merge now instead");
-    expect(button("Merge pull request")).toBeTruthy();
+    expect(button("Squash and merge")).toBeTruthy();
     expect(button("Merge when ready")).toBeNull();
   });
 
-  it("merges now, in green, once nothing is in the way, by the method picked in the menu", async () => {
+  it("merges now, in green and named by its method alone, once nothing is in the way, by the method picked in the menu", async () => {
     const sent = show({ ready: true, unmet: false });
-    expect(button("Merge pull request")?.className).toContain("bg-(--go)");
+    expect(button("Squash and merge")?.className).toContain("bg-(--go)");
+    expect(screen.getAllByText("Squash and merge")).toHaveLength(1);
     expect(button("Merge when ready")).toBeNull();
     await pick("menuitemradio", "Rebase and merge");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-    fireEvent.click(await screen.findByRole("button", { name: "Merge pull request" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Rebase and merge" }));
     await act(
       async () =>
         void fireEvent.click(screen.getByRole("button", { name: "Confirm: rebase and merge" })),
@@ -62,6 +64,6 @@ describe("the merge card", () => {
 
   it("merges now without green while its readiness cannot say", () => {
     show({ ready: false, unmet: false });
-    expect(button("Merge pull request")?.className).not.toContain("bg-(--go)");
+    expect(button("Squash and merge")?.className).not.toContain("bg-(--go)");
   });
 });

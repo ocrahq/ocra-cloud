@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import type { PullFilesView } from "../../../src/shared/index.js";
-import { MergeNow } from "./merge-now.js";
+import { MergeNow, MergeStep } from "./merge-now.js";
 
 afterEach(cleanup);
 
@@ -23,7 +23,7 @@ const merge = (conflicts: boolean) => {
       onDone={() => undefined}
     />,
   );
-  return screen.getByRole("button", { name: "Merge pull request" }) as HTMLButtonElement;
+  return screen.getByRole("button", { name: "Create a merge commit" }) as HTMLButtonElement;
 };
 
 it("holds merge now while the pull request conflicts with its base, and says where to resolve it", () => {
@@ -34,4 +34,9 @@ it("holds merge now while the pull request conflicts with its base, and says whe
   );
   expect(merge(false).disabled).toBe(false);
   expect(screen.queryByRole("link", { name: "on GitHub" })).toBeNull();
+});
+
+it("keeps the head's way to the merge card in ink, so green is the merging button alone", () => {
+  render(<MergeStep queues={false} />);
+  expect(screen.getByRole("link", { name: "Merge" }).className).not.toContain("bg-(--go)");
 });

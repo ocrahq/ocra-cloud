@@ -19,13 +19,9 @@ type Ref = { platform: CodePlatformKind; repo: string; number: number };
 const conflictsPage = (platform: CodePlatformKind, url: string) =>
   platform === "github" ? `${url}/conflicts` : url;
 
-/** The head's way to the merge card, green where the step merges at once rather than queues. */
+/** The head's way to the merge card, in ink: green is the card's own button, the one that merges. */
 export function MergeStep(props: { queues: boolean }) {
-  return (
-    <Button variant={props.queues ? "default" : "success"} render={<a href={`#${MERGE_ID}`} />}>
-      {props.queues ? "Queue" : "Merge"}
-    </Button>
-  );
+  return <Button render={<a href={`#${MERGE_ID}`} />}>{props.queues ? "Queue" : "Merge"}</Button>;
 }
 
 /** Merge now, after one confirmation: the platform refuses what it does not allow. */
@@ -50,7 +46,7 @@ export function MergeNow(props: {
       disabled={props.conflicts}
       onClick={() => setAsking(true)}
     >
-      Merge pull request
+      {label[props.method]}
     </Button>
   );
   const merge = useAction(() =>

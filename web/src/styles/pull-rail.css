@@ -11,7 +11,7 @@
 .pull-ship {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--gutter);
+  gap: 12px;
   margin-bottom: 16px;
   padding: var(--gutter);
   border-radius: var(--r-ctl);
@@ -29,7 +29,7 @@
   box-shadow: none;
 }
 .pull-ship > * + .pull-merge > .card {
-  padding-top: var(--gutter);
+  padding-top: 12px;
   box-shadow: 0 -0.5px 0 var(--hair);
 }
 .merge-split {
