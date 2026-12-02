@@ -1,4 +1,7 @@
-/* Pull requests */
+/* Pull requests: a work list, as wide as a pull request's page, so a title has the room it needs. */
+.content:has(> .inbox-tools) {
+  max-width: 1360px;
+}
 .inbox-tools {
   display: flex;
   flex-wrap: wrap;
@@ -13,7 +16,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   font-size: var(--text-base);
+}
+/* A long repository name is cut in the closed select rather than widening the page. */
+.inbox-tools select {
+  min-width: 0;
 }
 /* The inbox: one list, a hairline header per section, one line per pull. */
 .inbox-sections {
@@ -274,7 +282,7 @@
 }
 .pull-ref {
   flex: none;
-  width: 184px;
+  width: 208px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -283,13 +291,30 @@
 .pull-ref > svg {
   flex: none;
 }
+/* The number is what tells two rows of a repository apart: the owner gives way first, then the name, never the number. */
 .pull-ref-text {
   min-width: 0;
+  display: flex;
+  gap: 0.5ch;
   white-space: nowrap;
+}
+.pull-ref .repo-path {
+  min-width: 0;
+  display: flex;
+}
+.pull-ref :is(.repo-owner, .repo-own) {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.pull-ref .repo-owner {
+  flex: 0 100 auto;
+}
+.pull-ref .repo-own {
+  flex: 0 1 auto;
+}
 .pull-num {
+  flex: none;
   font-variant-numeric: tabular-nums;
 }
 .pull-review {
@@ -397,8 +422,8 @@
     display: none;
   }
 }
-/* On a phone a row takes two lines: the whole title, then what it is and when. */
-@media (max-width: 560px) {
+/* Where the columns would leave the title a few words, a row takes two lines: the whole title, then what it is and when. */
+@media (max-width: 760px) {
   .pull-team-name {
     display: none;
   }
@@ -419,6 +444,10 @@
   }
   .pull-title + * {
     margin-left: 24px;
+  }
+  .pull-ref {
+    flex: 0 1 auto;
+    min-width: 0;
   }
   .pull-time {
     margin-left: auto;

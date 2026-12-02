@@ -8,7 +8,7 @@ export function RepoPath(props: { repo: string }) {
   return (
     <span className="repo-path">
       {cut > 0 && <span className="repo-owner">{props.repo.slice(0, cut)}</span>}
-      {props.repo.slice(cut)}
+      <span className="repo-own">{props.repo.slice(cut)}</span>
     </span>
   );
 }
