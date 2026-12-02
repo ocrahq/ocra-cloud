@@ -181,7 +181,8 @@
   border-radius: 0 0 1px 1px;
 }
 .pull-stack,
-.pull-replies {
+.pull-replies,
+.pull-fixes {
   flex: none;
   display: inline-flex;
   align-items: center;

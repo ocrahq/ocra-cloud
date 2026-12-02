@@ -5,6 +5,7 @@ import { type MendStopView, type PullMendView, shipOptedOut } from "../../../src
 import { api } from "../api.js";
 import { ActionError, useAction, useLoad, usePoll } from "../ui.js";
 import { LEVEL } from "./levels.js";
+import { ShipSteps } from "./ship-steps.js";
 
 // Ship mode on a pull request's page: how far ocra goes on it and why, what
 // its fixes are doing, and Stop shipping, which works as `@ocra-cloud stop` does.
@@ -100,6 +101,7 @@ export function ShipBox(props: { pull: Pull; description: string | undefined }) 
         {ship.from === "yours" ? ", your setting for your pull requests" : ", from the repository"}
       </span>
       {rounds && <span className="subtle small">{rounds}</span>}
+      <ShipSteps steps={ship.timeline} />
       {held && <span className="subtle small">{held}</span>}
       {state.why && <span className="subtle small">{state.why}</span>}
       {stopped(data.loop) && !turning(data.loop) && (

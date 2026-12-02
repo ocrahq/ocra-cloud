@@ -172,7 +172,7 @@ describe("the rail in Ship mode", () => {
 
 describe("Ship on a pull request", () => {
   const PULL = { platform: "github", repo: "octo/api", number: 7 };
-  const mend = (loop: Record<string, unknown> | null) => ({
+  const mend = (loop: Record<string, unknown> | null, timeline: unknown[] = []) => ({
     level: "commit",
     loop,
     items: [],
@@ -180,7 +180,7 @@ describe("Ship on a pull request", () => {
     conflicts: [],
     resolves: true,
     suggests: false,
-    ship: { level: "ship", from: "repository", held: null, rounds: 3 },
+    ship: { level: "ship", from: "repository", held: null, rounds: 3, timeline },
   });
 
   it("stops the fixes under way", async () => {
@@ -238,6 +238,31 @@ describe("Ship on a pull request", () => {
     expect(await screen.findByText("Rounds used")).toBeTruthy();
     expect(screen.getByText("3 of 3 rounds run")).toBeTruthy();
     expect(screen.getByText(/fixes more only when someone asks/)).toBeTruthy();
+  });
+
+  it("tells what ocra did, from the first review to the merge", async () => {
+    const at = new Date(Date.now() - 60_000).toISOString();
+    const done = { state: "done", outcome: "committed", error: null, finishedAt: at, rounds: 1 };
+    const timeline = [
+      { kind: "reviewed", at, head: "a".repeat(40), critical: 0, warning: 2 },
+      { kind: "fixed", at, commit: "b".repeat(40), fixed: 2, left: 0 },
+      { kind: "reviewed", at, head: "b".repeat(40), critical: 0, warning: 0 },
+      { kind: "merge_armed", at, by: "octocat" },
+      { kind: "merged", at, by: "octocat" },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(mend(done, timeline))),
+    );
+    render(<ShipBox pull={PULL} description="" />);
+    const steps = await screen.findByRole("list", { name: "What ocra did" });
+    expect([...steps.querySelectorAll(".ship-step-text")].map((s) => s.textContent)).toEqual([
+      "Reviewed aaaaaaa, found 2 warnings",
+      "Round 1 fixed 2 findings in bbbbbbb",
+      "Reviewed again bbbbbbb, nothing left to fix",
+      "Set to merge when ready as octocat",
+      "Merged as octocat",
+    ]);
   });
 
   it("says why ocra only fixes when asked on a pull request that opts out", async () => {

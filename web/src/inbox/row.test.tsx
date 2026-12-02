@@ -160,3 +160,22 @@ it("shows ocra's mark once ocra reviewed it, and its review threads resolved of 
   );
   expect(bare.container.querySelector(".pull-talk")?.childElementCount).toBe(0);
 });
+
+it("counts what ocra's fix loop fixed on it, once it ran a round", () => {
+  render(
+    <PullRow
+      r={row({ fixes: { rounds: 2, fixed: 3 } })}
+      i={0}
+      current={false}
+      run={null}
+      onOpen={() => undefined}
+      onMark={() => undefined}
+    />,
+  );
+  const fixes = document.querySelector(".pull-fixes");
+  expect(fixes?.textContent).toBe("3");
+  expect(fixes?.getAttribute("title")).toBe("ocra fixed 3 findings in 2 rounds");
+  cleanup();
+  standing({});
+  expect(document.querySelector(".pull-fixes")).toBeNull();
+});

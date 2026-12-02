@@ -8,6 +8,7 @@ import MessageSquare from "lucide-react/icons/message-square";
 import MessagesSquare from "lucide-react/icons/messages-square";
 import User from "lucide-react/icons/user";
 import Users from "lucide-react/icons/users";
+import Wrench from "lucide-react/icons/wrench";
 import { type MouseEvent, useEffect } from "react";
 import { Status, type StatusTone } from "@/components/status";
 import type { PullStageReason } from "../../../src/shared/index.js";
@@ -157,6 +158,15 @@ function PullLink(props: {
         >
           <MessageSquare size={12} aria-hidden="true" />
           {r.repliesWaiting}
+        </span>
+      )}
+      {r.fixes && (
+        <span
+          className="pull-fixes"
+          title={`ocra fixed ${r.fixes.fixed} ${r.fixes.fixed === 1 ? "finding" : "findings"} in ${r.fixes.rounds} ${r.fixes.rounds === 1 ? "round" : "rounds"}`}
+        >
+          <Wrench size={12} aria-hidden="true" />
+          {r.fixes.fixed}
         </span>
       )}
       {r.requestedTeam && (
