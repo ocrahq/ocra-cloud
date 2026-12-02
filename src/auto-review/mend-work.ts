@@ -3,6 +3,7 @@ import { audit } from "../audit.js";
 import { scoped } from "../db/scoped.js";
 import { errorName, logError } from "../log.js";
 import { mendNotice } from "../notify/feed.js";
+import { followCommittedRound } from "./round-follow-up.js";
 import { settle, type WorkRef, type WorkSource } from "./work.js";
 
 // The server's half of a pull request's fix loop (ADR-0078) past its run
@@ -15,7 +16,7 @@ import { settle, type WorkRef, type WorkSource } from "./work.js";
 
 /** Records what the round's run printed; a line that is not a round's answer fails the run. */
 export async function settleMendAnswer(
-  source: Pick<WorkSource, "db" | "dailyCalls">,
+  source: Pick<WorkSource, "db" | "dailyCalls"> & Partial<Pick<WorkSource, "platforms" | "bots">>,
   ref: WorkRef,
   answer: unknown,
   now: Date,
@@ -59,6 +60,14 @@ export async function settleMendAnswer(
     await data.feed.record([
       mendNotice({ id: job.id, commit, ...count, finishedAt: now }, repo, job.number),
     ]);
+    const findings = written.filter((item) => !item.conflict && !item.check);
+    await followCommittedRound(
+      source,
+      data,
+      repo,
+      { jobId: job.id, number: job.number, commit, fixed: findings.map((i) => i.fingerprint) },
+      now,
+    );
   } catch (e) {
     logError("mend_follow_up_failed", { job: ref.id, error: errorName(e) });
   }
