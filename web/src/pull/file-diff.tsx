@@ -179,7 +179,14 @@ export function FileDiff(props: {
     if (sought === null || folded) return;
     section.current?.querySelector(`[data-at="${sought}"]`)?.scrollIntoView({ block: "center" });
   }, [sought, folded, focus?.step, layout]);
-  const columns = layout === "split" ? 4 : 3;
+  // An added or removed file has lines on one side only: unified, it shows that side's numbers alone.
+  const oneSide =
+    layout === "unified" && file.status === "added"
+      ? "new"
+      : layout === "unified" && file.status === "removed"
+        ? "old"
+        : null;
+  const columns = layout === "split" ? 4 : oneSide ? 2 : 3;
   const wrap = props.wrap ?? true;
   // Unwrapped, every run must be as wide as the file's longest line, drawn or not: the width is set from all of them.
   const longest = useMemo(() => (wrap ? 0 : Math.max(0, ...lines.map(widthOf))), [wrap, lines]);
@@ -193,6 +200,7 @@ export function FileDiff(props: {
           const key = keyOf(lines[at]);
           setOpenKey(key === openKey ? null : key);
         },
+    oneSide,
     gaps: shown.open,
     expand: shown.expand,
     busy: shown.busy,
@@ -350,7 +358,7 @@ export function FileDiff(props: {
                 ) : (
                   <>
                     <col className="diff-no-col" />
-                    <col className="diff-no-col" />
+                    {!oneSide && <col className="diff-no-col" />}
                     <col />
                   </>
                 )}

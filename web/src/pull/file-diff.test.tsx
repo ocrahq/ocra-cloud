@@ -176,6 +176,35 @@ it("leaves an added file without gaps to open", () => {
   expect(screen.queryByRole("button", { name: /Show/ })).toBeNull();
 });
 
+it("numbers an added file's lines in one column, unified", () => {
+  render(
+    <FileDiff
+      file={{
+        ...file(),
+        status: "added",
+        deletions: 0,
+        patch: ["@@ -0,0 +1,2 @@", "+one", "+two"].join("\n"),
+      }}
+      layout="unified"
+      viewed={false}
+      onViewed={() => undefined}
+      pending={[]}
+      onComment={() => undefined}
+      onDrop={() => undefined}
+      findings={[]}
+      review={null}
+      fixes={[]}
+      onDecided={() => undefined}
+      onFixDone={() => undefined}
+    />,
+  );
+  expect(document.querySelectorAll("colgroup col.diff-no-col")).toHaveLength(1);
+  const row = [...document.querySelectorAll("tbody tr")].find((r) =>
+    r.textContent?.includes("one"),
+  );
+  expect(row?.querySelectorAll("td.diff-no")).toHaveLength(1);
+});
+
 it("marks what a find found, opens a folded file to its match and scrolls to it", () => {
   const scrolled = vi.fn();
   Element.prototype.scrollIntoView = scrolled;

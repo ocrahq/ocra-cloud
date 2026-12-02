@@ -58,7 +58,7 @@ export function DeclinedLearning(props: {
   return (
     <div className="card section">
       <div className="card-head">
-        <h3>From declined findings</h3>
+        <h2>From declined findings</h2>
         <Menu>
           <MenuTrigger
             render={<Button type="button" variant="outline" size="sm" loading={save.busy} />}
