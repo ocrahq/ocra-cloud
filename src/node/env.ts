@@ -2,7 +2,7 @@ import { createPrivateKey } from "node:crypto";
 import { botSettingsFrom, gitlabReviews, runnerTokenFrom } from "../auto-review/remote.js";
 import type { AppBindings } from "../bindings.js";
 import { catalogOf } from "../catalog.js";
-import { retentionDaysOf } from "../config.js";
+import { retentionDaysOf, webSessionDaysOf } from "../config.js";
 import { graphPolicy } from "../graph/policy.js";
 import { instanceAdminsOf } from "../instance-admins.js";
 import { startingModels } from "../model-preferences.js";
@@ -29,6 +29,8 @@ const OPTIONAL = [
   "OIDC_NAME",
   "SIGN_IN_ALLOW",
   "RETENTION_DAYS",
+  "SESSION_DAYS",
+  "SESSION_IDLE_DAYS",
   "INSTANCE_ADMINS",
   "MASTER_KEY_PREVIOUS",
   "GITLAB_CLIENT_ID",
@@ -93,12 +95,13 @@ export function bindingsFrom(
     ...rateLimits("memory"),
   };
   // Read once here so that a malformed GITHUB_URL, MODEL_ENDPOINTS,
-  // BUILTIN_PROVIDERS, DEFAULT_MODELS, SIGN_IN_ALLOW, RETENTION_DAYS or
-  // INSTANCE_ADMINS stops the server at start, not at a request.
+  // BUILTIN_PROVIDERS, DEFAULT_MODELS, SIGN_IN_ALLOW, RETENTION_DAYS,
+  // SESSION_DAYS, SESSION_IDLE_DAYS or INSTANCE_ADMINS stops the server at start, not at a request.
   githubHostOf(bindings);
   startingModels(bindings);
   allowEntriesOf(bindings.SIGN_IN_ALLOW);
   retentionDaysOf(bindings.RETENTION_DAYS);
+  webSessionDaysOf(bindings);
   instanceAdminsOf(bindings.INSTANCE_ADMINS);
   return bindings;
 }

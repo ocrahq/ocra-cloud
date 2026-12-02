@@ -14,6 +14,8 @@ export type Config = {
   deviceDailyCodesPerNetwork: number;
   /** Days the daily retention keeps an account's records (RETENTION_DAYS). */
   retentionDays: number;
+  /** How long a browser session lasts: after sign-in, and unused (SESSION_DAYS, SESSION_IDLE_DAYS). */
+  webSession: WebSessionDays;
 };
 
 type Vars = Record<
@@ -23,7 +25,7 @@ type Vars = Record<
   | "DEVICE_DAILY_CODES"
   | "DEVICE_DAILY_CODES_PER_NETWORK",
   string
-> & { RETENTION_DAYS?: string };
+> & { RETENTION_DAYS?: string; SESSION_DAYS?: string; SESSION_IDLE_DAYS?: string };
 
 const parsed = new WeakMap<Vars, Config>();
 
@@ -37,6 +39,7 @@ export function config(env: Vars): Config {
       deviceDailyCodes: Number(env.DEVICE_DAILY_CODES),
       deviceDailyCodesPerNetwork: Number(env.DEVICE_DAILY_CODES_PER_NETWORK),
       retentionDays: retentionDaysOf(env.RETENTION_DAYS),
+      webSession: webSessionDaysOf(env),
     };
     parsed.set(env, c);
   }
@@ -61,4 +64,35 @@ export function retentionDaysOf(raw: string | undefined): number {
     );
   }
   return days;
+}
+
+export type WebSessionDays = { days: number; idleDays: number };
+
+const DEFAULT_WEB_SESSION: WebSessionDays = { days: 30, idleDays: 7 };
+const MAX_WEB_SESSION_DAYS = 90;
+
+const wholeDays = (name: string, raw: string, max: number) => {
+  const text = raw.trim();
+  const days = /^\d{1,3}$/.test(text) ? Number(text) : Number.NaN;
+  if (!(days >= 1 && days <= max)) {
+    throw new Error(`${name} must be a whole number of days from 1 to ${max}, not ${raw}`);
+  }
+  return days;
+};
+
+/**
+ * SESSION_DAYS (1..90, 30 when unset) and SESSION_IDLE_DAYS (1..SESSION_DAYS,
+ * 7 when unset, or SESSION_DAYS when that is shorter); throws on anything else.
+ */
+export function webSessionDaysOf(env: {
+  SESSION_DAYS?: string;
+  SESSION_IDLE_DAYS?: string;
+}): WebSessionDays {
+  const days = env.SESSION_DAYS?.trim()
+    ? wholeDays("SESSION_DAYS", env.SESSION_DAYS, MAX_WEB_SESSION_DAYS)
+    : DEFAULT_WEB_SESSION.days;
+  const idleDays = env.SESSION_IDLE_DAYS?.trim()
+    ? wholeDays("SESSION_IDLE_DAYS", env.SESSION_IDLE_DAYS, days)
+    : Math.min(DEFAULT_WEB_SESSION.idleDays, days);
+  return { days, idleDays };
 }

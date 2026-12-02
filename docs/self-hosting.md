@@ -121,6 +121,7 @@ Without Docker: `npm ci && npm run build:web && npm run build:node`, then `node 
 | `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` | behind a proxy | the server's own calls go through it, except to the hosts `NO_PROXY` lists; passed, with the certificate variables, to each review's git and CLI. Or set it on the setup page (Network) |
 | `METRICS_TOKEN` | for `/metrics` | the bearer token a Prometheus scrape sends (`openssl rand -hex 32`; at least 32 characters, no spaces); `/metrics` answers 404 without it (Health and metrics) |
 | `RETENTION_DAYS` | no | how many days the daily retention keeps an account's records (reviews, gateway calls, the audit log, finished jobs, read marks and the rest of Retention below): a whole number from 30 to 3650, 90 when unset. The server refuses to start with any other value. The `days` a listing accepts and the window `REVIEW_MAX_FINDINGS` counts follow it |
+| `SESSION_DAYS`, `SESSION_IDLE_DAYS` | no | how long a browser session lasts after sign-in (1 to 90 days, 30 when unset) and unused (1 to `SESSION_DAYS`, 7 when unset). Shortening either also shortens the sessions already signed in. The CLI's sign-in lasts 90 days, refreshed as it is used. The server refuses to start with any other value |
 | `PORT` | no | 8787 |
 | `GATEWAY_DAILY_CALLS` | no | 20000 model calls per account per UTC day, a guard against a runaway loop; the hosted service's 500 is sized for strangers |
 | `REVIEW_DAILY_UPLOADS`, `REVIEW_MAX_FINDINGS`, `DEVICE_DAILY_CODES`, `DEVICE_DAILY_CODES_PER_NETWORK` | no | the Worker's defaults (`wrangler.jsonc`) |

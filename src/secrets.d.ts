@@ -25,6 +25,10 @@ interface __BaseEnv_Env {
   SIGN_IN_ALLOW?: string;
   /** Days the daily retention keeps an account's records, 30 to 3650; 90 when unset, as the hosted data policy says. */
   RETENTION_DAYS?: string;
+  /** Days a browser session lasts after sign-in, 1 to 90; 30 when unset. */
+  SESSION_DAYS?: string;
+  /** Days an unused browser session lasts, 1 to SESSION_DAYS; 7 when unset. */
+  SESSION_IDLE_DAYS?: string;
   /** Who may read GET /api/admin/instance, as github:<numeric user id> and oidc:<subject> entries; nobody when unset. */
   INSTANCE_ADMINS?: string;
   /** A self-hosted server's own model endpoints, as JSON (docs/self-hosting.md); may hold their keys. */

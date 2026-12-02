@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { audit } from "./audit.js";
+import { config } from "./config.js";
 import { clearSessionCookie, requireSession, webSessionEnd } from "./session.js";
 import type { AppEnv } from "./types.js";
 
@@ -11,7 +12,8 @@ sessions.get("/", async (c) => {
   const now = new Date();
   const rows = await c.var.data.liveSessions(now);
   // A browser session unused too long has ended though its row is kept.
-  const live = rows.filter((s) => s.kind === "cli" || webSessionEnd(s) > now);
+  const lifetime = config(c.env).webSession;
+  const live = rows.filter((s) => s.kind === "cli" || webSessionEnd(s, lifetime) > now);
   return c.json({
     sessions: live.map((s) => ({
       id: s.id,
@@ -19,7 +21,8 @@ sessions.get("/", async (c) => {
       label: s.label,
       createdAt: s.createdAt,
       lastUsedAt: s.lastUsedAt,
-      expiresAt: s.kind === "web" ? webSessionEnd(s) : (s.refreshExpiresAt ?? s.expiresAt),
+      expiresAt:
+        s.kind === "web" ? webSessionEnd(s, lifetime) : (s.refreshExpiresAt ?? s.expiresAt),
       current: s.id === c.var.session.sessionId,
     })),
   });
