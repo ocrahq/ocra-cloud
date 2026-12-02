@@ -102,11 +102,13 @@
 }
 .config-hosted {
   display: grid;
-  gap: 4px;
+  gap: 8px;
   max-width: 72ch;
   margin: 8px 0 0;
-  padding-left: 16px;
   color: var(--fg-muted);
+}
+.config-hosted p {
+  margin: 0;
 }
 .config-hosted code {
   white-space: nowrap;
@@ -117,10 +119,6 @@
   font-size: var(--text-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.config-foot {
-  flex-wrap: wrap;
-  gap: 8px;
 }
 @media (max-width: 560px) {
   .config-foot > .check {

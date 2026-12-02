@@ -9,6 +9,7 @@ import {
 import { ApiError, api, why } from "../api.js";
 import { useRead } from "../cache.js";
 import { CopyButton } from "../copy-button.js";
+import { count } from "../format.js";
 import { PublishDraft } from "../release-notes/publish.js";
 import { ReleasePulls } from "../release-notes/pulls.js";
 import { Link } from "../router.js";
@@ -90,8 +91,14 @@ export function ReleaseNotes() {
           </EmptyState>
         </div>
       ) : (
-        <form className="card card-pad stack" aria-label="Range" onSubmit={submit}>
-          <div className="release-fields">
+        <form className="card" aria-label="Range" onSubmit={submit}>
+          <div className="card-head">
+            <h2>Draft release notes</h2>
+            <span className="subtle small">
+              From the pull requests merged between two tags, branches or commits
+            </span>
+          </div>
+          <div className="card-pad release-fields">
             <label className="grow">
               <span className="small">Repository</span>
               <select
@@ -129,11 +136,15 @@ export function ReleaseNotes() {
                 onChange={(e) => set({ to: e.target.value })}
               />
             </label>
-            <Button type="submit" size="sm" loading={draft.busy} disabled={draft.busy || !ready}>
-              Draft notes
-            </Button>
           </div>
-          <div className="row-gap release-options">
+          {draft.error !== null && (
+            <p className="error card-pad m-0" role="alert">
+              {draft.error instanceof ApiError && draft.error.status === 404
+                ? "No such repository, tag, branch or commit. Check both ends of the range."
+                : `Could not draft the notes: ${why(draft.error)}.`}
+            </p>
+          )}
+          <div className="card-foot release-options">
             <label className="check">
               <input
                 type="checkbox"
@@ -150,25 +161,22 @@ export function ReleaseNotes() {
               />
               ocra's review of each
             </label>
+            <Button type="submit" size="sm" loading={draft.busy} disabled={draft.busy || !ready}>
+              Draft notes
+            </Button>
           </div>
-          {draft.error !== null && (
-            <p className="error m-0" role="alert">
-              {draft.error instanceof ApiError && draft.error.status === 404
-                ? "No such repository, tag, branch or commit. Check both ends of the range."
-                : `Could not draft the notes: ${why(draft.error)}.`}
-            </p>
-          )}
         </form>
       )}
       {notes && drafted && (
         <>
           <section className="section card" aria-label="Pull requests in the range">
             <div className="card-head">
-              <div className="strong grow">
-                {notes.pulls.length} pull {notes.pulls.length === 1 ? "request" : "requests"},{" "}
+              <h2>Pull requests</h2>
+              <span className="subtle small">
+                {count(notes.pulls.length, "pull request")} ·{" "}
                 <span className="mono">{notes.from}</span> to{" "}
                 <span className="mono">{notes.to}</span>
-              </div>
+              </span>
             </div>
             {notes.pulls.length === 0 ? (
               <EmptyNote>Nothing was merged in this range</EmptyNote>
@@ -188,29 +196,36 @@ export function ReleaseNotes() {
               </div>
             )}
           </section>
-          <section className="section card card-pad stack" aria-label="Notes">
-            <div className="row-gap">
-              <div className="strong grow">Notes</div>
-              {body !== notes.body && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setBody(notes.body)}
-                >
-                  Back to the draft
-                </Button>
-              )}
-              <CopyButton text={body} label="Copy Markdown" said="Markdown copied" size="sm" />
+          <section className="section card" aria-label="Notes">
+            <div className="card-head">
+              <h2>Notes</h2>
+              <span className="subtle small">
+                Markdown, yours to edit before you copy or publish it
+              </span>
+              <span className="row-gap">
+                {body !== notes.body && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setBody(notes.body)}
+                  >
+                    Back to the draft
+                  </Button>
+                )}
+                <CopyButton text={body} label="Copy Markdown" said="Markdown copied" size="sm" />
+              </span>
             </div>
-            <textarea
-              className="input mono release-body"
-              aria-label="Release notes in Markdown"
-              rows={16}
-              maxLength={MAX_RELEASE_BODY_CHARS}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
+            <div className="card-pad">
+              <textarea
+                className="input mono release-body"
+                aria-label="Release notes in Markdown"
+                rows={16}
+                maxLength={MAX_RELEASE_BODY_CHARS}
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+              />
+            </div>
           </section>
           {notes.drafts ? (
             <PublishDraft key={`${notes.repo} ${notes.to}`} notes={notes} body={body} />

@@ -1,10 +1,19 @@
+import Globe from "lucide-react/icons/globe";
+import Terminal from "lucide-react/icons/terminal";
 import { useState } from "react";
+import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { api, type Session, why } from "../api.js";
 import { useRead } from "../cache.js";
-import { ago, date } from "../format.js";
+import { ago, count, date } from "../format.js";
 import { StackTable } from "../stack-table.js";
 import { LoadError, Loading, PageHead, useAction } from "../ui.js";
+
+const signedIn = (sessions: Session[]) =>
+  [
+    count(sessions.filter((s) => s.kind === "web").length, "browser"),
+    count(sessions.filter((s) => s.kind !== "web").length, "terminal"),
+  ].join(" · ");
 
 export function Sessions() {
   const { data, error: loadError, reload } = useRead<{ sessions: Session[] }>("/sessions");
@@ -24,11 +33,13 @@ export function Sessions() {
   return (
     <>
       <PageHead title="CLI & sessions" sub="Browsers and terminals signed in to your account." />
-      <div className="card card-pad login-card">
-        <h2 className="card-title">Sign in from the terminal</h2>
-        <div className="muted small login-sub">
-          <span className="cmd">ocra login</span> opens this site to approve the terminal, then
-          reviews use your keys through ocra Cloud.
+      <div className="card">
+        <div className="card-head">
+          <h2>Sign in from the terminal</h2>
+          <span className="subtle small">
+            <span className="cmd">ocra login</span> opens this site to approve the terminal, then
+            reviews use your keys through ocra Cloud.
+          </span>
         </div>
       </div>
       {failed && (
@@ -41,13 +52,16 @@ export function Sessions() {
       ) : !data ? (
         <Loading what="sessions" />
       ) : (
-        <div className="card">
+        <div className="card section">
+          <div className="card-head">
+            <h2>Signed in</h2>
+            <span className="subtle small">{signedIn(data.sessions)}</span>
+          </div>
           <StackTable>
             <table>
               <thead>
                 <tr>
-                  <th>Type</th>
-                  <th>Name</th>
+                  <th>Session</th>
                   <th className="hide-narrow">Signed in</th>
                   <th>Last used</th>
                   <th className="hide-narrow">Expires</th>
@@ -60,11 +74,15 @@ export function Sessions() {
                 {data.sessions.map((s) => (
                   <tr key={s.id}>
                     <td>
-                      <span className="badge">{s.kind === "web" ? "Browser" : "CLI"}</span>
-                    </td>
-                    <td>
-                      {s.label ?? (s.kind === "web" ? "Web session" : "Terminal")}{" "}
-                      {s.current && <span className="badge badge-ok">this session</span>}
+                      <span className="session-name">
+                        {s.kind === "web" ? (
+                          <Globe size={14} aria-label="Browser" />
+                        ) : (
+                          <Terminal size={14} aria-label="Terminal" />
+                        )}
+                        {s.label ?? (s.kind === "web" ? "Web session" : "Terminal")}
+                        {s.current && <Status tone="ok">This session</Status>}
+                      </span>
                     </td>
                     <td className="muted hide-narrow">{date(s.createdAt)}</td>
                     <td className="muted">{ago(s.lastUsedAt)}</td>

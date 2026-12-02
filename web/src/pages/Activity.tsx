@@ -3,6 +3,7 @@ import { Status } from "@/components/status";
 import { api, type Usage } from "../api.js";
 import { useCached } from "../cache.js";
 import { compact, num, period, time } from "../format.js";
+import { ProviderName } from "../provider-logo.js";
 import { daysParam } from "../router.js";
 import { StackTable } from "../stack-table.js";
 import { EmptyNote, LoadError, Loading, PageHead, Seg, StackedBars } from "../ui.js";
@@ -106,7 +107,9 @@ function ActivityBody(props: {
                 {usage.models.map((m) => (
                   <tr key={`${m.provider}/${m.model}`}>
                     <td>{m.model}</td>
-                    <td className="muted">{m.provider}</td>
+                    <td>
+                      <ProviderName name={m.provider} />
+                    </td>
                     <td className="num">
                       <span className="cell-name" aria-hidden="true">
                         Requests
@@ -139,7 +142,7 @@ function ActivityBody(props: {
         <div className="card-head">
           <h2>Recent requests</h2>
           {usage && usage.calls.length > 0 && (
-            <span className="subtle small">latest {usage.calls.length}</span>
+            <span className="subtle small">The latest {usage.calls.length}</span>
           )}
         </div>
         {!usage ? (
@@ -163,7 +166,9 @@ function ActivityBody(props: {
                   <tr key={c.id}>
                     <td className="muted">{time(c.createdAt)}</td>
                     <td>{c.model ?? "–"}</td>
-                    <td className="muted">{c.provider}</td>
+                    <td>
+                      <ProviderName name={c.provider} />
+                    </td>
                     <td>
                       {c.status === 0 ? (
                         <Status tone="quiet">Pending</Status>

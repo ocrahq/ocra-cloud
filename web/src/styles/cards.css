@@ -26,6 +26,10 @@
   flex-basis: 100%;
   margin-top: -4px;
 }
+/* A card that is only its head keeps the head's space under its last line too. */
+.card-head:only-child {
+  padding-bottom: 12px;
+}
 .card-head + .card-pad {
   padding-top: 8px;
 }
@@ -104,8 +108,16 @@
 .budget-note {
   margin: 8px 0 0;
 }
-.spend-card {
-  margin-bottom: 12px;
+/* A limit card's foot: the fields first, Save at the end, what they do on a line under them. */
+.budget-limits {
+  justify-content: flex-start;
+}
+.budget-limits > button {
+  margin-left: auto;
+}
+.budget-limits > p {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 /* Chart */
@@ -226,4 +238,19 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+}
+/* A card's foot: its actions, and a quiet line on what they do, on a hairline. */
+.card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  padding: 12px var(--gutter);
+  border-top: 0.5px solid var(--hair);
+}
+.card-foot > span.grow {
+  color: var(--t3);
+  font-size: var(--text-sm);
+  line-height: 16px;
 }

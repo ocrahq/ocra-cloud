@@ -14,8 +14,11 @@
   flex: 1 1 220px;
 }
 .release-options {
+  justify-content: flex-start;
   gap: 8px 16px;
-  flex-wrap: wrap;
+}
+.release-options > button {
+  margin-left: auto;
 }
 .release-pulls {
   display: grid;
@@ -42,6 +45,7 @@
   min-width: 48px;
 }
 .release-body {
+  width: 100%;
   height: auto;
   padding: 12px;
   line-height: 1.55;

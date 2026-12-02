@@ -1,6 +1,7 @@
 import History from "lucide-react/icons/history";
 import RotateCw from "lucide-react/icons/rotate-cw";
 import { useMemo, useState } from "react";
+import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { formatModelId, parseModelId } from "../../../src/shared/index.js";
 import { loadKeys } from "../account-keys.js";
@@ -53,6 +54,14 @@ function asConfig(p: Prefs): Record<string, unknown> {
 }
 
 type Imported = { next: Prefs; notes: string[] };
+
+/** What a version changed, as a sentence names it: "Models and runtime". */
+function changedText(changed: string[]): string {
+  if (changed.length === 0) return "No change";
+  const last = changed.at(-1) ?? "";
+  const words = changed.length === 1 ? last : `${changed.slice(0, -1).join(", ")} and ${last}`;
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
 
 /** Data keys only; models become gateway models where the account holds the key. */
 function importConfig(text: string, current: Prefs, keyed: Set<string>): Imported | string {
@@ -176,7 +185,7 @@ export function Defaults() {
       />
       <div className="card">
         <div className="card-head">
-          <h2>.ocra/config.json</h2>
+          <h2 className="mono">.ocra/config.json</h2>
           <CopyButton text={config} label="Copy .ocra/config.json" iconOnly />
         </div>
         <CodeBlock label=".ocra/config.json">{config}</CodeBlock>
@@ -184,7 +193,7 @@ export function Defaults() {
       {rules && (
         <div className="section card">
           <div className="card-head">
-            <h2>.ocra/rules.json</h2>
+            <h2 className="mono">.ocra/rules.json</h2>
             <CopyButton text={rules} label="Copy .ocra/rules.json" iconOnly />
           </div>
           <CodeBlock label=".ocra/rules.json">{rules}</CodeBlock>
@@ -199,6 +208,9 @@ export function Defaults() {
       <div className="section card">
         <div className="card-head">
           <h2>Import from a file</h2>
+          <span className="subtle small">
+            It goes into the draft: review the other pages, then save.
+          </span>
         </div>
         <div className="card-pad import-form">
           <textarea
@@ -212,6 +224,7 @@ export function Defaults() {
           <div className="row-gap">
             <Button
               type="button"
+              variant="outline"
               size="sm"
               disabled={!paste.trim()}
               onClick={() => {
@@ -226,7 +239,6 @@ export function Defaults() {
             >
               Import into draft
             </Button>
-            <span className="subtle small self-center">Review the other pages, then save.</span>
           </div>
           {result?.error && <p className="error">{result.error}</p>}
           {result && !result.error && (
@@ -247,6 +259,7 @@ export function Defaults() {
       <div className="section card">
         <div className="card-head">
           <h2>History</h2>
+          <span className="subtle small">Each saved version of your review settings</span>
           <IconButton label="Refresh" icon={RotateCw} onClick={reloadVersions} />
         </div>
         {versions && versions.versions.length === 0 && (
@@ -257,13 +270,14 @@ export function Defaults() {
         )}
         {(versions?.versions ?? []).map((v, i) => (
           <div className="list-row" key={v.id}>
-            <div className="grow">
-              <div className="strong">
-                {ago(v.createdAt)} {i === 0 && <span className="badge badge-ok">current</span>}
-              </div>
-              <div className="subtle small">Changed: {v.changed.join(", ")}</div>
+            <History size={14} className="version-mark" aria-hidden="true" />
+            <div className="grow stack-tight">
+              <span>{changedText(v.changed)}</span>
+              <span className="subtle small">{ago(v.createdAt)}</span>
             </div>
-            {i > 0 && (
+            {i === 0 ? (
+              <Status tone="ok">Current</Status>
+            ) : (
               <Button type="button" variant="outline" size="sm" onClick={() => restore(v.id)}>
                 Restore
               </Button>

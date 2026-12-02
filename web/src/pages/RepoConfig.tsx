@@ -132,7 +132,10 @@ function Refusal(props: { text: string | null | undefined }) {
   if (!props.text) return null;
   return (
     <details>
-      <summary className="config-refusal-head">As the ocra CLI says it</summary>
+      <summary className="config-refusal-head">
+        <span className="fold" aria-hidden="true" />
+        As the ocra CLI says it
+      </summary>
       <pre className="config-refusal-text">{props.text}</pre>
     </details>
   );
@@ -150,9 +153,12 @@ const HOSTED_KEYS = HOSTED_CONFIG_KEYS.flatMap((key) =>
 function HostedNote(props: { branch: string }) {
   return (
     <details>
-      <summary className="config-refusal-head">What hosted reviews take from this file</summary>
-      <ul className="config-hosted small">
-        <li>
+      <summary className="config-refusal-head">
+        <span className="fold" aria-hidden="true" />
+        What hosted reviews take from this file
+      </summary>
+      <div className="config-hosted small">
+        <p>
           A review this server runs reads the file on {props.branch} and applies only{" "}
           {HOSTED_KEYS.map((k, i) => (
             <span key={k}>
@@ -161,22 +167,22 @@ function HostedNote(props: { branch: string }) {
             </span>
           ))}
           . The ocra CLI reads every key.
-        </li>
-        <li>
+        </p>
+        <p>
           Where the account's settings or the repository's review depth set the same thing, they
           win. The spend limit is the lower of the file's and the account's.
-        </li>
-        <li>
+        </p>
+        <p>
           <code className="mono">minInlineSeverity</code>,{" "}
           <code className="mono">maxInlineComments</code> and <code className="mono">ultra</code>{" "}
           can only hold a review tighter than its depth and the account: a higher floor, fewer
           inline comments, ultra off. A looser value is not used.
-        </li>
-        <li>
+        </p>
+        <p>
           <code className="mono">exclude</code> here replaces the account's excludes, even when it
           is empty, and a reviewer's entry replaces the account's entry for that reviewer.
-        </li>
-      </ul>
+        </p>
+      </div>
     </details>
   );
 }
@@ -222,17 +228,15 @@ function Editor(props: { view: RepoConfigView; at: RepoChoice; reload: () => voi
       {change && <ChangeOutcome change={change} branch={view.branch} />}
       <form className="card section" aria-label={view.path} onSubmit={submit}>
         <div className="card-head">
-          <h2>
-            <span className="mono">{view.path}</span>{" "}
-            <span className="muted">
-              on {view.branch}
-              {view.blobId === null
-                ? " · not there yet"
-                : view.lastCommit?.at
-                  ? ` · changed ${ago(view.lastCommit.at)}`
-                  : ""}
-            </span>
-          </h2>
+          <h2 className="mono">{view.path}</h2>
+          <span className="subtle small">
+            On <span className="mono">{view.branch}</span>
+            {view.blobId === null
+              ? " · not there yet"
+              : view.lastCommit?.at
+                ? ` · changed ${ago(view.lastCommit.at)}`
+                : ""}
+          </span>
           {change?.outcome === "conflict" && (
             <Button type="button" variant="outline" size="sm" onClick={props.reload}>
               Read it again
@@ -279,7 +283,7 @@ function Editor(props: { view: RepoConfigView; at: RepoChoice; reload: () => voi
             </p>
           )}
         </div>
-        <div className="list-row config-foot">
+        <div className="card-foot config-foot">
           <label className="check small grow">
             <input type="checkbox" checked={direct} onChange={(e) => setDirect(e.target.checked)} />
             Commit to {view.branch} instead of opening a pull request
@@ -287,12 +291,13 @@ function Editor(props: { view: RepoConfigView; at: RepoChoice; reload: () => voi
           <Button
             type="button"
             variant="outline"
+            size="sm"
             disabled={!edited}
             onClick={() => setText(view.text ?? starter(view))}
           >
             Discard
           </Button>
-          <Button type="submit" disabled={!edited || broken !== null} loading={save.busy}>
+          <Button type="submit" size="sm" disabled={!edited || broken !== null} loading={save.busy}>
             {direct ? "Commit" : "Open pull request"}
           </Button>
         </div>

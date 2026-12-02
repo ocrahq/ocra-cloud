@@ -9,7 +9,8 @@ export const num = (n: number) => nf.format(n);
 export const count = (n: number, one: string, many = `${one}s`) =>
   `${num(n)} ${n === 1 ? one : many}`;
 /** Dollars to the cent. */
-export const usd = (n: number) => `$${n.toFixed(2)}`;
+/** Dollars to the cent, every amount alike; one that rounds to nothing but cost something says so. */
+export const usd = (n: number) => (n > 0 && n < 0.005 ? "<$0.01" : `$${n.toFixed(2)}`);
 export function compact(n: number): string {
   if (n >= 1e9) return `${(n / 1e9).toFixed(1)}B`;
   if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;

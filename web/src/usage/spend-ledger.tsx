@@ -19,9 +19,6 @@ const monthLabel = (month: string) =>
     timeZone: "UTC",
   });
 
-/** Dollars to the cent, a cost under a cent shown as such rather than as nothing. */
-const cost = (n: number) => (n > 0 && n < 0.005 ? "<$0.01" : usd(n));
-
 export function SpendLedger() {
   const [picked, setPicked] = useState<string | null>(null);
   const path = picked ? `/ledger?month=${picked}` : "/ledger";
@@ -53,7 +50,7 @@ export function SpendLedger() {
         )}
       </div>
       {error && !data ? (
-        <LoadError what="spend" error={error} retry={reload} />
+        <LoadError what="spend" error={error} retry={reload} inCard />
       ) : !data ? (
         <Loading what="spend by day" inCard />
       ) : data.rows.length === 0 ? (
@@ -86,9 +83,9 @@ function totalOf(rows: readonly LedgerRow[]): LedgerRow {
 }
 
 function costCell(r: LedgerRow): string {
-  if (r.unpriced === 0) return cost(r.costUsd);
+  if (r.unpriced === 0) return usd(r.costUsd);
   const unpriced = `${count(r.unpriced, "call")} unpriced`;
-  return r.unpriced === r.calls ? "Unpriced" : `${cost(r.costUsd)} + ${unpriced}`;
+  return r.unpriced === r.calls ? "Unpriced" : `${usd(r.costUsd)} + ${unpriced}`;
 }
 
 function Cells(props: { row: LedgerRow }) {

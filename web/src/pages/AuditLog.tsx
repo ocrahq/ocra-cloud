@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import type { AuditEventView, AuditKind, AuditPage } from "../../../src/shared/index.js";
 import { api, why } from "../api.js";
 import { describe, KIND_GROUPS } from "../audit/describe.js";
-import { clock, period } from "../format.js";
+import { AuditMark } from "../audit/mark.js";
+import { clock, count, period } from "../format.js";
 import { EmptyState, LoadError, Loading, PageHead, Seg } from "../ui.js";
 
 const RANGES = [7, 30, 90].map(period);
@@ -128,14 +129,16 @@ export function AuditLog() {
             <section key={d.day} className={i === 0 ? "card" : "section card"} aria-label={d.day}>
               <div className="card-head">
                 <h2>{d.day}</h2>
+                <span className="subtle small">{count(d.events.length, "event")}</span>
               </div>
               <ul className="audit-list">
                 {d.events.map((e) => (
                   <li key={e.id}>
-                    <time className="muted num" dateTime={e.createdAt}>
+                    <AuditMark kind={e.kind} />
+                    <span>{describe(e)}</span>
+                    <time className="subtle small num" dateTime={e.createdAt}>
                       {clock(new Date(e.createdAt))}
                     </time>
-                    <span>{describe(e)}</span>
                   </li>
                 ))}
               </ul>

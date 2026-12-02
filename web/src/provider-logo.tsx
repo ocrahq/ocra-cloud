@@ -1,4 +1,5 @@
 import { providerMark } from "./provider-marks.js";
+import { useProviders } from "./ui.js";
 
 /**
  * A provider's own mark on a quiet tile, in its brand colours where it has
@@ -30,6 +31,17 @@ export function ProviderLogo(props: { name: string; label: string; size?: number
           ))}
         </svg>
       )}
+    </span>
+  );
+}
+
+/** A provider as a row names it: its mark, then the name the gateway gives it. */
+export function ProviderName(props: { name: string }) {
+  const label = useProviders()?.find((p) => p.name === props.name)?.label ?? props.name;
+  return (
+    <span className="provider-name">
+      <ProviderLogo name={props.name} label={label} size={18} />
+      {label}
     </span>
   );
 }

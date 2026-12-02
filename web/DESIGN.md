@@ -96,6 +96,10 @@ Shared controls are coss ui (Base UI + Tailwind), copied into `web/src/component
 | A tag in a table or list row (a severity, a kind such as Browser or CLI) | `.badge` (`-ok`, `-warn`, `-run`, `-err`): a 20 px tag with `--r-tag` corners, smaller and squarer than any control |
 | A standing beside actions, in a head or on a card's title line | `Status` (`web/src/components/status.tsx`): a 14 px mark and the word in its tone, no fill and no edge |
 | A sentence of status or help | `.note` (`.ok`, `.err`) |
+| A card's actions and the note that goes with them | `.card-foot`: one row under a hairline, the note first in `--t3`, the buttons at the right end |
+| A repository in a row | `RepoPath` (`web/src/repo-path.tsx`): the owner in `--t3`, the name in `--t1`; with where a review came from, `SourceMark` (`web/src/platform-mark.tsx`) before it |
+| A model provider in a row | `ProviderName` (`web/src/provider-logo.tsx`): its brand logo in colour, then its name |
+| A dollar amount | `usd` (`web/src/format.ts`): two decimals, and "<$0.01" for less than a cent but more than nothing |
 | An empty list, a failed load, a missing page | `EmptyState` (coss Empty): icon, what appears here, one action |
 | An empty part of a card | `EmptyNote` (`.empty`): one centred `--t3` line |
 | A new account's setup | `GetStarted`: an ordered list with a meter, done steps ticked, the current step's reason and one button |

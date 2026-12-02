@@ -4,17 +4,9 @@ import type {
   TraceFindingView,
   TraceTaskView,
 } from "../../../src/shared/index.js";
-import { count, num } from "../format.js";
+import { count, num, usd } from "../format.js";
 import { splitPath } from "../pull/diff.js";
-import {
-  cost,
-  endingLabel,
-  fateLabel,
-  modelLabel,
-  secs,
-  stageLabel,
-  type TraceRow,
-} from "./model.js";
+import { endingLabel, fateLabel, modelLabel, secs, stageLabel, type TraceRow } from "./model.js";
 
 // What one row of the trace opens: a task's attempts (the model, what it
 // read, the tools it called, what it spent) and the findings it reported, or
@@ -97,7 +89,7 @@ function Attempt(props: { a: TraceAttemptView; n: number; of: number }) {
           {modelLabel(a.model)}
         </span>
         <span className="subtle small">
-          {[endingLabel(a.ending), count(a.steps, "step"), secs(a.ms), cost(a.usage.costUsd)].join(
+          {[endingLabel(a.ending), count(a.steps, "step"), secs(a.ms), usd(a.usage.costUsd)].join(
             " · ",
           )}
         </span>

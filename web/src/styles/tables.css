@@ -134,9 +134,11 @@ tr.selected td {
   margin: 0;
   padding: 0 var(--gutter) 8px;
 }
+/* A row per event: its mark, what happened, and the time at the row's end. */
 .audit-list li {
   display: grid;
-  grid-template-columns: 5.5em minmax(0, 1fr);
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: baseline;
   gap: 12px;
   padding: 8px 0;
   border-bottom: 0.5px solid var(--hair);
@@ -148,6 +150,10 @@ tr.selected td {
 .audit-list time {
   font-variant-numeric: tabular-nums;
 }
+.audit-mark {
+  align-self: center;
+  color: var(--t3);
+}
 /* What a review was of: the pull request as the link, how it ran under it. */
 .review-of {
   display: grid;
@@ -155,14 +161,32 @@ tr.selected td {
 }
 .review-of a {
   justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--t1);
   font-weight: 500;
   text-decoration: none;
 }
-.review-of a:hover {
+.review-of a:hover > span {
   text-decoration: underline;
 }
 .review-of-num {
   color: var(--t2);
   font-variant-numeric: tabular-nums;
+}
+/* A repository's owner, quiet before its name. */
+.repo-owner {
+  color: var(--t3);
+}
+/* A provider's mark beside its name, in a cell or a row. */
+.provider-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: top;
+}
+.source-mark {
+  flex: none;
+  color: var(--t2);
 }

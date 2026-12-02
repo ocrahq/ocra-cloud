@@ -18,6 +18,7 @@ import { PlatformMark } from "../platform-mark.js";
 import { CheckMark } from "../pull/check-mark.js";
 import { pullPath } from "../pull/path.js";
 import { QUEUE_STATE } from "../pull/queue-words.js";
+import { RepoPath } from "../repo-path.js";
 import { navigate, prepare, useIntent } from "../router.js";
 import type { Row } from "./sections.js";
 import { UNREAD_REASON } from "./unread.js";
@@ -168,7 +169,7 @@ function PullLink(props: {
       <span className="pull-ref" title={`${r.repo} #${r.number}`}>
         <PlatformMark platform={r.platform} size={14} />
         <span className="pull-ref-text">
-          <RepoName repo={r.repo} /> <span className="pull-num">#{r.number}</span>
+          <RepoPath repo={r.repo} /> <span className="pull-num">#{r.number}</span>
         </span>
       </span>
       <span className="pull-review">
@@ -256,16 +257,5 @@ export function ColumnHead() {
         Updated
       </span>
     </div>
-  );
-}
-
-/** The owner gives way first when the row narrows; the repository's own name stays. */
-function RepoName(props: { repo: string }) {
-  const cut = props.repo.lastIndexOf("/") + 1;
-  return (
-    <span className="pull-repo">
-      <span className="pull-owner">{props.repo.slice(0, cut)}</span>
-      {props.repo.slice(cut)}
-    </span>
   );
 }

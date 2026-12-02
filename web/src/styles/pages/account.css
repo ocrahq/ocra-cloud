@@ -116,3 +116,12 @@ td.finding-cell {
   display: grid;
   padding-left: var(--gutter);
 }
+/* A finding's title leads its row: ink and weight, underlined only under the pointer. */
+td.finding-cell a {
+  color: var(--t1);
+  font-weight: 500;
+  text-decoration: none;
+}
+td.finding-cell a:hover {
+  text-decoration: underline;
+}

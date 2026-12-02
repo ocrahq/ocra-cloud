@@ -74,7 +74,7 @@ export function SpendCard(props: { spend: SpendView; onSaved: () => void }) {
     }
   };
   return (
-    <div className="card spend-card">
+    <div className="card">
       <div className="card-head">
         <h2>Spend limit</h2>
         <span className="subtle small">US dollars, from the cost each review reports</span>
@@ -83,29 +83,29 @@ export function SpendCard(props: { spend: SpendView; onSaved: () => void }) {
         {spendStates(spend).map((state) => (
           <Window key={state.window} state={state} />
         ))}
-        <form
-          className="row-gap wrap center"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit();
-          }}
-        >
-          <LimitField
-            label="Daily limit"
-            fallback={usd(spend.defaults.dailyUsd)}
-            draft={daily}
-            onChange={(d) => setDraft({ ...draft, daily: d })}
-          />
-          <LimitField
-            label="Monthly limit"
-            fallback={usd(spend.defaults.monthlyUsd)}
-            draft={monthly}
-            onChange={(d) => setDraft({ ...draft, monthly: d })}
-          />
-          <Button type="submit" variant="outline" size="sm" disabled={!valid || save.busy}>
-            Save
-          </Button>
-        </form>
+      </div>
+      <form
+        className="card-foot budget-limits"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <LimitField
+          label="Daily limit"
+          fallback={usd(spend.defaults.dailyUsd)}
+          draft={daily}
+          onChange={(d) => setDraft({ ...draft, daily: d })}
+        />
+        <LimitField
+          label="Monthly limit"
+          fallback={usd(spend.defaults.monthlyUsd)}
+          draft={monthly}
+          onChange={(d) => setDraft({ ...draft, monthly: d })}
+        />
+        <Button type="submit" variant="outline" size="sm" disabled={!valid || save.busy}>
+          Save
+        </Button>
         {!valid && (
           <p className="error small">
             A limit is an amount from $0.01 to {usd(MAX_SPEND_LIMIT_USD)}.
@@ -116,11 +116,11 @@ export function SpendCard(props: { spend: SpendView; onSaved: () => void }) {
             Could not save it: {why(save.error)}.
           </p>
         ) : null}
-        <p className="subtle small m-0">
+        <p className="subtle small">
           Leave a limit empty for its default, or turn it off. You are warned at 80% of a limit, and
           each hosted review may spend at most what is left before the nearer one.
         </p>
-      </div>
+      </form>
     </div>
   );
 }

@@ -8,6 +8,8 @@ import {
   type ShipMine,
 } from "../../../src/shared/index.js";
 import { useRead } from "../cache.js";
+import { Row } from "../form.js";
+import { count as countOf } from "../format.js";
 import { Link } from "../router.js";
 import { LEVEL } from "../ship/levels.js";
 import { ShipMark } from "../ship/mark.js";
@@ -95,16 +97,27 @@ export function ShipSettings() {
             </span>
           </div>
           {ship ? (
-            <Button type="button" variant="outline" onClick={() => switchTo("classic")}>
+            <Button type="button" variant="outline" size="sm" onClick={() => switchTo("classic")}>
               Go back to Classic
             </Button>
           ) : settings.setUp ? (
-            <Button type="button" onClick={() => switchTo("ship")}>
+            <Button type="button" size="sm" onClick={() => switchTo("ship")}>
               Switch to Ship mode
             </Button>
           ) : (
-            <Button type="button" onClick={openShipSetup}>
+            <Button type="button" size="sm" onClick={openShipSetup}>
               Set up Ship mode
+            </Button>
+          )}
+        </div>
+        <div className="card-foot">
+          <span className="grow">
+            ocra never approves a pull request. It merges one only where someone turned on Merge
+            when ready, and then as its author.
+          </span>
+          {settings.setUp && (
+            <Button type="button" variant="outline" size="sm" onClick={openShipSetup}>
+              Run setup again
             </Button>
           )}
         </div>
@@ -114,10 +127,11 @@ export function ShipSettings() {
         <div className="card-head">
           <h2 id="ship-mine">Your pull requests</h2>
           <span className="subtle small">
-            What ocra does on the pull requests you open, in repositories where it may fix.
+            What ocra does on the pull requests you open, in repositories where it may fix. A
+            repository at Review only stays there, whatever you choose.
           </span>
         </div>
-        <div className="card-pad stack">
+        <div className="card-pad stack-tight ship-mine">
           <div className="ship-seg">
             <Seg
               label="What ocra does on your pull requests"
@@ -126,113 +140,77 @@ export function ShipSettings() {
               onChange={(v) => save.run({ mine: v })}
             />
           </div>
-          {settings.mine === "custom" ? (
-            <div className="stack ship-custom">
-              {CUSTOM.map((c) => (
-                <div key={c.key} className="ship-switch-row">
-                  <Switch
-                    aria-label={c.name}
-                    checked={settings.custom[c.key]}
-                    onCheckedChange={(on) => save.run({ custom: { [c.key]: on } })}
-                  />
-                  <span className="stack-tight">
-                    <span>{c.name}</span>
-                    <span className="subtle small">{c.says}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="subtle small m-0">{mine?.says}</p>
-          )}
-          <p className="subtle small m-0">
-            A repository at Review only stays there, whatever you choose.
-          </p>
-          <div className="ship-switch-row">
-            <Switch
-              aria-label="Merge my pull requests when ready"
-              checked={settings.mergeMine}
-              onCheckedChange={(on) => save.run({ mergeMine: on })}
-            />
-            <span className="stack-tight">
-              <span>Merge my pull requests when ready</span>
-              <span className="subtle small">
-                Where a repository turned on Merge when ready, ocra sets a pull request it is done
-                with to merge as you, once checks and required reviews pass. A push disarms it.
-              </span>
-            </span>
-          </div>
+          {settings.mine !== "custom" && <span className="subtle small">{mine?.says}</span>}
         </div>
+        {settings.mine === "custom" &&
+          CUSTOM.map((c) => (
+            <Row key={c.key} label={c.name} desc={c.says}>
+              <Switch
+                aria-label={c.name}
+                checked={settings.custom[c.key]}
+                onCheckedChange={(on) => save.run({ custom: { [c.key]: on } })}
+              />
+            </Row>
+          ))}
+        <Row
+          label="Merge my pull requests when ready"
+          desc="Where a repository turned on Merge when ready, ocra sets a pull request it is done with to merge as you, once checks and required reviews pass. A push disarms it."
+        >
+          <Switch
+            aria-label="Merge my pull requests when ready"
+            checked={settings.mergeMine}
+            onCheckedChange={(on) => save.run({ mergeMine: on })}
+          />
+        </Row>
       </section>
-
-      <section className="card section" aria-labelledby="ship-new">
-        <div className="card-head">
-          <h2 id="ship-new">Level for new repositories</h2>
-          <span className="subtle small">The level a repository starts at once you add it.</span>
-        </div>
-        <div className="card-pad stack">
-          <div className="ship-seg">
-            <Seg
-              label="Level for new repositories"
-              value={settings.newRepos}
-              options={SHIP_LEVELS.map((l) => ({ value: l, label: LEVEL[l].name }))}
-              onChange={(v) => save.run({ newRepos: v })}
-            />
-          </div>
-          <p className="subtle small m-0">{LEVEL[settings.newRepos].says}</p>
-        </div>
-      </section>
-
-      <RepoLevels />
 
       {save.error !== null && <ActionError what="change Ship mode" error={save.error} />}
 
-      <section className="card section" aria-label="Setup">
-        <div className="card-pad row-gap center wrap">
-          <span className="grow subtle small">
-            ocra never approves a pull request. It merges one only where someone turned on Merge
-            when ready, and then as its author.
-          </span>
-          {settings.setUp && (
-            <Button type="button" variant="outline" onClick={openShipSetup}>
-              Run setup again
-            </Button>
-          )}
-        </div>
-      </section>
+      <RepoLevels newRepos={settings.newRepos} setNewRepos={(v) => save.run({ newRepos: v })} />
     </>
   );
 }
 
-/** How many repositories sit at each level, and where to change one. */
-function RepoLevels() {
+/** The level a repository starts at, how many sit at each level, and where to change one. */
+function RepoLevels(props: { newRepos: ShipLevel; setNewRepos: (l: ShipLevel) => void }) {
   const { data, error, reload } = useRead<Repos>("/auto-review/repos");
   const count = (l: ShipLevel) => data?.repos.filter((r) => r.ship.level === l).length ?? 0;
   return (
     <section className="card section" aria-labelledby="ship-repos">
       <div className="card-head">
         <h2 id="ship-repos">Repositories</h2>
-        <Link to="/auto-review" className="small">
-          Open Repositories
-        </Link>
+        <span className="subtle small">Each repository has its own level.</span>
+        <Button variant="outline" size="sm" render={<Link to="/auto-review" />}>
+          Change levels
+        </Button>
       </div>
+      <Row label="Level for new repositories" desc={LEVEL[props.newRepos].says}>
+        <Seg
+          label="Level for new repositories"
+          value={props.newRepos}
+          options={SHIP_LEVELS.map((l) => ({ value: l, label: LEVEL[l].name }))}
+          onChange={props.setNewRepos}
+        />
+      </Row>
       {error && !data ? (
         <LoadError what="your repositories" error={error} retry={reload} inCard />
       ) : !data ? (
-        <Loading what="repositories" inCard rows={1} />
+        <Loading what="repositories" inCard rows={3} />
       ) : data.repos.length === 0 ? (
         <p className="card-pad subtle small m-0">
           No repositories yet. Each one you add starts at the level above.
         </p>
       ) : (
-        <div className="card-pad ship-level-counts">
+        <ul className="ship-levels" aria-label="Repositories by level">
           {SHIP_LEVELS.map((l) => (
-            <div key={l} className="stack-tight">
-              <span className="subtle small">{LEVEL[l].name}</span>
-              <span className="ship-level-count">{count(l)}</span>
-            </div>
+            <li key={l} className="list-row">
+              <span className="grow">{LEVEL[l].name}</span>
+              <span className="subtle small num">
+                {countOf(count(l), "repository", "repositories")}
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );
