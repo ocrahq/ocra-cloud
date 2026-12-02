@@ -126,7 +126,7 @@ describe("the impact rail", () => {
   it("shows the whole pull request, then narrows to a finding's uses and marks the one it names", async () => {
     fakeApi(answers(view()));
     render(<ReviewDetail id="r1" graphs />);
-    const rail = await screen.findByRole("complementary", { name: "Impact" });
+    const rail = await screen.findByRole("region", { name: "Impact" });
     await within(rail).findByText("formatAmount");
     expect(within(rail).getByText(/Uses of what the pull request changes/)).toBeTruthy();
 
@@ -163,7 +163,7 @@ describe("the impact rail", () => {
       ),
     );
     render(<ReviewDetail id="r1" graphs />);
-    const rail = await screen.findByRole("complementary", { name: "Impact" });
+    const rail = await screen.findByRole("region", { name: "Impact" });
     await within(rail).findByText("function · new");
     expect(within(rail).getByText(/· 1 file ·/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "No other uses of retryAfter" })).toBeTruthy();
@@ -200,13 +200,13 @@ describe("the impact rail", () => {
     const fetch = fakeApi({ "/api/reviews/r1": detail(false) });
     render(<ReviewDetail id="r1" graphs />);
     await screen.findByText("parseAmount now returns cents");
-    expect(screen.queryByRole("complementary", { name: "Impact" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Impact" })).toBeNull();
     cleanup();
     await clearCache();
     fakeApi(answers(view()));
     render(<ReviewDetail id="r1" graphs={false} />);
     await screen.findByText("parseAmount now returns cents");
-    expect(screen.queryByRole("complementary", { name: "Impact" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Impact" })).toBeNull();
     expect(fetch.mock.calls.map(([url]) => url)).not.toContain("/api/graphs/repos");
   });
 });
