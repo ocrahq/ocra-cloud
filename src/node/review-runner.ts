@@ -177,7 +177,9 @@ async function inCheckout(
     // it is sent only while the account keeps hosted findings.
     await writeFile(join(credentials, "share-findings"), "on\n", { mode: 0o600 });
     const cloned = await cloneAsBot(exec, { repo, bot, dir, home, checkout }, signal);
-    if (cloned !== 0) throw new RunFailed("clone_failed", cloned);
+    if (cloned.code !== 0) {
+      throw new RunFailed("clone_failed", cloned.code, runDetail(cloned.stderr));
+    }
     const kept = work.graph && machine.keptGraphs && { graphs: machine.keptGraphs, at: work.graph };
     const graph = kept
       ? await writeReviewGraph(kept, work, { checkout, home }, join(dir, "graph.json"), signal)

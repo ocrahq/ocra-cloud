@@ -44,7 +44,8 @@ async function inClone(
     const home = join(dir, "home");
     const checkout = join(dir, "repo");
     const clone = { repo, bot, dir, home, checkout };
-    if ((await cloneAsBot(exec, clone, signal, ["--no-checkout"])) !== 0) return "clone_failed";
+    if ((await cloneAsBot(exec, clone, signal, ["--no-checkout"])).code !== 0)
+      return "clone_failed";
     const env = baseEnv(home);
     const held = await exec("git", ["cat-file", "-e", `${work.commit}^{commit}`], {
       cwd: checkout,

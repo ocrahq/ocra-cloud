@@ -38,27 +38,32 @@ type Repo = { platform: CodePlatformKind; url: string; fullName: string };
  * Clones the repository into `checkout` as the bot and leaves its
  * credential in the clone's configuration: ocra fetches the pull request's
  * commits with the checkout's credentials, as in CI. Answers git's exit
- * code, 0 when it cloned.
+ * code, 0 when it cloned, and the end of what git said when it did not.
  */
 export async function cloneAsBot(
   exec: Exec,
   clone: { repo: Repo; bot: BotCredential; dir: string; home: string; checkout: string },
   signal: AbortSignal,
   flags: readonly string[] = [],
-): Promise<number | null> {
+): Promise<ExecResult> {
   const { repo, checkout } = clone;
   const auth = gitAuth(repo.platform, clone.bot);
   const cloned = await exec(
     "git",
     ["clone", "--quiet", "--no-tags", ...flags, "--", repoUrl(repo.url, repo.fullName), checkout],
-    { cwd: clone.dir, env: { ...baseEnv(clone.home), ...gitConfigEnv(repo.url, auth) }, signal },
+    {
+      cwd: clone.dir,
+      env: { ...baseEnv(clone.home), ...gitConfigEnv(repo.url, auth) },
+      signal,
+      stderr: true,
+    },
   );
-  if (cloned.code !== 0) return cloned.code;
+  if (cloned.code !== 0) return cloned;
   await appendFile(
     join(checkout, ".git", "config"),
     `[http "${repo.url}/"]\n\textraHeader = ${auth}\n`,
   );
-  return 0;
+  return { code: 0 };
 }
 
 const repoUrl = (url: string, fullName: string) =>

@@ -88,7 +88,7 @@ async function inClone(
     "--no-checkout",
     "--filter=blob:none",
   ]);
-  if (cloned !== 0) throw new Failed();
+  if (cloned.code !== 0) throw new Failed();
   const name = bot.login ?? "ocra";
   const env = {
     ...baseEnv(home),
