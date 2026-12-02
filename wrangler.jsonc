@@ -49,11 +49,12 @@
     // it is a Worker secret (wrangler secret put) and stays out of the repo.
     "PUBLIC_URL": "https://app.ocracloud.com"
   },
-  // The web app is a single-page app; the Worker answers /api first.
+  // The web app is a single-page app; the Worker answers /api first, and
+  // /metrics, which only a self-hosted server serves, with a 404.
   "assets": {
     "directory": "./web/dist",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/metrics"]
   },
   // Device codes an address may request (ocra login), per minute; code
   // lookups and decisions an account, and an address, may make per minute
