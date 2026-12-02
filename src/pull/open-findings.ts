@@ -5,6 +5,15 @@ import type { Row, Scoped } from "../db/scoped.js";
 // finding stays open until it is decided or seen fixed, so the pull request's
 // open findings are those of every review of its head.
 
+/**
+ * Whether an open finding holds the merge: a critical one the judge kept and
+ * verification confirmed. One model's unchecked claim, which the pull request
+ * itself may have planted, is shown but holds nothing.
+ */
+export function holdsMerge(f: Row<"findings">): boolean {
+  return f.severity === "critical" && !f.lowConfidence && f.verification === "confirmed";
+}
+
 /** Reviews of one head looked through, newest first: far more than a head gets. */
 const MAX_REVIEWS = 20;
 

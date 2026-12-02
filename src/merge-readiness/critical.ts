@@ -1,12 +1,9 @@
 import type { Scoped } from "../db/scoped.js";
-import { openAtHead } from "../pull/open-findings.js";
+import { holdsMerge, openAtHead } from "../pull/open-findings.js";
 import type { ReadinessItem } from "../shared/index.js";
 
 // ocra's critical findings hold the merge until each is fixed, dismissed or
 // declined: a person who judges one wrong lifts the hold by deciding it.
-// Only a finding the judge kept and verification confirmed holds it; one
-// model's unchecked claim, which the pull request itself may have planted,
-// is shown as one to look at.
 
 type OpenCritical = { head: string; confirmed: number; unconfirmed: number };
 
@@ -19,7 +16,7 @@ export async function openCritical(
   if (!newest?.prHeadSha) return null;
   const { open } = await openAtHead(data, { ...pull, prHeadSha: newest.prHeadSha });
   const critical = open.filter((f) => f.severity === "critical" && !f.lowConfidence);
-  const confirmed = critical.filter((f) => f.verification === "confirmed").length;
+  const confirmed = critical.filter(holdsMerge).length;
   return { head: newest.prHeadSha, confirmed, unconfirmed: critical.length - confirmed };
 }
 

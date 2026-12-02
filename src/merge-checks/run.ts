@@ -2,7 +2,7 @@ import { sha256Hex } from "../crypto.js";
 import type { Row, Scoped } from "../db/scoped.js";
 import type { PostedStatus, PullFacts } from "../platforms/merge-status.js";
 import { type CodePlatform, repoIdentity } from "../platforms/platform.js";
-import { openAtHead } from "../pull/open-findings.js";
+import { holdsMerge, openAtHead } from "../pull/open-findings.js";
 import {
   type MergeChecksReportView,
   pullPath,
@@ -39,8 +39,8 @@ export async function checksOf(data: Scoped, reviewRepoId: string) {
 /**
  * The newest review this account uploaded of the head, named as the CLI
  * names a repository, so a review of the same path on another host is not
- * this one. Its unresolved critical findings are the open ones, or its
- * critical count when it shared no findings.
+ * this one. Its unresolved critical findings are the open ones that hold
+ * the merge (holdsMerge), or its critical count when it shared no findings.
  */
 export async function headReview(
   data: Scoped,
@@ -60,7 +60,7 @@ export async function headReview(
     mergeChecks: review.mergeChecks ?? undefined,
   };
   // An earlier review of the head keeps its open findings when a later one reports none.
-  const critical = open.filter((f) => f.severity === "critical").length;
+  const critical = open.filter(holdsMerge).length;
   const shared = await data.count("findings", { reviewId: review.id });
   return {
     unresolvedCritical: shared === 0 ? Math.max(critical, review.critical) : critical,
