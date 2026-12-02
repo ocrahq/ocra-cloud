@@ -3,6 +3,7 @@ import { z } from "zod";
 import { githubInstallationAdds } from "./auto-review/auto-enroll.js";
 import { recordGithubClose } from "./auto-review/closes.js";
 import { recordGithubFindingThread } from "./auto-review/finding-threads.js";
+import { unlabelGithubClose } from "./auto-review/fix-label.js";
 import { recordGithubFlow } from "./auto-review/flows.js";
 import { githubLifecycle } from "./auto-review/lifecycle.js";
 import { queueGithubPull } from "./auto-review/pull-hooks.js";
@@ -100,7 +101,10 @@ export function githubWebhook(host: WebhookHost) {
         const site = { kind: "github" as const, host: github, url: githubUrl };
         await githubLifecycle(c.var.db, site, event, body, new Date());
         // A close is kept wherever the repository is enrolled, reviews or not.
-        if (event === "pull_request") await recordGithubClose(c.var.db, github, githubUrl, body);
+        if (event === "pull_request") {
+          await recordGithubClose(c.var.db, github, githubUrl, body);
+          await unlabelGithubClose(c, github, body);
+        }
         await recordGithubVersion(c.var.db, github, event, body);
         received.reviewed(await recordGithubFlow(c.var.db, github, event, body));
         await recordGithubRequest(c.var.db, github, event, body);
