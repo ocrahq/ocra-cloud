@@ -26,6 +26,7 @@ const LABEL: Record<ReadinessKind, string> = {
   required_checks: "Required checks",
   threads: "Threads",
   premerge_checks: "Pre-merge checks",
+  critical_findings: "Critical findings",
 };
 
 const MARK: Record<ReadinessState, { label: string; cls: string }> = {

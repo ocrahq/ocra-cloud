@@ -14,6 +14,7 @@ const READINESS_KINDS = [
   "required_checks",
   "threads",
   "premerge_checks",
+  "critical_findings",
 ] as const;
 export type ReadinessKind = (typeof READINESS_KINDS)[number];
 

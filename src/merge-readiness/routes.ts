@@ -1,12 +1,14 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { apiError } from "../http.js";
+import { identityOf } from "../platforms/platform.js";
 import { byKind, reach } from "../pull/reach.js";
 import { pullRef } from "../pull/ref.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
 import type { PullReadinessView } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
+import { criticalItem, openCritical } from "./critical.js";
 import { readinessItems, worstOf } from "./items.js";
 import { premergeOf } from "./premerge.js";
 
@@ -44,7 +46,11 @@ pullReadiness.get("/readiness", requireSession(["web"]), perMinute("platform"), 
     } satisfies PullReadinessView);
   }
   const premerge = await premergeOf(c.var.data, platform, token, enrolled, number, facts.facts);
-  const { items, groups } = readinessItems(facts, platform.kind, premerge);
+  const { items: platformItems, groups } = readinessItems(facts, platform.kind, premerge);
+  const identity = identityOf(platform, repo);
+  const critical =
+    identity && (await openCritical(c.var.data, { prRepository: identity, prNumber: number }));
+  const items = critical ? [...platformItems, criticalItem(critical)] : platformItems;
   return c.json({
     ...base,
     ready: worstOf(items.map((i) => i.state)),
