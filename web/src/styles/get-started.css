@@ -17,7 +17,26 @@
   color: var(--fg);
 }
 .get-started-meter {
+  height: 4px;
   margin: 0 var(--gutter) 4px;
+}
+/* A done step recedes with its title: a check on a quiet fill, so the step left to do is what stands out. */
+.get-started .step.done .step-n {
+  border-color: transparent;
+  background: var(--fill2);
+  color: var(--t3);
+}
+@media (max-width: 560px) {
+  /* The step's action goes under its text, on the text's keyline. */
+  .get-started .step.current {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .get-started .step.current > :last-child:not(.grow) {
+    grid-column: 2;
+    justify-self: start;
+  }
 }
 .no-key-note {
   align-items: center;
