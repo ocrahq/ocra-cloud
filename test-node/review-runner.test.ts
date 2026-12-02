@@ -344,6 +344,25 @@ describe("a review job's run", () => {
     }
   });
 
+  it("logs what git said when the clone failed, so an operator can tell a role from a certificate", async () => {
+    const said =
+      "fatal: unable to access 'https://github.example/acme/api.git/': SSL certificate problem";
+    const exec: Exec = async () => ({ code: 128, stderr: `${said}\n` });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await run(exec)).toBe(true);
+      expect(logged).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event: "review_run_failed",
+          reason: "clone_failed",
+          stderr: said,
+        }),
+      );
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
   it("gives up at once without a bot for the platform, running nothing", async () => {
     const { exec, calls } = fakeExec(0, {});
     const none: BotTokens = { forRepo: async () => null };
