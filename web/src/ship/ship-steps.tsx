@@ -35,7 +35,8 @@ function lines(steps: readonly ShipStepView[]): Line[] {
           mark: <EyesMark size={14} />,
           text: (
             <>
-              {again ? "Reviewed again" : "Reviewed"} <code>{short(step.head)}</code>, {found(step)}
+              Reviewed <code>{short(step.head)}</code>
+              {again ? " again" : ""}, {found(step)}
             </>
           ),
           at: step.at,
