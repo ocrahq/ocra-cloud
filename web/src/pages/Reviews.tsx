@@ -12,7 +12,7 @@ import { RepoPath } from "../repo-path.js";
 import { daysParam, Link, navigate } from "../router.js";
 import { StackTable } from "../stack-table.js";
 import { reviewerLabel } from "../trace/model.js";
-import { EmptyState, LoadError, Loading, PageHead, Seg, useAction } from "../ui.js";
+import { CountCell, EmptyState, LoadError, Loading, PageHead, Seg, useAction } from "../ui.js";
 import { VerdictStatus } from "../verdict-status.js";
 
 const RANGES = [7, 30, 90].map(period);
@@ -110,7 +110,14 @@ export function Reviews(props: {
           <div className="stat-label">Reviews</div>
           <div className="stat-value">{s ? num(s.reviews) : "–"}</div>
           <div className="stat-note">
-            {s ? count(s.repositories, "repository", "repositories") : " "}
+            {s
+              ? [
+                  count(s.repositories, "repository", "repositories"),
+                  s.incomplete > 0 && `${num(s.incomplete)} incomplete`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : " "}
           </div>
         </div>
         <div className="card stat">
@@ -128,7 +135,9 @@ export function Reviews(props: {
         <div className="card stat">
           <div className="stat-label">Tokens</div>
           <div className="stat-value">{s ? compact(s.tokensIn + s.tokensOut) : "–"}</div>
-          <div className="stat-note">{s ? count(s.incomplete, "incomplete review") : " "}</div>
+          <div className="stat-note">
+            {s ? `${compact(s.tokensIn)} in · ${compact(s.tokensOut)} out` : " "}
+          </div>
         </div>
       </div>
       {data && Object.keys(data.reviewers).length > 0 && (
@@ -163,14 +172,14 @@ export function Reviews(props: {
                   .map(([id, r]) => (
                     <tr key={id}>
                       <td>{reviewerLabel(id)}</td>
-                      <td className="num">{num(r.tasks)}</td>
+                      <CountCell n={r.tasks} />
                       <td className="num">
                         {r.failedTasks ? <span className="error">{r.failedTasks}</span> : 0}
                       </td>
-                      <td className="num">{num(r.findingsTotal)}</td>
-                      <td className="num">{r.findings.critical}</td>
-                      <td className="num">{r.fixed}</td>
-                      <td className="num">{r.dismissed}</td>
+                      <CountCell n={r.findingsTotal} />
+                      <CountCell n={r.findings.critical} />
+                      <CountCell n={r.fixed} />
+                      <CountCell n={r.dismissed} />
                       <td className="num">
                         {r.acceptanceRate === null ? "–" : `${Math.round(r.acceptanceRate * 100)}%`}
                       </td>
@@ -186,9 +195,11 @@ export function Reviews(props: {
       <div className="section card">
         <div className="card-head">
           <h2>History</h2>
-          <span className="subtle small">
-            Repositories are shown by an anonymous hash until you name them under Repositories
-          </span>
+          {data?.reviews.some((r) => !r.name) && (
+            <span className="subtle small">
+              Repositories are shown by an anonymous hash until you name them under Repositories
+            </span>
+          )}
         </div>
         {error && !data ? (
           <LoadError what="reviews" error={error} retry={reload} inCard />

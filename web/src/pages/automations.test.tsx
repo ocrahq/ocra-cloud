@@ -98,7 +98,7 @@ describe("the Automations page", () => {
   it("offers only what a rule on an uploaded review may test and do, where nothing is queued", async () => {
     const sent = serve([]);
     render(<Automations me={me(false)} />);
-    await screen.findByText("No rules yet");
+    await screen.findByText("No automation rules yet");
     // An empty list offers its one action in its empty state, not again in the page's head.
     expect(screen.queryByRole("button", { name: "New rule" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Write your first rule" }));
@@ -171,7 +171,7 @@ describe("the Automations page", () => {
   it("asks a label rule for its labels and a quiet rule for its hours, and sends only what each takes", async () => {
     const sent = serve([]);
     render(<Automations me={me(true)} />);
-    await screen.findByText("No rules yet");
+    await screen.findByText("No automation rules yet");
     // An empty list offers its one action in its empty state, not again in the page's head.
     expect(screen.queryByRole("button", { name: "New rule" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Write your first rule" }));

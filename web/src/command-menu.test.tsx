@@ -83,7 +83,7 @@ describe("the command menu's search", () => {
     fireEvent.change(input, { target: { value: "  refund " } });
     const found = await screen.findByRole("option", { name: /Cap refunds at what was captured/ });
     expect(asked).toEqual(["refund"]);
-    expect(found.textContent).toContain("octo/api#7");
+    expect(found.textContent).toContain("octo/api #7");
     expect(screen.getByRole("option", { name: /src\/refund.ts:11/ })).toBeTruthy();
     expect(screen.getByText("No answer from GitLab, so no pull requests from there.")).toBeTruthy();
     fireEvent.click(found);
@@ -98,7 +98,7 @@ describe("the command menu's search", () => {
     });
     await screen.findByRole("option", { name: /Cap refunds/ });
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "Cap refunds at what was capturedocto/api#7",
+      "Cap refunds at what was capturedocto/api #7",
       "Refund can exceed the capturesrc/refund.ts:11",
     ]);
   });

@@ -223,6 +223,13 @@ button.rail-link {
   text-align: left;
   cursor: pointer;
 }
+/* In the phone's row of places they keep their own width, or they push every other place off the screen. */
+@media (max-width: 760px) {
+  .rail :is(.mode-switch, button.rail-link, .avatar-btn.compact) {
+    flex: none;
+    width: auto;
+  }
+}
 .menu-key {
   margin-left: auto;
   padding-left: 16px;
@@ -418,11 +425,12 @@ button.rail-link {
 }
 
 /* What ocra did on a pull request: one row a step, the marks joined by a hairline. */
-.ship-steps {
+.ship-log {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 .ship-step {
   position: relative;

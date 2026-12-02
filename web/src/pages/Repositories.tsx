@@ -14,7 +14,15 @@ import { PlatformMark } from "../platform-mark.js";
 import { PLATFORM_NAME } from "../platform-names.js";
 import { Link } from "../router.js";
 import { PLATFORM_DOCS } from "../site.js";
-import { EmptyState, LoadError, Loading, PageHead, useAction, useReloadOnReturn } from "../ui.js";
+import {
+  CountCell,
+  EmptyState,
+  LoadError,
+  Loading,
+  PageHead,
+  useAction,
+  useReloadOnReturn,
+} from "../ui.js";
 
 // The repositories the account's reviews came from, by name: the one the
 // account gave, else the platform's name for its hash, else the path a pull
@@ -427,9 +435,9 @@ export function Repositories(props: { me: Me }) {
                         saved={reload}
                       />
                     </td>
-                    <td className="num">{num(r.reviews)}</td>
-                    <td className="num">{num(r.findings)}</td>
-                    <td className="num">{num(r.openFindings)}</td>
+                    <CountCell n={r.reviews} />
+                    <CountCell n={r.findings} />
+                    <CountCell n={r.openFindings} />
                     <td className="muted hide-narrow">
                       {r.lastReviewAt ? ago(r.lastReviewAt) : "Never"}
                     </td>

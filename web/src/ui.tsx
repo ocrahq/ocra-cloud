@@ -18,7 +18,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
 import type { SignInMethod } from "../../src/shared/index.js";
 import { api, type Day, needsSignIn, type ProviderInfo, why } from "./api.js";
 import { DayChart } from "./charts/day-chart.js";
-import { compact } from "./format.js";
+import { compact, num } from "./format.js";
 import { usePickedGlide } from "./glide.js";
 import { Link } from "./router.js";
 
@@ -362,11 +362,7 @@ export function NotFound() {
         <EmptyState
           icon={MapPinOff}
           title="There is no page at this address"
-          action={
-            <Button variant="outline" render={<Link to="/" />}>
-              Back to overview
-            </Button>
-          }
+          action={<Button render={<Link to="/" />}>Back to pull requests</Button>}
         >
           The link may be mistyped, or the page has moved.
         </EmptyState>
@@ -465,4 +461,11 @@ export function Stat(props: {
   ) : (
     <div className="card stat">{body}</div>
   );
+}
+
+/** A count in a table: a zero steps back, so the rows that hold something stand out. */
+export function CountCell(props: { n: number; className?: string }) {
+  const tone = props.n === 0 ? " subtle" : "";
+  const extra = props.className ? ` ${props.className}` : "";
+  return <td className={`num${tone}${extra}`}>{num(props.n)}</td>;
 }

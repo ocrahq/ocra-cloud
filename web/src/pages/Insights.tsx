@@ -19,7 +19,8 @@ import { ImpactSection } from "../insights/impact.js";
 import { ReviewLoadSection } from "../insights/reviewers.js";
 import { daily } from "../insights/series.js";
 import { Link } from "../router.js";
-import { EmptyState, LoadError, Loading, PageHead, Seg, Stat } from "../ui.js";
+import { reviewerLabel } from "../trace/model.js";
+import { CountCell, EmptyState, LoadError, Loading, PageHead, Seg, Stat } from "../ui.js";
 
 // How the reviews went: what they found, what they cost and how long they
 // took, from the uploaded reviews; and what the decisions in the findings
@@ -93,10 +94,10 @@ function Breakdown(props: {
                     <span className="subtle">{props.none}</span>
                   )}
                 </td>
-                <td className="num">{num(r.total)}</td>
-                <td className="num hide-narrow">{num(r.open)}</td>
-                <td className="num">{num(r.fixed)}</td>
-                <td className="num hide-narrow">{num(r.dismissed)}</td>
+                <CountCell n={r.total} />
+                <CountCell n={r.open} className="hide-narrow" />
+                <CountCell n={r.fixed} />
+                <CountCell n={r.dismissed} className="hide-narrow" />
                 <td className="num">{rate(r.acceptanceRate)}</td>
                 <td className="num hide-narrow">{reacted(r.thumbsUpRate, r.reacted)}</td>
                 <td className="num hide-narrow">{reacted(r.downvoteRate, r.reacted)}</td>
@@ -198,7 +199,13 @@ export function Insights(props: { runner: boolean; platforms: readonly CodePlatf
             />
           </div>
           <SharedNote reported={runs.data.summary.findings} quality={data} />
-          <Breakdown title="By reviewer" column="Reviewer" rows={data.byReviewer} none="(none)" />
+          <Breakdown
+            title="By reviewer"
+            column="Reviewer"
+            rows={data.byReviewer}
+            none="(none)"
+            name={reviewerLabel}
+          />
           <Breakdown
             title="By severity"
             column="Severity"

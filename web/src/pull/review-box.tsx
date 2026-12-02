@@ -29,11 +29,15 @@ export function ReviewBox(props: {
   pending: LineComment[];
   /** Whether the diff shown is the whole one, whose lines take comments. */
   wholeDiff: boolean;
+  /** The viewer wrote the pull request on a platform that takes no verdict from its author. */
+  own?: boolean;
   open: boolean;
   onClose: () => void;
   onDone: (o: PullActionOutcome) => void;
 }) {
-  const verdicts = props.data.verdicts;
+  const verdicts = props.own
+    ? props.data.verdicts.filter((v) => v === "comment")
+    : props.data.verdicts;
   const [verdict, setVerdict] = useState<PullVerdict>(verdicts[0] ?? "comment");
   const [body, setBody] = useState("");
   const send = useAction(() =>

@@ -59,6 +59,9 @@ export async function signOut(): Promise<void> {
   location.href = "/";
 }
 
+/** A rail menu closed with the pointer leaves focus alone: focus back on its button would hold the rail open over the page. */
+export const focusBackForKeys = (closedWith: string) => closedWith === "keyboard";
+
 export function AccountMenu(props: { me: Me; compact?: boolean; side?: "bottom" | "right" }) {
   const { me } = props;
   const theme = useThemeChoice();
@@ -71,7 +74,13 @@ export function AccountMenu(props: { me: Me; compact?: boolean; side?: "bottom" 
         <Avatar me={me} />
         <span className={props.compact ? "rail-label" : "small"}>{me.login}</span>
       </MenuTrigger>
-      <MenuPopup className="account-menu" side={props.side ?? "bottom"} align="end" sideOffset={8}>
+      <MenuPopup
+        className="account-menu"
+        side={props.side ?? "bottom"}
+        align="end"
+        sideOffset={8}
+        {...(props.compact && { finalFocus: focusBackForKeys })}
+      >
         <div className="menu-head">
           <div className="strong">{me.login}</div>
           <div className="subtle small">

@@ -2,7 +2,7 @@ import { FLOW_SIZES, type FlowSpread, type InsightsFlowView } from "../../../src
 import { api } from "../api.js";
 import { useCached } from "../cache.js";
 import { count, num } from "../format.js";
-import { LoadError, Loading } from "../ui.js";
+import { CountCell, LoadError, Loading } from "../ui.js";
 import { span } from "./cycle.js";
 
 // How the enrolled repositories' pull requests moved toward review, from
@@ -140,7 +140,7 @@ function FlowBody(props: { data: Flow }) {
                 <tr key={`${p.repo}#${p.number}`}>
                   <td className="text">
                     {p.title}
-                    <div className="subtle small mono">
+                    <div className="subtle small">
                       {p.repo} #{p.number}
                       {!p.reviewRequested && " · no reviewer asked"}
                     </div>
@@ -168,9 +168,9 @@ function FlowBody(props: { data: Flow }) {
               {data.reviewers.map((r) => (
                 <tr key={r.login}>
                   <td>{r.login}</td>
-                  <td className="num">{num(r.reviews)}</td>
-                  <td className="num">{num(r.approvals)}</td>
-                  <td className="num">{num(r.pulls)}</td>
+                  <CountCell n={r.reviews} />
+                  <CountCell n={r.approvals} />
+                  <CountCell n={r.pulls} />
                 </tr>
               ))}
             </tbody>

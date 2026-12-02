@@ -2,7 +2,7 @@ import type { ImpactCounts, InsightsImpactView } from "../../../src/shared/index
 import { api } from "../api.js";
 import { useCached } from "../cache.js";
 import { count, num } from "../format.js";
-import { LoadError, Loading } from "../ui.js";
+import { CountCell, LoadError, Loading } from "../ui.js";
 import { Bar, Figure, week } from "./flow.js";
 
 // What ocra's reviews changed in the repositories it reviewed: how much it
@@ -174,8 +174,8 @@ function ImpactBody(props: { data: Impact }) {
                   <td className="num">
                     {r.enrolled ? share(r.reviewedPulls, r.pulls) : num(r.reviewedPulls)}
                   </td>
-                  <td className="num">{num(found(r))}</td>
-                  <td className="num hide-narrow">{num(r.fixedOnRereview)}</td>
+                  <CountCell n={found(r)} />
+                  <CountCell n={r.fixedOnRereview} className="hide-narrow" />
                 </tr>
               ))}
             </tbody>

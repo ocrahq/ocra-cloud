@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "./api.js";
 import { forgetRecentPulls, recentPulls, rememberPull } from "./recent-pulls.js";
 import { matchRoute } from "./routes.js";
-import { Frame } from "./shell.js";
+import { Frame, routeTitle } from "./shell.js";
 import { PageHead } from "./ui.js";
 
 const me: Me = {
@@ -166,5 +166,14 @@ describe("recent pull requests", () => {
     await waitFor(() => expect(recent.isConnected).toBe(false));
     forgetRecentPulls();
     expect(recentPulls()).toEqual([]);
+  });
+});
+
+describe("the tab's name", () => {
+  it("names a place's own page as the mode's bar does", () => {
+    const inbox = matchRoute("/", me)?.route;
+    expect(routeTitle(inbox, false)).toBe("Inbox");
+    expect(routeTitle(inbox, true)).toBe("Pull requests");
+    expect(routeTitle(matchRoute("/live", me)?.route, true)).toBe("Live");
   });
 });

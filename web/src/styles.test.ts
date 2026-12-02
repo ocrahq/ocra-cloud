@@ -188,3 +188,19 @@ describe("pull request overview", () => {
     expect(rail).toContain("overflow-y: auto;");
   });
 });
+
+describe("phone rail", () => {
+  it("keeps the buttons that fill the side rail at their own width in the row", () => {
+    const ship = css(join("styles", "ship.css"));
+    const rule =
+      ship.match(
+        /max-width: 760px\) \{\s*\.rail :is\(([^)]*)\) \{\s*flex: none;\s*width: auto;/,
+      )?.[1] ?? "";
+    const filling = ship.match(/\n([^\n{]+) \{[^}]*width: 100%;/g) ?? [];
+    const railButtons = filling
+      .map((r) => r.trim().split(" {")[0] ?? "")
+      .filter((s) => s === ".mode-switch" || s === "button.rail-link");
+    expect(railButtons).toHaveLength(2);
+    for (const selector of railButtons) expect(rule).toContain(selector);
+  });
+});

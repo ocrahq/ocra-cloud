@@ -96,7 +96,7 @@ describe("the findings list", () => {
 
       render(<Findings />);
       expect(screen.getByText(settled)).toBeTruthy();
-      expect(screen.getByText(accepted ? "Fixed (1)" : "Fixed (0)")).toBeTruthy();
+      expect(screen.getByText(accepted ? "Fixed 1" : "Fixed 0")).toBeTruthy();
       await act(async () => revisit.send(page({ ...row, title: "Read on revisit" })));
       expect(screen.getByText("Read on revisit")).toBeTruthy();
     },
@@ -170,7 +170,7 @@ describe("the findings list", () => {
     const [first, second] = await screen.findAllByRole("row").then((rows) => rows.slice(1));
     expect(first?.querySelector(".status-warn")?.textContent).toBe("Merged unaddressed");
     expect(second?.querySelector(".status-quiet")?.textContent).toBe("Addressed");
-    expect(screen.getByText("Merged unaddressed (1)")).toBeTruthy();
+    expect(screen.getByText("Merged unaddressed 1")).toBeTruthy();
   });
 
   it("names a finding's rule, and filters by the rules listed or by none named", async () => {

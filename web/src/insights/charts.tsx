@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { BarList } from "../charts/bar-list.js";
 import { DayChart } from "../charts/day-chart.js";
 import { num, usd } from "../format.js";
+import { reviewerLabel } from "../trace/model.js";
 import { EmptyNote } from "../ui.js";
 import { type Acceptance, acceptanceChart, type Daily, flat, type Point } from "./series.js";
 
@@ -74,7 +75,7 @@ export function Charts(props: ChartsProps) {
               .sort((a, b) => b.rate - a.rate)
               .map((a) => ({
                 key: a.reviewer,
-                label: a.reviewer,
+                label: reviewerLabel(a.reviewer),
                 value: a.rate * 100,
                 text: `${Math.round(a.rate * 100)}%`,
               }))}
