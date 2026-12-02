@@ -50,7 +50,7 @@ export function ReviewSettings() {
           <NumberField
             label="Most review tasks"
             value={settings.maxTasks}
-            placeholder="60"
+            fallback={60}
             min={1}
             max={1000}
             onChange={(v) => set("maxTasks", v && Math.round(v))}
@@ -60,7 +60,7 @@ export function ReviewSettings() {
           <NumberField
             label="Tasks at once"
             value={settings.concurrency}
-            placeholder="8"
+            fallback={8}
             min={1}
             max={32}
             onChange={(v) => set("concurrency", v && Math.round(v))}
@@ -70,7 +70,7 @@ export function ReviewSettings() {
           <NumberField
             label="Task time limit"
             value={settings.taskTimeoutMinutes}
-            placeholder="10"
+            fallback={10}
             min={1}
             max={600}
             unit="min"
@@ -81,7 +81,7 @@ export function ReviewSettings() {
           <NumberField
             label="Review time limit"
             value={settings.runTimeoutMinutes}
-            placeholder="25"
+            fallback={25}
             min={1}
             max={600}
             unit="min"

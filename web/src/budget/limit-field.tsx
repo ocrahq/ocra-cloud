@@ -24,7 +24,7 @@ export function savedOf(
 
 export function LimitField(props: {
   label: string;
-  /** The default, as the placeholder names it. */
+  /** The default, shown as the value while the field is empty. */
   fallback: string;
   draft: LimitDraft;
   onChange: (draft: LimitDraft) => void;
@@ -35,10 +35,10 @@ export function LimitField(props: {
       <label className="row-gap center">
         <span className="nobreak">{props.label}</span>
         <input
-          className="input"
+          className={draft.on ? "input in-effect" : "input"}
           inputMode="decimal"
           disabled={!draft.on}
-          placeholder={draft.on ? `${props.fallback} by default` : "No limit"}
+          placeholder={draft.on ? props.fallback : "No limit"}
           value={draft.on ? draft.text : ""}
           onChange={(e) => onChange({ ...draft, text: e.target.value })}
         />
@@ -49,7 +49,9 @@ export function LimitField(props: {
           checked={draft.on}
           onCheckedChange={(on) => onChange({ ...draft, on })}
         />
-        <span className="subtle small">{draft.on ? "On" : "Off"}</span>
+        <span className="subtle small">
+          {draft.on ? (draft.text.trim() === "" ? "On · default" : "On") : "Off"}
+        </span>
       </span>
     </div>
   );
