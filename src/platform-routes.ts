@@ -169,10 +169,12 @@ platformsRoute.get("/pulls", requireSession(), perMinute("platform"), timing(), 
         const repliesWaiting = repliesOf(platform, pull);
         const requestedTeam = teamOf(platform, pull);
         const item = { ...p, verdict, repliesWaiting };
+        const loop = loopOf(platform, pull);
         return {
           ...item,
           ...(requestedTeam ? { requestedTeam } : {}),
-          standing: pullStanding(item, loopOf(platform, pull)),
+          standing: pullStanding(item, loop),
+          ...(loop && loop.rounds > 0 ? { fixes: { rounds: loop.rounds, fixed: loop.fixed } } : {}),
           ...pullUnread(p, seenOf(platform, pull), reviewedAt, since, repliesWaiting),
           ...(stack ? { stack } : {}),
         };

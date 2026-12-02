@@ -10,6 +10,7 @@ import {
   type ShipRepoView,
   shipOptedOut,
 } from "../shared/index.js";
+import { shipTimeline } from "./ship-timeline.js";
 
 // What the fix loop may do on one pull request: Classic reads the
 // repository's own Fixes settings; Ship mode reads its Ship level, the
@@ -179,13 +180,15 @@ export async function fixPolicy(
 
 /**
  * How Ship stands on one pull request, as its page shows it: null in
- * Classic. A description that opts out is the page's to read.
+ * Classic. A description that opts out is the page's to read. `identity`
+ * names its repository as its reviews do.
  */
 export async function shipPull(
   db: Db,
   data: Scoped,
   repo: Row<"reviewRepos">,
   number: number,
+  identity: string,
 ): Promise<ShipPullView | null> {
   const settings = await data.findOne("shipSettings", {});
   if (settings?.mode !== "ship") return null;
@@ -198,6 +201,7 @@ export async function shipPull(
     from: mine ? "yours" : "repository",
     held: people ? null : excluded ? "excluded" : "not_listed",
     rounds: repo.shipRounds,
+    timeline: await shipTimeline(data, repo, number, identity),
   };
 }
 
