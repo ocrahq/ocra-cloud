@@ -288,6 +288,7 @@ input:is([type="checkbox"], [type="radio"]) {
   .settings-link,
   .file-link,
   .codeblock,
+  .suggestion-text,
   .inbox-group-head .icon-btn
 ):focus-visible {
   outline-offset: -2px;

@@ -36,7 +36,7 @@ export function ImpactRail(props: Props) {
   const { impact, finding } = props;
   if (impact.state === "off") return null;
   return (
-    <aside className={`card impact-rail${finding ? " is-open" : ""}`} aria-label="Impact">
+    <section className={`card impact-rail${finding ? " is-open" : ""}`} aria-label="Impact">
       <div className="impact-head">
         <div className="grow">
           <h2>Impact</h2>
@@ -73,7 +73,7 @@ export function ImpactRail(props: Props) {
         )}
       </div>
       <RailBody impact={impact} finding={finding} />
-    </aside>
+    </section>
   );
 }
 
