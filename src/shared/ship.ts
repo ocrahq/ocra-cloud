@@ -111,7 +111,21 @@ export type ShipPullView = {
   held: "excluded" | "not_listed" | null;
   /** Fix rounds Ship starts here unasked, as its repository says. */
   rounds: number;
+  /** What ocra did on it, oldest first. */
+  timeline: ShipStepView[];
 };
+
+/**
+ * One step of ocra's work on a pull request: a review of a head and the
+ * critical findings and warnings it found, a fix round and how many of
+ * the findings it was given it fixed, a merge armed as a person, the merge.
+ */
+export type ShipStepView =
+  | { kind: "reviewed"; at: string; head: string; critical: number; warning: number }
+  | { kind: "fixed"; at: string; commit: string | null; fixed: number; left: number }
+  | { kind: "merge_armed"; at: string; by: string }
+  /** `by`: whom ocra merged it as; null when someone merged it on the platform. */
+  | { kind: "merged"; at: string; by: string | null };
 
 /** Whether a description asks Ship to leave the pull request to people. */
 export const shipOptedOut = (description: string | null | undefined) =>

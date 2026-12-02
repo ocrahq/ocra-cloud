@@ -88,6 +88,8 @@ export type PullItem = {
   threads?: { resolved: number; total: number };
   /** The group of the inbox grouped by what it waits for (./pull-stages.ts). */
   standing: PullStanding;
+  /** What ocra's fix loop did on it, once it ran a round. */
+  fixes?: { rounds: number; fixed: number };
 };
 
 /**

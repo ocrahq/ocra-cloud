@@ -4,6 +4,7 @@ import { z } from "zod";
 import { audit } from "../audit.js";
 import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
+import { identityOf } from "../platforms/platform.js";
 import { platformsOf } from "../platforms/registry.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
@@ -84,8 +85,16 @@ async function pullView(c: Context<AppEnv>, repo: Row<"reviewRepos">, number: nu
     conflicts: (found?.job.conflictItems ?? []).map((i) => ({ ...i, regions: i.regions ?? [] })),
     resolves,
     suggests: !resolves,
-    ship: await shipPull(c.var.db, data, repo, number),
+    ship: await shipPull(c.var.db, data, repo, number, reviewsName(c, repo)),
   } satisfies PullMendView;
+}
+
+/** The repository as its reviews name it. */
+function reviewsName(c: Context<AppEnv>, repo: Row<"reviewRepos">): string {
+  const platform = platformsOf(c.env, c.req.url).find(
+    (p) => p.kind === repo.platform && p.host === repo.host,
+  );
+  return (platform && identityOf(platform, repo.fullName)) ?? "";
 }
 
 export function mendRoute(service: AutoReviewService) {

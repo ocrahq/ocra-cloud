@@ -36,6 +36,10 @@ export type PullLoopFacts = {
   capped: boolean;
   /** Its last round left conflicts with the base branch it did not resolve. */
   conflicts: boolean;
+  /** Rounds it ran. */
+  rounds: number;
+  /** Findings its rounds fixed. */
+  fixed: number;
 };
 
 type Facts = Pick<

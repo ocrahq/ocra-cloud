@@ -9,8 +9,10 @@ import type { AppEnv } from "../types.js";
 
 const UNRESOLVED = new Set(["proposed", "rejected", "deferred", "needs_human"]);
 
-export function loopFacts(job: Row<"mendJobs">): PullLoopFacts {
+export function loopFacts(job: Row<"mendJobs">, fixed = 0): PullLoopFacts {
   return {
+    rounds: job.loop?.rounds ?? 0,
+    fixed,
     running: job.state === "running" || (job.state === "queued" && !job.stop),
     failed: job.state === "failed" || job.state === "superseded",
     capped: job.outcome === "stopped",
@@ -37,9 +39,13 @@ export async function pullLoops(
       return repo ? [{ reviewRepoId: repo.id, number: p.number }] : [];
     });
     if (wanted.length === 0) continue;
-    for (const job of await data.mends.ofPulls(wanted)) {
+    const jobs = await data.mends.ofPulls(wanted);
+    const fixed = await data.mends.fixedOf(jobs.map((j) => j.id));
+    for (const job of jobs) {
       const name = nameOf.get(job.reviewRepoId);
-      if (name) found.set(key(platform.host, name, job.number), loopFacts(job));
+      if (name) {
+        found.set(key(platform.host, name, job.number), loopFacts(job, fixed.get(job.id) ?? 0));
+      }
     }
   }
   return (platform, pull) => found.get(key(platform.host, pull.repo, pull.number)) ?? null;

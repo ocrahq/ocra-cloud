@@ -25,6 +25,8 @@ const loop = (over: Partial<PullLoopFacts> = {}): PullLoopFacts => ({
   failed: false,
   capped: false,
   conflicts: false,
+  rounds: 0,
+  fixed: 0,
   ...over,
 });
 

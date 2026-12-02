@@ -312,6 +312,20 @@ export function accountMendJobs(db: Db, accountId: string) {
       }
       return found;
     },
+    /** How many findings each of these loops fixed; a loop that fixed none is left out. */
+    async fixedOf(jobIds: readonly string[]): Promise<Map<string, number>> {
+      const fixed = new Map<string, number>();
+      for (let at = 0; at < jobIds.length; at += PULLS_PER_STATEMENT) {
+        const ids = jobIds.slice(at, at + PULLS_PER_STATEMENT);
+        const rows = await db
+          .select({ jobId: i.jobId, n: sql<number>`count(*)` })
+          .from(i)
+          .where(and(ownItem, inArray(i.jobId, ids), eq(i.outcome, "fixed")))
+          .groupBy(i.jobId);
+        for (const r of rows) fixed.set(r.jobId, Number(r.n));
+      }
+      return fixed;
+    },
     /** The findings that wait for the loop's next round, the first asked first, at most `limit`. */
     waitingFindings(jobId: string, limit: number) {
       return db
