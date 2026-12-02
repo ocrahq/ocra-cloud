@@ -30,6 +30,8 @@ const spent = (mend: PullMendView) => !!mend.ship && (mend.loop?.rounds ?? 0) >=
 const ROUNDS_USED =
   "ocra ran the rounds the repository allows here. It fixes more only when someone asks with @ocra-cloud fix.";
 
+const WATCHING = "Nothing to fix now. ocra fixes what the review of the next commit finds.";
+
 function standing(
   mend: PullMendView,
   optedOut: boolean,
@@ -41,7 +43,7 @@ function standing(
     return { text: ship?.level === "review" ? "Review only" : "Fixes when asked", tone: "quiet" };
   }
   if (spent(mend)) return { text: "Rounds used", tone: "quiet", why: ROUNDS_USED };
-  return { text: "Shipping", tone: "ok" };
+  return { text: "Watching", tone: "quiet", why: WATCHING };
 }
 
 /** Which round runs, or how many have, against the rounds Ship starts here. */

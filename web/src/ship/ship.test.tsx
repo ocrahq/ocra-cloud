@@ -285,6 +285,17 @@ describe("Ship on a pull request", () => {
     expect(screen.queryByText("1 of 3 rounds run")).toBeNull();
   });
 
+  it("says it is watching, not shipping, while nothing is being fixed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(mend(null))),
+    );
+    render(<ShipBox pull={PULL} description="" />);
+    expect(await screen.findByText("Watching")).toBeTruthy();
+    expect(screen.getByText(/Nothing to fix now/)).toBeTruthy();
+    expect(screen.queryByText("Shipping")).toBeNull();
+  });
+
   it("says why ocra only fixes when asked on a pull request that opts out", async () => {
     vi.stubGlobal(
       "fetch",
