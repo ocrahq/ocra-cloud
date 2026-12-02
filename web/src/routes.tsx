@@ -203,6 +203,7 @@ const ROUTES: readonly Route[] = [
   {
     path: "/models",
     place: "settings",
+    crumb: "Agents & models",
     prefs: true,
     loads: keysAndProviders,
     page: () => <Agents />,
