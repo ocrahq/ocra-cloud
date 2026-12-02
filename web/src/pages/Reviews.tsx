@@ -3,12 +3,15 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api, type Review, type Reviews as ReviewsData, why } from "../api.js";
 import { useCached } from "../cache.js";
-import { compact, count, num, period, since, sourceLabel, time } from "../format.js";
+import { compact, count, num, period, since, sourceLabel, time, usd } from "../format.js";
 import { CloseGlyph } from "../glyphs.js";
 import { useListCursor } from "../list-cursor.js";
 import { usePageCommands } from "../page-commands.js";
+import { SourceMark } from "../platform-mark.js";
+import { RepoPath } from "../repo-path.js";
 import { daysParam, Link, navigate } from "../router.js";
 import { StackTable } from "../stack-table.js";
+import { reviewerLabel } from "../trace/model.js";
 import { EmptyState, LoadError, Loading, PageHead, Seg, useAction } from "../ui.js";
 import { VerdictStatus } from "../verdict-status.js";
 
@@ -17,16 +20,24 @@ const RANGES = [7, 30, 90].map(period);
 /** What a review was of, as its link: the pull request where it had one, then how it ran. */
 function ReviewOf(props: { r: Review }) {
   const { r } = props;
-  const repo = r.name ?? r.repo;
   return (
     <div className="review-of">
-      <Link to={`/reviews/${r.id}`}>
-        <span className={r.name ? undefined : "mono"}>{repo}</span>
-        {r.prNumber != null && <span className="review-of-num"> #{r.prNumber}</span>}
+      <Link
+        to={`/reviews/${r.id}`}
+        label={`${r.name ?? r.repo}${r.prNumber != null ? ` #${r.prNumber}` : ""}`}
+      >
+        <SourceMark source={r.source} />
+        <span>
+          {r.name ? <RepoPath repo={r.name} /> : <span className="mono">{r.repo}</span>}
+          {r.prNumber != null && <span className="review-of-num"> #{r.prNumber}</span>}
+        </span>
       </Link>
       <span className="subtle small">
-        {sourceLabel(r.source)}
-        {r.prHeadSha && <span className="mono"> {r.prHeadSha.slice(0, 7)}</span>}
+        {r.prHeadSha ? (
+          <span className="mono">{r.prHeadSha.slice(0, 7)}</span>
+        ) : (
+          sourceLabel(r.source)
+        )}
       </span>
     </div>
   );
@@ -151,7 +162,7 @@ export function Reviews(props: {
                   .sort((a, b) => b[1].findingsTotal - a[1].findingsTotal)
                   .map(([id, r]) => (
                     <tr key={id}>
-                      <td>{id}</td>
+                      <td>{reviewerLabel(id)}</td>
                       <td className="num">{num(r.tasks)}</td>
                       <td className="num">
                         {r.failedTasks ? <span className="error">{r.failedTasks}</span> : 0}
@@ -163,7 +174,7 @@ export function Reviews(props: {
                       <td className="num">
                         {r.acceptanceRate === null ? "–" : `${Math.round(r.acceptanceRate * 100)}%`}
                       </td>
-                      <td className="num">${r.costUsd.toFixed(2)}</td>
+                      <td className="num">{usd(r.costUsd)}</td>
                     </tr>
                   ))}
               </tbody>
@@ -262,7 +273,7 @@ export function Reviews(props: {
                     <td className="num">
                       <button
                         type="button"
-                        className="icon-btn"
+                        className="icon-btn row-action is-danger"
                         aria-label="Delete this record"
                         title="Delete this record"
                         onClick={() => remove(r.id)}

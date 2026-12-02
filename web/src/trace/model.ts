@@ -103,11 +103,6 @@ export function secs(ms: number): string {
   return `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 }
 
-/** Dollars to the cent, every amount alike; one that rounds to nothing but cost something says so. */
-export function cost(n: number): string {
-  return n > 0 && n < 0.005 ? "<$0.01" : usd(n);
-}
-
 const tone = (a: TraceAttemptView): SpanTone =>
   a.ending === "done" ? "ok" : a.ending === "error" ? "failed" : "partial";
 
@@ -184,6 +179,6 @@ export function summary(trace: ReviewTraceView): string {
     secs(trace.ms),
     count(trace.tasks.length, "task"),
     count(trace.calls.length, "model call"),
-    cost(total),
+    usd(total),
   ].join(" · ");
 }

@@ -110,7 +110,7 @@ it("leaves out a side of the size that is zero and shows the viewer's own pictur
   );
   expect(document.querySelector(".pull-diff")?.textContent).toBe("+3");
   expect(document.querySelector(".pull-author")?.textContent).toBe("Aada");
-  expect(document.querySelector(".pull-owner")?.textContent).toBe("octo/");
+  expect(document.querySelector(".repo-owner")?.textContent).toBe("octo/");
 });
 
 it("names the columns once, in the rows' own column classes", () => {

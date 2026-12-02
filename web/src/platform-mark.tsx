@@ -1,4 +1,5 @@
-import type { CodePlatformKind } from "../../src/shared/index.js";
+import Laptop from "lucide-react/icons/laptop";
+import type { CodePlatformKind, ReviewSource } from "../../src/shared/index.js";
 
 // The platforms' own marks, from simple-icons (CC0), on a 24 unit grid.
 const PATHS: Record<CodePlatformKind, string> = {
@@ -23,5 +24,15 @@ export function PlatformMark(props: { platform: CodePlatformKind; size?: number 
     >
       <path d={PATHS[props.platform]} />
     </svg>
+  );
+}
+
+/** Where a review ran from: its platform's mark, or a laptop for one run on a machine. */
+export function SourceMark(props: { source: ReviewSource; size?: 14 | 16 }) {
+  const size = props.size ?? 14;
+  return props.source === "local" ? (
+    <Laptop size={size} className="source-mark" aria-hidden="true" />
+  ) : (
+    <PlatformMark platform={props.source} size={size} />
   );
 }

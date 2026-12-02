@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { api, type Me } from "../api.js";
 import { useRead } from "../cache.js";
-import { date, num } from "../format.js";
+import { count, date, num } from "../format.js";
 import { ActionError, LoadError, Loading, PageHead } from "../ui.js";
 
 type SharingLoad = ReturnType<typeof useSharing>;
@@ -86,13 +86,11 @@ export function Settings(props: { me: Me }) {
       <div className="section card">
         <div className="card-head">
           <h2>Your data</h2>
-        </div>
-        <div className="card-pad export-row">
-          <span className="muted small">
-            Download everything stored for your account as JSON. Records are kept 90 days;{" "}
+          <span className="subtle small">
+            Everything stored for your account, as JSON. Records are kept 90 days;{" "}
             <a href="/privacy">data policy</a>.
           </span>
-          <Button variant="outline" render={<a href="/api/export" download />}>
+          <Button variant="outline" size="sm" render={<a href="/api/export" download />}>
             Export my data
           </Button>
         </div>
@@ -101,14 +99,17 @@ export function Settings(props: { me: Me }) {
       <div className="section card danger-zone">
         <div className="card-head">
           <h2>Delete account</h2>
+          <span className="subtle small">
+            Deletes your account, every stored key and all records now. This cannot be undone.
+          </span>
         </div>
-        <div className="card-pad">
-          <p className="muted small mt-0">
-            Deletes your account, every stored key and all records now. This cannot be undone. Type{" "}
-            <b className="mono">{props.me.login}</b> to confirm.
-          </p>
+        <div className="card-pad stack-tight">
+          <label className="small" htmlFor="delete-confirm">
+            Type <b>{props.me.login}</b> to confirm
+          </label>
           <div className="row-gap wrap">
             <input
+              id="delete-confirm"
               className="input"
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
@@ -166,7 +167,10 @@ function HostedFindings({ load }: { load: SharingLoad }) {
   return (
     <div className="section card">
       <div className="card-head">
-        <h2>Keep the findings of reviews ocra runs here</h2>
+        <div className="grow stack-tight">
+          <h2>Keep the findings of reviews ocra runs here</h2>
+          <span className="subtle small">On by default</span>
+        </div>
         <Switch
           aria-label="Keep the findings of reviews ocra runs here"
           checked={data.hostedFindings}
@@ -174,13 +178,13 @@ function HostedFindings({ load }: { load: SharingLoad }) {
           onCheckedChange={() => (data.hostedFindings ? setAsking(true) : put(true))}
         />
       </div>
-      <div className="card-pad small muted stack">
-        <span>
-          On by default. A review this server runs for a repository with auto review on keeps its
-          findings and <b>the code each finding quotes</b>, redacted the same way, so they show on
-          the pull request, the review and the findings pages. The server already read that code to
-          review it. Reviews from your own machine send theirs only with the switch above.
-        </span>
+      <div className="card-pad stack">
+        <p className="muted m-0">
+          A review this server runs for a repository with auto review on keeps its findings and{" "}
+          <b>the code each finding quotes</b>, redacted the same way, so they show on the pull
+          request, the review and the findings pages. The server already read that code to review
+          it. Reviews from your own machine send theirs only with the switch above.
+        </p>
         {failed !== null && (
           <ActionError what="change this setting (nothing was deleted)" error={failed} />
         )}
@@ -241,7 +245,12 @@ function Sharing({ load }: { load: SharingLoad }) {
   return (
     <div className="section card">
       <div className="card-head">
-        {title}
+        <div className="grow stack-tight">
+          {title}
+          <span className="subtle small">
+            Off by default · {count(data.findingsStored, "finding")} stored now
+          </span>
+        </div>
         <Switch
           aria-label="Send findings and the code they quote"
           checked={data.shareFindings}
@@ -249,25 +258,20 @@ function Sharing({ load }: { load: SharingLoad }) {
           onCheckedChange={() => (data.shareFindings ? setAsking(true) : put(true))}
         />
       </div>
-      <div className="card-pad small muted stack">
-        <span>
-          Off by default. When on, each signed-in review also sends its findings: file paths, line
-          ranges, titles, descriptions, suggestions and <b>the code each finding quotes</b>, after
-          replacing secret-looking tokens with [redacted] (this catches common patterns, not every
-          secret). You can then open a review's findings here, download them, and remember findings
-          so later reviews stop reporting them. Kept 90 days with their review.
-        </span>
-        <span>
+      <div className="card-pad stack">
+        <p className="muted m-0">
+          When on, each signed-in review also sends its findings: file paths, line ranges, titles,
+          descriptions, suggestions and <b>the code each finding quotes</b>, after replacing
+          secret-looking tokens with [redacted] (this catches common patterns, not every secret).
+          You can then open a review's findings here, download them, and remember findings so later
+          reviews stop reporting them. Kept 90 days with their review.
+        </p>
+        <p className="subtle small m-0">
           A machine sends findings only once it agrees: after turning this on, or off and on again,
-          run <span className="mono">ocra login</span> on each machine.
-        </span>
-        <span>
-          Up to {num(data.findingsAllowance)} findings can be sent in any 90 days; deleting findings
-          does not give that room back.
-        </span>
-        <span className="subtle">
-          {data.findingsStored} finding{data.findingsStored === 1 ? "" : "s"} stored now.
-        </span>
+          run <span className="mono">ocra login</span> on each machine. Up to{" "}
+          {num(data.findingsAllowance)} findings can be sent in any 90 days; deleting findings does
+          not give that room back.
+        </p>
         {failed !== null && (
           <ActionError what="change this setting (nothing was deleted)" error={failed} />
         )}

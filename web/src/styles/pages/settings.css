@@ -7,16 +7,6 @@
 }
 
 /* Settings */
-.export-row {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.export-row > span {
-  flex: 1;
-  min-width: 240px;
-}
 .confirm-note {
   margin-top: 4px;
   display: flex;
@@ -30,11 +20,14 @@
 }
 
 /* Sessions */
-.login-card {
-  margin-bottom: 12px;
+.session-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: top;
 }
-.login-sub {
-  margin-top: 4px;
+.session-name > .lucide {
+  color: var(--t2);
 }
 
 /* Privacy */
@@ -47,4 +40,8 @@
 .lead-note {
   margin-top: 0;
   margin-bottom: 12px;
+}
+.version-mark {
+  flex: none;
+  color: var(--t3);
 }

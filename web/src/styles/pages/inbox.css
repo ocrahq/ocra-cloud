@@ -382,7 +382,7 @@
   }
 }
 @media (max-width: 900px) {
-  .pull-owner,
+  .pull-ref .repo-owner,
   .pull-author,
   .inbox-cols {
     display: none;

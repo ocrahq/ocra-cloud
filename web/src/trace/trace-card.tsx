@@ -2,12 +2,11 @@ import Download from "lucide-react/icons/download";
 import { type CSSProperties, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ReviewTraceView, TraceFindingView } from "../../../src/shared/index.js";
-import { num } from "../format.js";
+import { num, usd } from "../format.js";
 import { splitPath } from "../pull/diff.js";
 import {
   byFate,
   callLabel,
-  cost,
   fateLabel,
   funnel,
   place,
@@ -145,7 +144,7 @@ function Group(props: {
                 </span>
                 <span className="trace-end subtle small">
                   {secs(row.ms)} ·{" "}
-                  {cost(row.kind === "task" ? row.task.usage.costUsd : row.call.usage.costUsd)}
+                  {usd(row.kind === "task" ? row.task.usage.costUsd : row.call.usage.costUsd)}
                 </span>
               </button>
               {isOpen && <RowDetail row={row} findings={props.trace.findings} />}

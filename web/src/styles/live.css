@@ -444,6 +444,20 @@
 .live-list li:last-child .list-row {
   border-bottom: 0;
 }
+/* The run's standing, spend and age in columns of their own, so rows line up. */
+.live-list .list-row > .status {
+  min-width: 144px;
+}
+.live-cost,
+.live-age {
+  width: 56px;
+  text-align: right;
+}
+@media (max-width: 560px) {
+  .live-list .list-row > .status {
+    min-width: 0;
+  }
+}
 
 /* Sharing */
 .share-section {

@@ -34,7 +34,7 @@ export function CallsCard(props: { budget: Budget; onSaved: () => void }) {
     }
   };
   return (
-    <div className="card">
+    <div className="card section">
       <div className="card-head">
         <h2>Daily calls</h2>
         <span className="subtle small">Model calls the gateway forwards for you</span>
@@ -63,28 +63,28 @@ export function CallsCard(props: { budget: Budget; onSaved: () => void }) {
             </p>
           )}
         </div>
-        <form
-          className="row-gap wrap center"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit();
-          }}
+      </div>
+      <form
+        className="card-foot budget-limits"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <LimitField
+          label="Daily limit"
+          fallback={num(budget.serviceDailyCalls)}
+          draft={shown}
+          onChange={setDraft}
+        />
+        <Button
+          type="submit"
+          variant="outline"
+          size="sm"
+          disabled={dailyCalls === undefined || save.busy}
         >
-          <LimitField
-            label="Daily limit"
-            fallback={num(budget.serviceDailyCalls)}
-            draft={shown}
-            onChange={setDraft}
-          />
-          <Button
-            type="submit"
-            variant="outline"
-            size="sm"
-            disabled={dailyCalls === undefined || save.busy}
-          >
-            Save
-          </Button>
-        </form>
+          Save
+        </Button>
         {dailyCalls === undefined && (
           <p className="error small">
             A limit is a whole number from 1 to {num(budget.maxDailyCalls)}.
@@ -95,7 +95,7 @@ export function CallsCard(props: { budget: Budget; onSaved: () => void }) {
             Could not save it: {why(save.error)}.
           </p>
         ) : null}
-      </div>
+      </form>
     </div>
   );
 }

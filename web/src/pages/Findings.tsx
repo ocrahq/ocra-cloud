@@ -18,7 +18,9 @@ import { FindingsEmpty } from "../findings-empty.js";
 import { ago } from "../format.js";
 import { useListCursor } from "../list-cursor.js";
 import { usePageCommands } from "../page-commands.js";
+import { RepoPath } from "../repo-path.js";
 import { Link, searchParam } from "../router.js";
+import { SeverityBadge } from "../severity.js";
 import { StackTable } from "../stack-table.js";
 import { useToast } from "../toast.js";
 import { LoadError, Loading, PageHead, Seg, useAction } from "../ui.js";
@@ -65,8 +67,6 @@ type Filters = {
   /** "<kind>:<id>", "none" or "" for any. */
   rule: string;
 };
-
-const SEV_CLASS = { critical: "badge-err", warning: "badge-warn", suggestion: "" } as const;
 
 function query(f: Filters, after?: string): string {
   const q = new URLSearchParams();
@@ -432,7 +432,7 @@ export function Findings(props: {
                       />
                     </td>
                     <td>
-                      <span className={`badge ${SEV_CLASS[f.severity]}`}>{f.severity}</span>
+                      <SeverityBadge severity={f.severity} />
                     </td>
                     <td className="finding-cell">
                       <div>
@@ -447,7 +447,7 @@ export function Findings(props: {
                       </div>
                     </td>
                     <td className={f.name ? undefined : "mono"}>
-                      {f.name ?? f.repo}
+                      {f.name ? <RepoPath repo={f.name} /> : f.repo}
                       {f.prNumber !== null && <span className="subtle"> #{f.prNumber}</span>}
                     </td>
                     <td>

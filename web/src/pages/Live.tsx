@@ -4,9 +4,12 @@ import Users from "lucide-react/icons/users";
 import { Status } from "@/components/status";
 import type { LiveRunView } from "../../../src/shared/index.js";
 import { useRead } from "../cache.js";
-import { ago, sourceLabel, usd } from "../format.js";
+import { ago, count, sourceLabel, usd } from "../format.js";
+import { SourceMark } from "../platform-mark.js";
+import { RepoPath } from "../repo-path.js";
 import { Link } from "../router.js";
 import { EmptyState, LoadError, Loading, PageHead } from "../ui.js";
+import { VerdictStatus } from "../verdict-status.js";
 
 // Reviews relayed while they run: the account's own, and the ones others
 // shared with it.
@@ -66,6 +69,9 @@ function Runs(props: {
     <div className="card section">
       <div className="card-head">
         <h2>{props.title}</h2>
+        {props.runs.length > 0 && (
+          <span className="subtle small">{count(props.runs.length, "run")}</span>
+        )}
       </div>
       {props.runs.length === 0 ? (
         <EmptyState icon={props.empty.icon} title={props.empty.title}>
@@ -78,18 +84,22 @@ function Runs(props: {
             return (
               <li key={r.id}>
                 <Link className="list-row" to={`/live/${r.id}`}>
-                  <Status tone={state.tone}>{state.label}</Status>
+                  <SourceMark source={r.source} />
                   <span className="grow stack-tight">
                     <span className="strong">{r.title || r.target || "Review"}</span>
                     <span className="subtle small">
-                      {[r.repo, r.prNumber ? `#${r.prNumber}` : null, sourceLabel(r.source)]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      {r.repo ? <RepoPath repo={r.repo} /> : sourceLabel(r.source)}
+                      {r.prNumber ? ` #${r.prNumber}` : ""}
                       {r.access !== "owner" ? ` · from ${r.owner}` : ""}
                     </span>
                   </span>
-                  <span className="num subtle hide-narrow">{usd(r.costUsd)}</span>
-                  <span className="subtle small">{ago(r.updatedAt)}</span>
+                  {r.state === "finished" ? (
+                    <VerdictStatus verdict={r.verdict} complete brief />
+                  ) : (
+                    <Status tone={state.tone}>{state.label}</Status>
+                  )}
+                  <span className="num subtle small hide-narrow live-cost">{usd(r.costUsd)}</span>
+                  <span className="subtle small live-age">{ago(r.updatedAt)}</span>
                 </Link>
               </li>
             );
