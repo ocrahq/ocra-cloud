@@ -40,6 +40,8 @@ export type RunnerOptions = Omit<Machine, "keptGraphs"> & {
   /** Longest wait between empty polls; defaults to 60 s (or pollMs when longer). */
   maxPollMs?: number;
   fetch?: typeof fetch;
+  /** Longest a call to the server may take; defaults to 60 s. */
+  callTimeoutMs?: number;
 };
 
 // A job starts within a few seconds while work is arriving; when idle, the
@@ -142,19 +144,24 @@ const sleep = (ms: number, stop: AbortSignal) =>
 
 /** Takes and runs jobs until `stop` aborts; a job running then is ended and reported failed, to be retried. */
 export async function runRunner(options: RunnerOptions, stop: AbortSignal): Promise<void> {
-  const call = async (path: string, body: unknown) => {
-    const res = await (options.fetch ?? fetch)(new URL(`/api/runner/${path}`, options.server), {
-      method: "POST",
-      headers: { authorization: `Bearer ${options.token}`, "content-type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
-    });
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => {});
-      throw new Error(`runner_${path}_${res.status}`);
-    }
-    return res.json();
-  };
+  const call = (path: string, body: unknown) =>
+    withDeadline(
+      `runner_${path}_timeout`,
+      options.callTimeoutMs ?? CALL_TIMEOUT_MS,
+      async (signal) => {
+        const res = await (options.fetch ?? fetch)(new URL(`/api/runner/${path}`, options.server), {
+          method: "POST",
+          headers: { authorization: `Bearer ${options.token}`, "content-type": "application/json" },
+          body: JSON.stringify(body),
+          signal,
+        });
+        if (!res.ok) {
+          await res.body?.cancel().catch(() => {});
+          throw new Error(`runner_${path}_${res.status}`);
+        }
+        return res.json();
+      },
+    );
   const settle = (ref: WorkRef, failure: (typeof RUN_FAILURES)[number] | null) =>
     settleWith(call, "settle", { ...ref, failure });
   const graphs = serverGraphs(options.server, options.token, options.fetch);
@@ -217,6 +224,24 @@ export async function runRunner(options: RunnerOptions, stop: AbortSignal): Prom
 }
 
 type Call = (path: string, body: unknown) => Promise<unknown>;
+
+// After a dropped connection a fetch has been seen to outlive its abort signal
+// and hold the poll loop for hours; the loop's own timer ends the wait instead.
+function withDeadline<T>(
+  name: string,
+  ms: number,
+  work: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const abort = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      abort.abort();
+      reject(new Error(name));
+    }, ms);
+  });
+  return Promise.race([work(abort.signal), expired]).finally(() => clearTimeout(timer));
+}
 
 /** A lost answer must not leave a finished job running until its lease lapses: tried SETTLE_TRIES times. */
 async function settleWith(call: Call, path: string, body: unknown) {

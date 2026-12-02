@@ -192,6 +192,28 @@ describe("a remote runner", () => {
     });
   });
 
+  it("asks again when a claim never answers, even past its abort signal", async () => {
+    const stop = new AbortController();
+    let claims = 0;
+    await runRunner(
+      {
+        server: ORIGIN,
+        token: TOKEN,
+        ...hello,
+        cli: "/opt/ocra/main.js",
+        pollMs: 1,
+        callTimeoutMs: 20,
+        fetch: async () => {
+          claims++;
+          if (claims === 2) stop.abort();
+          return new Promise<Response>(() => {});
+        },
+      },
+      stop.signal,
+    );
+    expect(claims).toBe(2);
+  });
+
   it("backs off exponentially between empty polls and resets once work arrives", async () => {
     const waits: number[] = [];
     const realSetTimeout = globalThis.setTimeout;
