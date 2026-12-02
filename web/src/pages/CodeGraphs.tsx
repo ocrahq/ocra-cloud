@@ -7,7 +7,7 @@ import { api, why } from "../api.js";
 import { useCached } from "../cache.js";
 import { graphPath } from "../code-graph/place.js";
 import { ago, bytes, count } from "../format.js";
-import { PLATFORM_NAME, PlatformSelect } from "../platform-names.js";
+import { PlatformSelect, platformOn } from "../platform-names.js";
 import { Link } from "../router.js";
 import { RowMenu } from "../row-menu.js";
 import { StackTable } from "../stack-table.js";
@@ -253,10 +253,16 @@ function GraphRow(props: { repo: GraphRepoView; put: (r: GraphRepoView) => void;
     <tr>
       <td>
         <div className="strong">
-          {latest ? <Link to={graphPath(repo.id)}>{repo.fullName}</Link> : repo.fullName}
+          {latest ? (
+            <Link className="name-link" to={graphPath(repo.id)}>
+              {repo.fullName}
+            </Link>
+          ) : (
+            repo.fullName
+          )}
         </div>
         <div className="subtle small">
-          {PLATFORM_NAME[repo.platform]} · {repo.host} · {repo.branch}
+          {platformOn(repo.platform, repo.host)} · {repo.branch}
         </div>
       </td>
       <td>

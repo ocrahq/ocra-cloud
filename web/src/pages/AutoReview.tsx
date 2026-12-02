@@ -1,4 +1,5 @@
 import FolderGit2 from "lucide-react/icons/folder-git-2";
+import X from "lucide-react/icons/x";
 import { Fragment, useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
 import {
@@ -24,9 +25,10 @@ import { RepoWebhook } from "../auto-review/repo-webhook.js";
 import { RunnerStatus } from "../auto-review/runner-status.js";
 import { useRead } from "../cache.js";
 import { ago } from "../format.js";
+import { IconButton } from "../icon-button.js";
 import { RepoChecks } from "../merge-checks/repo-checks.js";
 import { PlatformMark } from "../platform-mark.js";
-import { PLATFORM_NAME } from "../platform-names.js";
+import { platformOn } from "../platform-names.js";
 import { pullPath } from "../pull/path.js";
 import { ReviewTargetsCard } from "../review-targets/targets-card.js";
 import { Link } from "../router.js";
@@ -117,14 +119,14 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
               <tbody>
                 {data.repos.map((r) => (
                   <Fragment key={r.id}>
-                    <tr>
+                    <tr {...(open?.id === r.id && { className: "is-open" })}>
                       <td className="text">
                         <div className="strong with-mark">
                           <PlatformMark platform={r.platform} size={14} />
                           {r.fullName}
                         </div>
                         <div className="subtle small">
-                          {PLATFORM_NAME[r.platform]} · {r.host}
+                          {platformOn(r.platform, r.host)}
                           {r.accessTokenBot && ` · as ${r.accessTokenBot}`}
                         </div>
                         {r.paused && (
@@ -173,45 +175,23 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
                         />
                       </td>
                     </tr>
-                    {shows(r.id, "checks") && (
+                    {open?.id === r.id && (
                       <tr className="checks-row">
                         <td colSpan={columns}>
-                          <RepoChecks repoId={r.id} fullName={r.fullName} />
-                        </td>
-                      </tr>
-                    )}
-                    {!ship && shows(r.id, "fixes") && (
-                      <tr className="checks-row">
-                        <td colSpan={columns}>
-                          <RepoMend r={r} onChanged={reload} />
-                        </td>
-                      </tr>
-                    )}
-                    {ship && shows(r.id, "ship") && (
-                      <tr className="checks-row">
-                        <td colSpan={columns}>
-                          <RepoShip r={r} onChanged={reload} />
-                        </td>
-                      </tr>
-                    )}
-                    {shows(r.id, "restack") && (
-                      <tr className="checks-row">
-                        <td colSpan={columns}>
-                          <RepoRestack r={r} onChanged={reload} />
-                        </td>
-                      </tr>
-                    )}
-                    {shows(r.id, "token") && (
-                      <tr className="checks-row">
-                        <td colSpan={columns}>
-                          <AccessToken r={r} onChanged={reload} />
-                        </td>
-                      </tr>
-                    )}
-                    {shows(r.id, "webhook") && (
-                      <tr className="checks-row">
-                        <td colSpan={columns}>
-                          <RepoWebhook r={r} onChanged={reload} />
+                          <IconButton
+                            className="row-panel-close"
+                            label="Close"
+                            icon={X}
+                            onClick={() => setOpen(null)}
+                          />
+                          {open.panel === "checks" && (
+                            <RepoChecks repoId={r.id} fullName={r.fullName} />
+                          )}
+                          {open.panel === "fixes" && <RepoMend r={r} onChanged={reload} />}
+                          {open.panel === "ship" && <RepoShip r={r} onChanged={reload} />}
+                          {open.panel === "restack" && <RepoRestack r={r} onChanged={reload} />}
+                          {open.panel === "token" && <AccessToken r={r} onChanged={reload} />}
+                          {open.panel === "webhook" && <RepoWebhook r={r} onChanged={reload} />}
                         </td>
                       </tr>
                     )}

@@ -294,12 +294,16 @@ a:not([class]):focus-visible {
   border-radius: var(--r-tag);
 }
 /* Line icons at one weight, whatever their size. */
+/* Line icons near 1.5 px on screen: the stroke is set on a 24-unit grid, so a 16 px icon asks for 2.25 of it and a 20 px one for less. */
 .lucide {
+  stroke-width: 2.25;
+}
+.lucide[width="20"] {
   stroke-width: 1.75;
 }
-/* A 12 px mark keeps the line of a 16 px icon. */
+/* A 12 px mark is drawn a little lighter, or its counters close. */
 .lucide[width="12"] {
-  stroke-width: 2.25;
+  stroke-width: 2.5;
 }
 ::selection {
   background: color-mix(in srgb, var(--blue) 24%, transparent);

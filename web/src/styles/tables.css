@@ -43,6 +43,18 @@ td.num,
 th.num {
   text-align: right;
 }
+/* A record's name that leads to its page: a link by its place, underlined only under the pointer. */
+.name-link {
+  text-decoration: none;
+}
+.name-link:hover {
+  text-decoration: underline;
+}
+/* A row with a panel open under it takes the panel's fill, so the two read as one. */
+tr.is-open > td {
+  background: var(--fill);
+  border-bottom-color: transparent;
+}
 .list-row {
   display: flex;
   align-items: center;

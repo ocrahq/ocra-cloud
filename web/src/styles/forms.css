@@ -291,10 +291,10 @@ label.field .input {
   font-size: var(--text-sm);
   color: var(--fg-subtle);
 }
-/* A number with its unit inside the field, so every field of a column is as wide. */
+/* A number with its unit inside the field, at one width whether or not a Default tag stands before it, so a column of fields shares both edges. */
 .unit-field {
   position: relative;
-  flex: 1;
+  flex: 0 1 176px;
   display: flex;
   min-width: 0;
 }

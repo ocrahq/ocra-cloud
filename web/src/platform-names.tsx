@@ -7,6 +7,15 @@ export const PLATFORM_NAME: Record<CodePlatformKind, string> = {
   gitlab: "GitLab",
 };
 
+const PUBLIC_HOST: Record<CodePlatformKind, string> = {
+  github: "github.com",
+  gitlab: "gitlab.com",
+};
+
+/** The platform, and its host only where that is not the public one its name already says. */
+export const platformOn = (platform: CodePlatformKind, host: string) =>
+  host === PUBLIC_HOST[platform] ? PLATFORM_NAME[platform] : `${PLATFORM_NAME[platform]} · ${host}`;
+
 /** The platforms as a sentence names them: "GitHub", "GitHub or GitLab". */
 export function platformsText(kinds: readonly CodePlatformKind[]): string {
   const names = [...new Set(kinds)].map((k) => PLATFORM_NAME[k]);

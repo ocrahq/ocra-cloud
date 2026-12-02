@@ -279,6 +279,28 @@ describe("the auto review page", () => {
     );
   });
 
+  it("closes what a row opened from the panel itself, and names a public host by its platform alone", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        Response.json(
+          url.startsWith("/api/review-targets")
+            ? { default: { firstReviewHours: null, mergeDays: null }, repos: [] }
+            : {
+                repos: [{ ...REPO, platform: "github", host: "github.com", fullName: "octo/web" }],
+              },
+        ),
+      ),
+    );
+    render(<AutoReview platforms={["github"]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for octo/web" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Restack" }));
+    expect(screen.getByRole("region", { name: "Restacking in octo/web" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "Restacking in octo/web" })).toBeNull();
+    expect(screen.queryByText(/github\.com/)).toBeNull();
+  });
+
   it("sets a repository's review depth", async () => {
     const sent: unknown[] = [];
     vi.stubGlobal(
