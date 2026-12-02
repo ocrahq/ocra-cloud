@@ -132,6 +132,15 @@ describe("buttons and standings", () => {
     const button = readFileSync(join(root, "components/ui/button.tsx"), "utf8");
     expect(button.match(/\S*shadow\S*/g) ?? []).toEqual([]);
   });
+  it("stops a filled button's colour inside its edge, so it looks no larger than an outline one", () => {
+    const button = readFileSync(join(root, "components/ui/button.tsx"), "utf8");
+    const filled = button.match(/"[^"]*\bbg-(?:primary|destructive|\(--go\))(?=\s)[^"]*"/g) ?? [];
+    expect(filled).toHaveLength(3);
+    for (const classes of filled) {
+      expect(classes).toContain("border-transparent");
+      expect(classes).toContain("bg-clip-padding");
+    }
+  });
   it("never puts a filled badge inside a button", () => {
     const inside = sources.filter((f) =>
       (readFileSync(join(root, f), "utf8").match(/<Button\b[\s\S]*?<\/Button>/g) ?? []).some((b) =>

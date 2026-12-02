@@ -43,6 +43,7 @@ import { useHeadMoved } from "../pull/head-moved.js";
 import { JumpToCode } from "../pull/jump-to-code.js";
 import { LabelsBox } from "../pull/labels-box.js";
 import { MergeCard } from "../pull/merge-card.js";
+import { MergeStep } from "../pull/merge-now.js";
 import { PullMeta } from "../pull/meta.js";
 import { PullMoreMenu } from "../pull/more-menu.js";
 import { OcraCommands } from "../pull/ocra-commands.js";
@@ -275,9 +276,7 @@ export function PullPage(props: {
       {!settled && (
         <MarkReady pull={ref} primary={step === "ready"} onDone={(o) => done("Draft", o)} />
       )}
-      {!settled && step === "merge" && (
-        <Button render={<a href={`#${MERGE_ID}`} />}>{queues ? "Queue" : "Merge"}</Button>
-      )}
+      {!settled && step === "merge" && <MergeStep queues={queues} />}
       {data.state !== "merged" && (
         <PullMoreMenu
           pull={ref}
