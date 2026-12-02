@@ -321,7 +321,7 @@ export function FileDiff(props: {
           ) : (
             <Circle size={14} aria-hidden="true" />
           )}
-          Viewed
+          <span className="diff-viewed-word">Viewed</span>
         </label>
         <FileMenu
           path={file.path}
