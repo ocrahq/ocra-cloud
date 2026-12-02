@@ -32,6 +32,15 @@ describe("the memory page (#96)", () => {
     expect(screen.getByText(/Showing the newest 2 of 7/)).toBeTruthy();
   });
 
+  it("lists the entries in a table that stacks its rows where a phone is too narrow", async () => {
+    fakeMemory({ entries: [entry("a")], total: 1 });
+    const { container } = render(<Memory />);
+    expect(await screen.findByText("Finding a")).toBeTruthy();
+    expect(container.querySelector(".table-wrap.stack table")).toBeTruthy();
+    const names = [...container.querySelectorAll("td .cell-name")].map((e) => e.textContent);
+    expect(names).toEqual(["Reason", "Added"]);
+  });
+
   it("says nothing of the kind when every entry is listed", async () => {
     fakeMemory({ entries: [entry("a")], total: 1 });
     render(<Memory />);
