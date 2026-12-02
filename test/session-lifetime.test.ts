@@ -110,3 +110,15 @@ describe("a destructive change", () => {
     expect(await old.data.count("findings")).toBe(1);
   });
 });
+
+describe("a server's own session lifetime", () => {
+  it("ends a browser session as SESSION_DAYS and SESSION_IDLE_DAYS say, the ones it already gave included", async () => {
+    const shorter = { SESSION_DAYS: "8", SESSION_IDLE_DAYS: "1" };
+    const idle = await signedInAgo(3 * DAY, 2 * DAY);
+    expect((await call("/api/me", { auth: idle.auth }, shorter)).status).toBe(401);
+    expect((await call("/api/me", { auth: idle.auth })).status).toBe(200);
+    await resetDb();
+    const old = await signedInAgo(9 * DAY, MINUTE);
+    expect((await call("/api/me", { auth: old.auth }, shorter)).status).toBe(401);
+  });
+});

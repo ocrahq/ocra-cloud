@@ -39,6 +39,7 @@ describe("config", () => {
       deviceDailyCodes: 50,
       deviceDailyCodesPerNetwork: 5,
       retentionDays: 90,
+      webSession: { days: 30, idleDays: 7 },
     });
     expect(config(env)).toBe(first);
     expect(config({ ...env, GATEWAY_DAILY_CALLS: "7" }).gatewayDailyCalls).toBe(7);

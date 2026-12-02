@@ -2,6 +2,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { isApiToken, tokenAccess } from "./api-token-access.js";
 import { audit } from "./audit.js";
+import { config, type WebSessionDays, webSessionDaysOf } from "./config.js";
 import { randomToken, sha256Hex } from "./crypto.js";
 import {
   revokeSession,
@@ -28,10 +29,9 @@ import type { AppEnv } from "./types.js";
  * `ocra_session`, which signed browsers out once (#15).
  */
 const SESSION_COOKIE = "__Host-ocra_session";
-const SESSION_DAYS = { web: 30, cli: 90 } as const;
-/** A browser session unused this long has ended, within its SESSION_DAYS.web (audit C7). */
-const WEB_IDLE_MS = 7 * DAY;
-/** A CLI access token lives an hour; its refresh token, SESSION_DAYS.cli. */
+/** A CLI refresh token lives this long; a browser session as SESSION_DAYS says (src/config.ts). */
+const CLI_SESSION_DAYS = 90;
+/** A CLI access token lives an hour; its refresh token, CLI_SESSION_DAYS. */
 const CLI_ACCESS_MS = HOUR;
 /** How long a refresh token used once still answers, for a response that was lost. */
 export const REFRESH_GRACE_MS = MINUTE;
@@ -61,7 +61,7 @@ export function requireSession(kinds: readonly Kind[] = ["web"]): MiddlewareHand
     const now = new Date();
     const session = await sessionByTokenHash(c.var.db, await sha256Hex(token), now);
     if (!session) return apiError(c, "unauthenticated");
-    if (session.kind === "web" && webSessionEnd(session) <= now) {
+    if (session.kind === "web" && webSessionEnd(session, config(c.env).webSession) <= now) {
       return apiError(c, "unauthenticated");
     }
     // A CLI token reaches only what the CLI needs (ADR-0024): never keys,
@@ -83,17 +83,23 @@ export function requireSession(kinds: readonly Kind[] = ["web"]): MiddlewareHand
 }
 
 /**
- * When a browser session ends: SESSION_DAYS.web after its sign-in, or
- * WEB_IDLE_MS after its last use (its sign-in if never used), whichever
- * comes first. Its last use is written at most every LAST_USED_EVERY_MS.
+ * When a browser session ends: `days` after its sign-in (or the end it was
+ * given then, if sooner), or `idleDays` after its last use (its sign-in if
+ * never used), whichever comes first (audit C7). Its last use is written at
+ * most every LAST_USED_EVERY_MS.
  */
-export function webSessionEnd(s: {
-  createdAt: Date;
-  expiresAt: Date;
-  lastUsedAt: Date | null;
-}): Date {
+export function webSessionEnd(
+  s: { createdAt: Date; expiresAt: Date; lastUsedAt: Date | null },
+  lifetime: WebSessionDays,
+): Date {
   const used = (s.lastUsedAt ?? s.createdAt).getTime();
-  return new Date(Math.min(s.expiresAt.getTime(), used + WEB_IDLE_MS));
+  return new Date(
+    Math.min(
+      s.expiresAt.getTime(),
+      s.createdAt.getTime() + lifetime.days * DAY,
+      used + lifetime.idleDays * DAY,
+    ),
+  );
 }
 
 /**
@@ -109,7 +115,7 @@ export function needsRecentSignIn(c: Context<AppEnv>): Response | undefined {
 
 /**
  * Signs this browser in: a new session in its cookie. The session the cookie
- * held before ends now, not at its idle or 30-day end, since nothing in this
+ * held before ends now, not at its idle or full end, since nothing in this
  * browser can reach it again (#92).
  */
 export async function signInBrowser(
@@ -119,18 +125,23 @@ export async function signInBrowser(
 ): Promise<void> {
   const replaced = getCookie(c, SESSION_COOKIE);
   if (replaced) await revokeWebSession(c.var.db, await sha256Hex(replaced));
-  setSessionCookie(c, await startWebSession(c.var.db, accountId));
+  const { days } = config(c.env).webSession;
+  setSessionCookie(c, await startWebSession(c.var.db, accountId, days), days);
   await audit(scoped(c.var.db, accountId), "session.signed_in", { client: "web", method });
 }
 
-/** Starts a browser session and returns its token, set once as a cookie. */
-export async function startWebSession(db: Db, accountId: string): Promise<string> {
+/** Starts a browser session of `days` and returns its token, set once as a cookie. */
+export async function startWebSession(
+  db: Db,
+  accountId: string,
+  days = webSessionDaysOf({}).days,
+): Promise<string> {
   const token = randomToken("ocra_web_");
   await scoped(db, accountId).insert("sessions", {
     tokenHash: await sha256Hex(token),
     kind: "web",
     label: null,
-    expiresAt: new Date(Date.now() + SESSION_DAYS.web * DAY),
+    expiresAt: new Date(Date.now() + days * DAY),
   });
   return token;
 }
@@ -170,7 +181,7 @@ export async function startCliSession(
   id: string = crypto.randomUUID(),
 ): Promise<CliTokens> {
   const now = Date.now();
-  const refreshExpiresAt = now + SESSION_DAYS.cli * DAY;
+  const refreshExpiresAt = now + CLI_SESSION_DAYS * DAY;
   const { tokens, row } = await cliTokens(now, refreshExpiresAt);
   await scoped(db, accountId).insert("sessions", {
     id,
@@ -236,13 +247,13 @@ export async function reissueCliSession(
 }
 
 /** Sets the web session cookie, as sign-in leaves it. */
-function setSessionCookie(c: Context, token: string): void {
+function setSessionCookie(c: Context, token: string, days: number): void {
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
     secure: true,
     sameSite: "Lax",
     path: "/",
-    maxAge: SESSION_DAYS.web * 86_400,
+    maxAge: days * 86_400,
   });
 }
 

@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { count, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { API_HEADERS } from "../src/app.js";
-import { config, retentionDaysOf } from "../src/config.js";
+import { config, retentionDaysOf, webSessionDaysOf } from "../src/config.js";
 import { githubIdentity, upsertAccount } from "../src/db/accounts.js";
 import * as schema from "../src/db/schema.js";
 import { bindingsFrom } from "../src/node/env.js";
@@ -91,6 +91,25 @@ describe("the self-hosted server", () => {
     expect(config(bindingsFrom(VARS)).retentionDays).toBe(90);
     expect(() => bindingsFrom({ ...VARS, RETENTION_DAYS: "7" })).toThrow(
       "RETENTION_DAYS must be a whole number of days from 30 to 3650, not 7",
+    );
+  });
+
+  it("keeps a browser session 30 days, 7 unused, unless SESSION_DAYS and SESSION_IDLE_DAYS say otherwise", () => {
+    expect(webSessionDaysOf({})).toEqual({ days: 30, idleDays: 7 });
+    expect(webSessionDaysOf({ SESSION_DAYS: "1" })).toEqual({ days: 1, idleDays: 1 });
+    expect(webSessionDaysOf({ SESSION_DAYS: "90", SESSION_IDLE_DAYS: "90" })).toEqual({
+      days: 90,
+      idleDays: 90,
+    });
+    const lifetime = config(bindingsFrom({ ...VARS, SESSION_DAYS: "8", SESSION_IDLE_DAYS: "1" }));
+    expect(lifetime.webSession).toEqual({ days: 8, idleDays: 1 });
+    for (const bad of ["0", "91", "7.5", "seven"]) {
+      expect(() => bindingsFrom({ ...VARS, SESSION_DAYS: bad })).toThrow(
+        "SESSION_DAYS must be a whole number of days from 1 to 90",
+      );
+    }
+    expect(() => bindingsFrom({ ...VARS, SESSION_DAYS: "8", SESSION_IDLE_DAYS: "9" })).toThrow(
+      "SESSION_IDLE_DAYS must be a whole number of days from 1 to 8, not 9",
     );
   });
 
