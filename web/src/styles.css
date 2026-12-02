@@ -28,6 +28,7 @@
 @import "./styles/code-graph.css";
 @import "./styles/markdown.css";
 @import "./styles/pull.css";
+@import "./styles/pull-rail.css";
 @import "./styles/pull-files.css";
 @import "./styles/syntax.css";
 @import "./styles/pull-stack.css";

@@ -1,7 +1,7 @@
+import Plus from "lucide-react/icons/plus";
 import X from "lucide-react/icons/x";
 import { useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
-import { Button } from "@/components/ui/button";
 import type {
   CodePlatformKind,
   PullActionOutcome,
@@ -10,6 +10,7 @@ import type {
   ReviewerState,
 } from "../../../src/shared/index.js";
 import { api, why } from "../api.js";
+import { IconButton } from "../icon-button.js";
 import { useAction, useLoad } from "../ui.js";
 import { OUTCOME } from "./outcome.js";
 import { PeoplePicker } from "./people-picker.js";
@@ -102,15 +103,7 @@ export function PeopleCard(props: {
       <h2 className="card-title grow">{title}</h2>
       {none && <span className="subtle small">{none}</span>}
       {props.editable && adding !== list && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label={`Add ${NOUN[list]}`}
-          onClick={() => setAdding(list)}
-        >
-          Add
-        </Button>
+        <IconButton label={`Add ${NOUN[list]}`} icon={Plus} onClick={() => setAdding(list)} />
       )}
     </div>
   );
