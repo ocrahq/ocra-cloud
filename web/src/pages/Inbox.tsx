@@ -54,6 +54,12 @@ const readBefore = (at: number | undefined) =>
     ? `This list was read ${ago(new Date(at).toISOString())}.`
     : "";
 
+/** The toolbar's one line while the list is read again: how old the one shown is. */
+const refreshing = (at: number | undefined) =>
+  at !== undefined && Date.now() - at > 60_000
+    ? `Refreshing, read ${ago(new Date(at).toISOString())}`
+    : "Refreshing…";
+
 export function Inbox(props: { me?: Me }) {
   const { data, error, reload, stale, change, readAt } = useCached("/platforms/pulls", () =>
     api<InboxAnswer>("/platforms/pulls"),
@@ -179,8 +185,8 @@ export function Inbox(props: { me?: Me }) {
             ))}
           </select>
         </label>
-        <span className="muted small grow" role="status">
-          {data && stale ? `Refreshing… ${readBefore(readAt)}` : ""}
+        <span className="muted small grow inbox-refresh" role="status">
+          {data && stale ? refreshing(readAt) : ""}
         </span>
         {!byStatus && (
           <Button
