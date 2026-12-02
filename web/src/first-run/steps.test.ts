@@ -36,6 +36,14 @@ describe("setting up a server that reviews", () => {
     expect(choose?.to).toMatch(/installations\/new$/);
   });
 
+  it("names only the platforms this server connects", () => {
+    const gitlab = { ...github({ linked: false, installUrl: null }), platform: "gitlab" as const };
+    const title = (platforms: SetupFacts["platforms"]) =>
+      setupSteps(facts({ platforms })).find((s) => s.key === "connect")?.title;
+    expect(title([gitlab])).toBe("Connect GitLab");
+    expect(title([github({ linked: false }), gitlab])).toBe("Connect GitHub or GitLab");
+  });
+
   it("asks for a key before the step it was skipped for, whatever came after", () => {
     expect(now(facts({ platforms: [github({ repositories: [{}] })], enrolled: 1 }))).toBe("key");
   });

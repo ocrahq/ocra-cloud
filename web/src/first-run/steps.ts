@@ -1,4 +1,5 @@
 import type { CodePlatformKind } from "../../../src/shared/index.js";
+import { platformsText } from "../platform-names.js";
 
 // What a new account still has to do before ocra reviews its pull requests,
 // worked out from what the console already reads. Pure, so each order of
@@ -48,7 +49,7 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
   return [
     {
       key: "connect",
-      title: "Connect GitHub or GitLab",
+      title: `Connect ${platformsText(f.platforms.map((p) => p.platform))}`,
       done: linked.length > 0,
       to: "/repositories",
       label: "Connect",
