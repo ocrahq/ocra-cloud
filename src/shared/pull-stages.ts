@@ -4,9 +4,9 @@ import type { PullItem } from "./pulls.js";
 // it waits for: ocra fixing it, the user, a merge, or someone else. Each
 // pull request is in one group, the first whose rule holds in the order of
 // pullStanding. Ready is read from what the listing says (checks, the
-// platform's review decision, ocra's verdict) and the fix loop's last
-// round, not from the platform's own merge state, which the pull request's
-// page reads.
+// platform's review decision, its review threads, ocra's verdict) and the
+// fix loop's last round, not from the platform's own merge state, which the
+// pull request's page reads.
 
 export type PullStage = "fixing" | "needs_you" | "ready" | "waiting" | "merged";
 
@@ -20,6 +20,7 @@ export type PullStageReason =
   | "replies"
   | "checks_failing"
   | "blocking_review"
+  | "threads"
   | "draft"
   | "checks_pending"
   | "review_required";
@@ -44,8 +45,10 @@ export type PullLoopFacts = {
 
 type Facts = Pick<
   PullItem,
-  "state" | "draft" | "roles" | "checks" | "review" | "verdict" | "repliesWaiting"
+  "state" | "draft" | "roles" | "checks" | "review" | "verdict" | "repliesWaiting" | "threads"
 >;
+
+const unresolved = (threads: Facts["threads"]) => !!threads && threads.resolved < threads.total;
 
 const at = (stage: PullStage, reason: PullStageReason | null = null): PullStanding => ({
   stage,
@@ -68,6 +71,7 @@ export function pullStanding(pull: Facts, loop: PullLoopFacts | null): PullStand
     [pull.repliesWaiting > 0, "replies"],
     [pull.checks === "failing", "checks_failing"],
     [pull.verdict === "blocking", "blocking_review"],
+    [unresolved(pull.threads), "threads"],
   ];
   const needs = yours.find(([holds]) => holds);
   if (needs) return at("needs_you", needs[1]);

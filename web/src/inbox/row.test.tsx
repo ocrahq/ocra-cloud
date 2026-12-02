@@ -58,7 +58,18 @@ it("says the one thing to know before opening a pull request", () => {
     "Changes requested",
   );
   expect(standing({ verdict: "not_blocking" })).toBe("ocra passed");
-  expect(standing({ state: "merged", draft: true, verdict: "blocking" })).toBe("");
+  expect(standing({ state: "merged", draft: true, verdict: "blocking" })).toBe("Merged");
+});
+
+it("gives the reason of its stage the same word however the inbox is grouped", () => {
+  const stage = (reason: Row["standing"]["reason"], over: Partial<Row> = {}) =>
+    standing({ standing: { stage: "needs_you", reason }, ...over });
+  expect(stage("threads", { verdict: "not_blocking" })).toBe("Unresolved threads");
+  expect(stage("checks_failing", { review: "approved" })).toBe("Checks failing");
+  expect(stage("review_asked", { roles: ["reviewer"], review: "required" })).toBe("Your review");
+  expect(standing({ standing: { stage: "ready", reason: null }, verdict: "not_blocking" })).toBe(
+    "Ready",
+  );
 });
 
 it("says where a queued pull request stands in the merge queue, ahead of its review", () => {
