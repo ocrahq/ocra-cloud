@@ -29,7 +29,7 @@ import { DescriptionBox } from "../pull/description-box.js";
 import { DiffBar } from "../pull/diff-bar.js";
 import { useDiffLayout, useDiffWhitespace, useDiffWrap, useHeld } from "../pull/diff-layout.js";
 import { ThreadsOnDiff } from "../pull/diff-threads.js";
-import { DraftToggle } from "../pull/draft-toggle.js";
+import { MarkReady } from "../pull/draft-toggle.js";
 import { EarlierFindings, useEarlierFindings } from "../pull/earlier-findings.js";
 import { FileDiff } from "../pull/file-diff.js";
 import { FileList } from "../pull/file-list.js";
@@ -44,6 +44,7 @@ import { JumpToCode } from "../pull/jump-to-code.js";
 import { LabelsBox } from "../pull/labels-box.js";
 import { MergeCard } from "../pull/merge-card.js";
 import { PullMeta } from "../pull/meta.js";
+import { PullMoreMenu } from "../pull/more-menu.js";
 import { OcraCommands } from "../pull/ocra-commands.js";
 import { OcraReviewBox } from "../pull/ocra-review-box.js";
 import { PullFailed, PullLoading } from "../pull/opening.js";
@@ -51,7 +52,6 @@ import { DONE, type Done, OUTCOME } from "../pull/outcome.js";
 import { pullPath } from "../pull/path.js";
 import { PeopleCard, usePullPeople } from "../pull/people.js";
 import { AskOcraButton, AskOcraDrawer } from "../pull/pull-chat.js";
-import { EditTitle, OpenClose } from "../pull/pull-details.js";
 import { QueueBox } from "../pull/queue-box.js";
 import { ReadinessBox, useReadiness } from "../pull/readiness-box.js";
 import { ReviewBox } from "../pull/review-box.js";
@@ -224,6 +224,8 @@ export function PullPage(props: {
     if (outcome === "done" && (what === "Merge" || what === "Title" || what === "State")) reload();
   };
   const settled = data.state === "merged" || data.state === "closed";
+  // Their own pull request is not theirs to review: the head leads with no step rather than that one.
+  const own = platform === "github" && data.author === props.githubLogin;
   const refresh = () => {
     reload();
     setReadinessRev((n) => n + 1);
@@ -263,7 +265,7 @@ export function PullPage(props: {
       <AskOcraButton onOpen={() => setAsking(true)} />
       {data.verdicts.length > 0 && (
         <Button
-          variant={step === "review" && !settled ? "default" : "outline"}
+          variant={step === "review" && !settled && !own ? "default" : "outline"}
           onClick={() => setReviewing(true)}
         >
           Review changes
@@ -271,19 +273,17 @@ export function PullPage(props: {
         </Button>
       )}
       {!settled && (
-        <DraftToggle pull={ref} primary={step === "ready"} onDone={(o) => done("Draft", o)} />
+        <MarkReady pull={ref} primary={step === "ready"} onDone={(o) => done("Draft", o)} />
       )}
       {!settled && step === "merge" && (
         <Button render={<a href={`#${MERGE_ID}`} />}>{queues ? "Queue" : "Merge"}</Button>
       )}
-      {!settled && data.title !== null && (
-        <EditTitle pull={ref} title={data.title} onDone={(o) => done("Title", o)} />
-      )}
       {data.state !== "merged" && (
-        <OpenClose
+        <PullMoreMenu
           pull={ref}
+          title={data.title}
           state={data.state === "closed" ? "closed" : "open"}
-          onDone={(o) => done("State", o)}
+          onDone={done}
         />
       )}
     </>
@@ -481,7 +481,7 @@ export function PullPage(props: {
         pull={ref}
         pending={pending}
         wholeDiff={narrowed === null}
-        own={platform === "github" && data.author === props.githubLogin}
+        own={own}
         open={reviewing}
         onClose={() => setReviewing(false)}
         onDone={(o) => done("Review", o)}

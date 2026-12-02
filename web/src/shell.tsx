@@ -44,7 +44,14 @@ import { useHoverGlide, usePickedGlide } from "./glide.js";
 import { QueueNav } from "./inbox/queue-nav.js";
 import { FeedBell } from "./notifications/feed.js";
 import { Link } from "./router.js";
-import { type Place, placeHome, placeTabs, type Route, settingsGroups } from "./routes.js";
+import {
+  matchRoute,
+  type Place,
+  placeHome,
+  placeTabs,
+  type Route,
+  settingsGroups,
+} from "./routes.js";
 import { ShipSetup } from "./ship/setup.js";
 import { useShip } from "./ship/state.js";
 import { ModeSwitch, ModeWave, modeClasses } from "./ship/switch.js";
@@ -317,6 +324,12 @@ function SettingsNav(props: { me: Me; path: string }) {
   );
 }
 
+/** A pull request as the bar names it: its repository's own name and its number. */
+function pullCrumb(path: string): string {
+  const [platform, repo = "", number = ""] = matchRoute(path)?.params ?? [];
+  return `${repo.slice(repo.lastIndexOf("/") + 1)} ${platform === "gitlab" ? "!" : "#"}${number}`;
+}
+
 /** The bar over the page: the place, and its tabs when it has more than one. */
 function PageBar(props: { me: Me; route: Route | undefined; path: string; ship: boolean }) {
   const id = props.route?.place;
@@ -328,7 +341,7 @@ function PageBar(props: { me: Me; route: Route | undefined; path: string; ship: 
   const here =
     tab ??
     props.route?.crumb ??
-    (props.route?.path === "/reviews/:id" ? "Review" : pull ? "Pull request" : undefined);
+    (props.route?.path === "/reviews/:id" ? "Review" : pull ? pullCrumb(props.path) : undefined);
   const settings = props.route?.place === "settings";
   // A page under a place leads back to it; the place's own pages only name it.
   const under = place && !tab && here !== undefined;

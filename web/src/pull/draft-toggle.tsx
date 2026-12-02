@@ -6,35 +6,38 @@ import { useAction } from "../ui.js";
 
 type Pull = { platform: string; repo: string; number: number };
 
-/** Makes an open pull request a draft or ready for review, as the signed-in user. */
-export function DraftToggle(props: {
-  pull: Pull;
-  /** Whether marking it ready is the page's next step. */
-  primary: boolean;
-  onDone: (o: PullActionOutcome) => void;
-}) {
-  const query = new URLSearchParams({ ...props.pull, number: String(props.pull.number) });
+/** Whether an open pull request is a draft, and the change of that as the signed-in user; `draft` null when it is not open or not read yet. */
+export function usePullDraft(pull: Pull, onDone: (o: PullActionOutcome) => void) {
+  const query = new URLSearchParams({ ...pull, number: String(pull.number) });
   const { data, reload } = useRead<PullDraftView>(`/pulls/draft?${query}`);
   const set = useAction((draft: boolean) =>
     api<{ outcome: PullActionOutcome }>("/pulls/draft", {
       method: "POST",
-      body: JSON.stringify({ ...props.pull, draft }),
+      body: JSON.stringify({ ...pull, draft }),
     }),
   );
-  if (data?.state !== "open") return null;
+  const draft = data?.state === "open" ? data.draft : null;
   const flip = async () => {
-    const r = await set.run(!data.draft);
+    if (draft === null) return;
+    const r = await set.run(!draft);
     if (!r) return;
-    props.onDone(r.outcome);
+    onDone(r.outcome);
     if (r.outcome === "done") reload();
   };
+  return { draft, busy: set.busy, flip };
+}
+
+/** A draft's way out, in the head: the page's next step when nothing else is. */
+export function MarkReady(props: {
+  pull: Pull;
+  primary: boolean;
+  onDone: (o: PullActionOutcome) => void;
+}) {
+  const { draft, busy, flip } = usePullDraft(props.pull, props.onDone);
+  if (!draft) return null;
   return (
-    <Button
-      variant={data.draft && props.primary ? "default" : "outline"}
-      loading={set.busy}
-      onClick={flip}
-    >
-      {data.draft ? "Mark ready for review" : "Convert to draft"}
+    <Button variant={props.primary ? "default" : "outline"} loading={busy} onClick={flip}>
+      Mark ready for review
     </Button>
   );
 }
