@@ -1,5 +1,6 @@
-import { Button } from "@/components/ui/button";
+import CheckCheck from "lucide-react/icons/check-check";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
+import { IconButton } from "../icon-button.js";
 
 type Arrange = {
   edit: () => void;
@@ -8,7 +9,7 @@ type Arrange = {
   hide: () => void;
 };
 
-/** What can be done with one section of the inbox; a move is left out at either end. A group by status cannot be arranged, so its one action is a button, shown while something is unread. */
+/** What can be done with one section of the inbox; a move is left out at either end. A group by status cannot be arranged, so its one action is an icon button, shown while something is unread. */
 export function SectionMenu(props: {
   title: string;
   arrange?: Arrange;
@@ -17,9 +18,7 @@ export function SectionMenu(props: {
   const { arrange } = props;
   if (!arrange) {
     return props.markRead ? (
-      <Button type="button" variant="ghost" size="sm" onClick={props.markRead}>
-        Mark all read
-      </Button>
+      <IconButton label="Mark all read" icon={CheckCheck} onClick={props.markRead} />
     ) : null;
   }
   return (

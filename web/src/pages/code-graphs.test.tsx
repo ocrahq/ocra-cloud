@@ -50,6 +50,7 @@ describe("the code graphs page", () => {
     expect(screen.getAllByText(/^1,200 files · 2\.3 MB/)).toHaveLength(2);
     expect(screen.getByText("Failed")).toBeTruthy();
     expect(screen.getByText(/no longer connected to the platform/)).toBeTruthy();
+    expect(screen.getAllByText("GitHub · main")).toHaveLength(2);
   });
 
   it("rebuilds a graph and shows the queued build", async () => {

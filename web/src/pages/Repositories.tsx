@@ -11,7 +11,7 @@ import { ago, count, num } from "../format.js";
 import { useListCursor } from "../list-cursor.js";
 import { usePageCommands } from "../page-commands.js";
 import { PlatformMark } from "../platform-mark.js";
-import { PLATFORM_NAME } from "../platform-names.js";
+import { PLATFORM_NAME, platformOn } from "../platform-names.js";
 import { Link } from "../router.js";
 import { PLATFORM_DOCS } from "../site.js";
 import {
@@ -53,15 +53,6 @@ type PlatformRepos = {
   }[];
 };
 
-const PUBLIC_HOST: Record<CodePlatformKind, string> = {
-  github: "github.com",
-  gitlab: "gitlab.com",
-};
-
-/** The platform, and its host only where that is not the public one its name already says. */
-const onHost = (platform: CodePlatformKind, host: string) =>
-  host === PUBLIC_HOST[platform] ? PLATFORM_NAME[platform] : `${PLATFORM_NAME[platform]} · ${host}`;
-
 type Known = { name: string; platform: CodePlatformKind | null; where: string | null };
 
 /** What the page knows a repository as, and on which platform; null when only its hash is known. */
@@ -71,10 +62,10 @@ function knownAs(r: Repo, platforms: PlatformRepos["platforms"]): Known | null {
   )[0];
   const pulledOn = r.pulledFrom && platforms.find((p) => p.host === r.pulledFrom?.host);
   const where = listed
-    ? onHost(listed.p.platform, listed.p.host)
+    ? platformOn(listed.p.platform, listed.p.host)
     : r.pulledFrom
       ? pulledOn
-        ? onHost(pulledOn.platform, r.pulledFrom.host)
+        ? platformOn(pulledOn.platform, r.pulledFrom.host)
         : r.pulledFrom.host
       : null;
   const name = r.name ?? listed?.x.fullName ?? r.pulledFrom?.repo;

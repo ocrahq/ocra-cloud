@@ -56,7 +56,13 @@
   }
 }
 .checks-row > td {
+  position: relative;
   padding: 0;
+}
+.row-panel-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
 }
 /* Stacked, the panel still runs edge to edge under its row. */
 .table-wrap[data-stacked] tr.checks-row {
