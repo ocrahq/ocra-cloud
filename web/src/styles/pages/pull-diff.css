@@ -118,7 +118,8 @@
 }
 .diff-path > .subtle {
   flex: 0 1 auto;
-  min-width: 0;
+  /* Squeezed, a folder still shows its ellipsis rather than a cut letter. */
+  min-width: 1ch;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -432,6 +433,10 @@
 @media (max-width: 560px) {
   .diff-no-col {
     width: 40px;
+  }
+  /* The mark says it on a phone, so the file's path keeps the room. */
+  .diff-viewed-word {
+    display: none;
   }
 }
 @media (max-width: 900px) {
