@@ -98,7 +98,8 @@ describe("a reviewed repository", () => {
     );
     render(<Repositories me={ME} />);
     expect(await screen.findByText("octo/api")).toBeTruthy();
-    expect(screen.getByText(/GitHub · github.com/)).toBeTruthy();
+    expect(screen.getAllByText(/^GitHub\b/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/GitHub · github\.com/)).toBeNull();
     expect(screen.getByRole("button", { name: "Rename octo/api" })).toBeTruthy();
   });
 
