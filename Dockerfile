@@ -15,7 +15,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends git ca-certific
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
+# The image is Debian (glibc): OpenCode's musl builds, ~370 MB, never run here.
+RUN npm ci --omit=dev --ignore-scripts \
+  && rm -rf node_modules/opencode-*-musl \
+  && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/web/dist ./web/dist
 COPY migrations ./migrations
