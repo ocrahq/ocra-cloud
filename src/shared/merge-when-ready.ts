@@ -22,13 +22,14 @@ export type MergeIntentState = (typeof MERGE_INTENT_STATES)[number];
 
 /**
  * Why an intent is where it is: still waiting on the platform (required
- * checks, approvals, conflicts), on the pre-merge checks, or on a review
- * with a critical finding; or why it stopped.
+ * checks, approvals, conflicts), on the pre-merge checks, on unresolved
+ * review threads, or on a review with a critical finding; or why it stopped.
  */
 export const MERGE_INTENT_REASONS = [
   "waiting_platform",
   "waiting_checks",
   "checks_failed",
+  "unresolved_threads",
   "blocking_review",
   "head_moved",
   "refused",

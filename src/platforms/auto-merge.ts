@@ -11,6 +11,8 @@ type PullReadiness = {
   head: string;
   /** Whether the platform would merge it now: required checks, approvals, no conflicts. */
   mergeable: boolean;
+  /** Review threads still open, whatever the branch rules say of them; null when not read. */
+  unresolvedThreads: number | null;
 };
 
 /** `unavailable` when the repository has it off; `ready` when it would merge now, so arms nothing. */

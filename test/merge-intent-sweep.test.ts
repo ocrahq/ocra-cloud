@@ -50,6 +50,7 @@ function github(pull: Pull) {
               state: pull.state,
               mergeStateStatus: pull.mergeState,
               autoMergeRequest: null,
+              reviewThreads: { nodes: [] },
             },
           },
         },

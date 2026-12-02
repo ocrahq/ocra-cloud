@@ -128,6 +128,10 @@ export async function advance(
       else if (pull.state !== "open") await end(pull.state, null);
       else if (pull.head !== intent.head) await moved(pull.head);
       else if (!pull.mergeable) await wait("waiting_platform");
+      // Merging when ready means every requirement on the page is met, an
+      // open review thread included, whether or not the branch rules ask.
+      else if (pull.unresolvedThreads === null) await wait("unreachable");
+      else if (pull.unresolvedThreads > 0) await wait("unresolved_threads");
       else {
         const blocked = await ocraGate(scope, token, intent);
         if (blocked === "head_moved") await moved(pull.head);
@@ -186,8 +190,8 @@ async function endClosedNative(db: Db, now: Date): Promise<void> {
 const PER_SWEEP = 20;
 /** An armed intent the webhooks have not moved for this long is read again. */
 const SWEEP_IDLE_MS = 15 * 60_000;
-/** What reading one takes at most past the link's token: the pull request, its checks' facts, the methods, the merge. */
-const FEWEST_CALLS = 4;
+/** What reading one takes at most past the link's token: the pull request, its threads, its checks' facts, the methods, the merge. */
+const FEWEST_CALLS = 5;
 
 /**
  * Ends the native intents a close on record ended, then reads again the

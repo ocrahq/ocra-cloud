@@ -1,6 +1,7 @@
 import { outcomeOf } from "./actions.js";
 import type { PullAutoMerge } from "./auto-merge.js";
 import { gitlabHeaders, mergeRequestUrl } from "./gitlab-changes.js";
+import { unresolvedDiscussions } from "./gitlab-readiness.js";
 import { platformCall, platformSend } from "./http.js";
 
 // GitLab's "merge when the pipeline succeeds" (auto_merge since 17.x; the
@@ -54,10 +55,18 @@ export function gitlabAutoMerge(origin: string): PullAutoMerge {
       return outcomeOf(await send(token, "POST", url, {}), { 406: "done" });
     },
     async readiness(token, fullName, number) {
-      const mr = await read(token, fullName, number);
+      const [mr, threads] = await Promise.all([
+        read(token, fullName, number),
+        unresolvedDiscussions(token, mergeRequestUrl(origin, fullName, number)),
+      ]);
       if (!mr) return null;
       const state = mr.state === "merged" ? "merged" : mr.state === "opened" ? "open" : "closed";
-      return { state, head: mr.sha, mergeable: mr.detailed_merge_status === "mergeable" };
+      return {
+        state,
+        head: mr.sha,
+        mergeable: mr.detailed_merge_status === "mergeable",
+        unresolvedThreads: threads?.unresolved ?? null,
+      };
     },
   };
 }

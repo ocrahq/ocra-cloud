@@ -34,6 +34,7 @@ const REASON: Record<MergeIntentReason, string> = {
   waiting_platform: "Waiting for required checks, approvals or a clean merge.",
   waiting_checks: "Waiting for the pre-merge checks.",
   checks_failed: "A blocking pre-merge check fails.",
+  unresolved_threads: "Waiting for its review threads to be resolved.",
   blocking_review: "ocra's review of this head has a critical finding.",
   head_moved: "The pull request gained commits.",
   refused: "The platform refused the merge.",

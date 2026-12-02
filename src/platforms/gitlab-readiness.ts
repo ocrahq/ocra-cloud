@@ -77,20 +77,22 @@ const ownerRulesOf = (state: ApprovalState | null): OwnerRule[] | null => {
   }));
 };
 
-export function gitlabReadiness(origin: string, files: RepoFiles): PullReadiness {
-  async function unresolved(token: string, url: string) {
-    let count = 0;
-    for (let page = 1; page <= MAX_DISCUSSION_PAGES; page++) {
-      const listed = await platformCall<Discussion[]>(
-        `${url}/discussions?per_page=${PER_PAGE}&page=${page}`,
-        { headers: gitlabHeaders(token) },
-      );
-      if (!listed) return null;
-      count += listed.filter((d) => d.notes.some((n) => n.resolvable && !n.resolved)).length;
-      if (listed.length < PER_PAGE) return { unresolved: count, truncated: false };
-    }
-    return { unresolved: count, truncated: true };
+/** The merge request's unresolved discussions, at most MAX_DISCUSSION_PAGES pages; null when unreadable. */
+export async function unresolvedDiscussions(token: string, url: string) {
+  let count = 0;
+  for (let page = 1; page <= MAX_DISCUSSION_PAGES; page++) {
+    const listed = await platformCall<Discussion[]>(
+      `${url}/discussions?per_page=${PER_PAGE}&page=${page}`,
+      { headers: gitlabHeaders(token) },
+    );
+    if (!listed) return null;
+    count += listed.filter((d) => d.notes.some((n) => n.resolvable && !n.resolved)).length;
+    if (listed.length < PER_PAGE) return { unresolved: count, truncated: false };
   }
+  return { unresolved: count, truncated: true };
+}
+
+export function gitlabReadiness(origin: string, files: RepoFiles): PullReadiness {
   return {
     async read(token, fullName, number) {
       const url = mergeRequestUrl(origin, fullName, number);
@@ -100,7 +102,7 @@ export function gitlabReadiness(origin: string, files: RepoFiles): PullReadiness
         platformCall<Approvals>(`${url}/approvals`, init),
         platformCall<ApprovalState>(`${url}/approval_state`, init),
         platformCall<Project>(`${origin}/api/v4/projects/${encodeURIComponent(fullName)}`, init),
-        unresolved(token, url),
+        unresolvedDiscussions(token, url),
         readDiffs(url, init),
       ]);
       if (!mr?.diff_refs) return null;
