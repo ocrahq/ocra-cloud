@@ -260,7 +260,7 @@ describe("a pull request's page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
     expect(screen.getByRole("button", { name: "Submit review" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Verdict" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Merge pull request" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Squash and merge" })).toBeNull();
   });
 
   it("names a rebase the way each platform does", async () => {
@@ -407,7 +407,7 @@ describe("a pull request's page", () => {
 
   it("merges only once confirmed, and says when the pull request moved", async () => {
     const sent = show();
-    fireEvent.click(await screen.findByRole("button", { name: "Merge pull request" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Squash and merge" }));
     expect(sent).toEqual([]);
     await act(
       async () =>
@@ -470,7 +470,7 @@ describe("a pull request's page", () => {
   it("queues the head it read in place of a merge on a branch with a queue", async () => {
     const sent = show({ enabled: true, entry: null, ...NO_QUEUE, size: 2 });
     expect(await screen.findByText(/2 pull requests in the queue now/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Merge pull request" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Squash and merge" })).toBeNull();
     await act(
       async () => void fireEvent.click(screen.getByRole("button", { name: "Add to merge queue" })),
     );
