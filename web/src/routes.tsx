@@ -102,10 +102,16 @@ const ROUTES: readonly Route[] = [
   },
   { path: "/activity", place: "reviews", tab: "Activity", page: () => <Activity /> },
   { path: "/live", place: "reviews", tab: "Live", page: () => <Live /> },
-  { path: "/live/:id", place: "reviews", page: (_me, [id]) => <LivePage id={id ?? ""} /> },
+  {
+    path: "/live/:id",
+    place: "reviews",
+    crumb: "Live review",
+    page: (_me, [id]) => <LivePage id={id ?? ""} />,
+  },
   {
     path: "/reviews/:id",
     place: "reviews",
+    crumb: "Review",
     reads: ([id = ""]) => [`/reviews/${encodeURIComponent(id)}`],
     page: (me, [id]) => <ReviewDetail id={id ?? ""} graphs={graphsKept(me)} />,
   },

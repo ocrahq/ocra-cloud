@@ -338,10 +338,7 @@ function PageBar(props: { me: Me; route: Route | undefined; path: string; ship: 
   const pull = props.route?.path.startsWith("/pull/") === true;
   // In Ship mode the inbox is the place's own page, named by the place.
   const tab = props.ship && props.route?.path === "/" ? place?.label : props.route?.tab;
-  const here =
-    tab ??
-    props.route?.crumb ??
-    (props.route?.path === "/reviews/:id" ? "Review" : pull ? pullCrumb(props.path) : undefined);
+  const here = tab ?? props.route?.crumb ?? (pull ? pullCrumb(props.path) : undefined);
   const settings = props.route?.place === "settings";
   // A page under a place leads back to it; the place's own pages only name it.
   const under = place && !tab && here !== undefined;

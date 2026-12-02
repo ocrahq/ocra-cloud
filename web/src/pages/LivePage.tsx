@@ -47,7 +47,7 @@ export function LivePage(props: { id: string }) {
   const [confirming, setConfirming] = useState(false);
   const remove = useAction(() => api(`/live/${props.id}`, { method: "DELETE" }));
   const named = run.data?.run;
-  usePageTitle(named?.title || progress.target || named?.target || "Live review");
+  usePageTitle(named ? titleOf(named, progress.target) : "Live review");
 
   const byFinding = useMemo(() => {
     const map = new Map<string | null, LiveCommentView[]>();
@@ -203,10 +203,10 @@ export function LivePage(props: { id: string }) {
 
       <section className="live-main" aria-label="Findings">
         <div className="review-title">
-          <span className="subtle small">{headline(r)}</span>
-          <h1>{r.title || progress.target || r.target || "Review"}</h1>
+          <span className="subtle small">{r.title && r.repo ? of(r) : sourceLabel(r.source)}</span>
+          <h1>{titleOf(r, progress.target)}</h1>
         </div>
-        <div className="review-tabs">
+        <div className="review-tabs" hidden={ended && findings.length === 0}>
           <span className="quiet-label" role="status">
             {ended
               ? `${findings.length} finding${findings.length === 1 ? "" : "s"}`
@@ -233,7 +233,7 @@ export function LivePage(props: { id: string }) {
               <strong>{ended ? "No findings" : "No confirmed findings yet"}</strong>
               <span className="subtle">
                 {ended
-                  ? "The review ended without a finding."
+                  ? "Nothing in this change needs your attention."
                   : "A critical finding appears here as soon as it is confirmed; the rest follow when the review ends."}
               </span>
             </span>
@@ -300,8 +300,12 @@ export function LivePage(props: { id: string }) {
   );
 }
 
-const headline = (r: LiveRunView) =>
-  [r.repo, r.prNumber ? `#${r.prNumber}` : null].filter(Boolean).join(" ") || sourceLabel(r.source);
+const of = (r: LiveRunView) =>
+  [r.repo, r.prNumber ? `#${r.prNumber}` : null].filter(Boolean).join(" ");
+
+/** The pull request's title where the run names one, else what was reviewed, as a stored review's page says it. */
+const titleOf = (r: LiveRunView, target: string | null | undefined) =>
+  r.title || (r.repo ? `Review of ${of(r)}` : target || r.target || "Review");
 
 function NotShared() {
   return (
