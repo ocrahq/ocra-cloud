@@ -13,6 +13,7 @@ import {
 import { api, type Me } from "./api.js";
 import { clearCache } from "./cache.js";
 import { EyesMark } from "./eyes.js";
+import { useInstance } from "./instance.js";
 import { Link } from "./router.js";
 import { rememberSignedIn } from "./signed-in.js";
 import { brandTag, DOCS, GITHUB } from "./site.js";
@@ -21,12 +22,16 @@ import { chooseTheme, THEMES, type ThemeChoice, useThemeChoice } from "./theme.j
 // The bar across the top of the signed-out pages, the account menu, the footer.
 
 export function TopBar(props: { me: Me | null }) {
+  const instance = useInstance();
+  // A self-hosted server shows its own name, if it has one, not the hosted service's tag.
+  const own = instance?.instanceName;
+  const tag = instance === undefined ? null : instance ? own : brandTag(location.hostname);
   return (
     <header className="topbar">
       <Link to="/" className="brand">
         <EyesMark size={26} className="brand-eyes" />
         ocra
-        <span className="brand-tag">{brandTag(location.hostname)}</span>
+        {tag && <span className={own ? "brand-tag own" : "brand-tag"}>{tag}</span>}
       </Link>
       <span className="spacer" />
       <a className="toplink hide-sm" href={DOCS} target="_blank" rel="noreferrer">
@@ -111,9 +116,10 @@ export function AccountMenu(props: { me: Me; compact?: boolean; side?: "bottom" 
 }
 
 export function Footer() {
+  const instance = useInstance();
   return (
     <footer className="footer">
-      <a href="/privacy">Data policy</a>
+      {instance === null && <a href="/privacy">Data policy</a>}
       <a href={DOCS} target="_blank" rel="noreferrer">
         Docs
       </a>

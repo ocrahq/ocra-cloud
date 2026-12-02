@@ -1,0 +1,40 @@
+/* The signed-out top bar and its brand (data policy, sign-in, setup). */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 16px;
+  color: var(--t1);
+  background: color-mix(in srgb, var(--ground) 90%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 -0.5px 0 var(--hair2);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin-right: 8px;
+  font-weight: 600;
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+.brand-tag {
+  font: 400 var(--text-xs) var(--mono);
+  font-variant-ligatures: none;
+  line-height: 16px;
+  color: var(--t3);
+  padding: 1px 6px;
+  border-radius: var(--r-chip);
+  box-shadow: inset 0 0 0 0.5px var(--hair2);
+}
+/* A self-hosted server's own name is a name, not a literal. */
+.brand-tag.own {
+  font-family: var(--font);
+}

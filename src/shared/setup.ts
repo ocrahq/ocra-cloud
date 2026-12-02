@@ -10,6 +10,7 @@ export const SETUP_SETTINGS = [
   "signIn.clientSecret",
   "signIn.name",
   "signIn.allow",
+  "signIn.instanceName",
   "gitlab.url",
   "gitlab.clientId",
   "gitlab.clientSecret",
@@ -25,8 +26,11 @@ export const SETUP_SETTINGS = [
   "models.wire",
   "models.key",
   "models.top",
+  "models.topPrice",
   "models.standard",
+  "models.standardPrice",
   "models.light",
+  "models.lightPrice",
   "models.builtin",
 ] as const;
 
@@ -37,7 +41,12 @@ export const SETUP_CHECKS = ["signIn", "gitlab", "github", "models"] as const;
 export type SetupCheckStep = (typeof SETUP_CHECKS)[number];
 
 /** GET /api/setup, to anyone. */
-export type SetupState = { needed: boolean; startedAt: number };
+export type SetupState = {
+  needed: boolean;
+  startedAt: number;
+  /** What its pages call this server (INSTANCE_NAME); left out when unset. */
+  instanceName?: string;
+};
 
 /** A setting as the page shows it: a secret only as set, never its value. */
 type SetupField = { set: boolean; value?: string; lockedBy?: string };

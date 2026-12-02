@@ -41,8 +41,10 @@ const OPTIONAL = [
   "SLACK_BOT_TOKEN",
 ] as const;
 
+// A company's own server serves a team on its own models: its daily cap
+// guards against a runaway loop, not against strangers, as the Worker's does.
 const DEFAULTS = {
-  GATEWAY_DAILY_CALLS: "500",
+  GATEWAY_DAILY_CALLS: "20000",
   REVIEW_DAILY_UPLOADS: "50",
   REVIEW_MAX_FINDINGS: "1000",
   DEVICE_DAILY_CODES_PER_NETWORK: "20",

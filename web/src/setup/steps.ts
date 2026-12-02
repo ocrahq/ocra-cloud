@@ -90,6 +90,12 @@ export const SIGN_IN: FormDef = {
       hint: "Leave empty for anyone the provider vouches for, or list groups, email domains and organizations.",
       placeholder: "group:company/eng,domain:example.com",
     },
+    {
+      name: "signIn.instanceName",
+      label: "Instance name",
+      hint: "What the sign-in page and the bar on top call this server.",
+      placeholder: "Code review",
+    },
   ],
 };
 
@@ -165,7 +171,26 @@ export const MODELS: FormDef = {
       hint: "For the hardest reviews. The model names as the gateway lists them; a tier left empty takes the nearest one set.",
       placeholder: "qwen3-coder-480b",
     },
+    {
+      name: "models.topPrice",
+      label: "Top model's price",
+      kind: "mono",
+      hint: "US dollars per million input / output tokens, then cached input if it costs less. Reviews' cost and the spend limits count with it; a model left unpriced costs nothing.",
+      placeholder: "0.6 / 2.4",
+    },
     { name: "models.standard", label: "Standard model", kind: "mono" },
+    {
+      name: "models.standardPrice",
+      label: "Standard model's price",
+      kind: "mono",
+      placeholder: "0.6 / 2.4",
+    },
     { name: "models.light", label: "Light model", kind: "mono" },
+    {
+      name: "models.lightPrice",
+      label: "Light model's price",
+      kind: "mono",
+      placeholder: "0.1 / 0.4",
+    },
   ],
 };

@@ -18,17 +18,31 @@ const signIn = {
   SESSION_SECRET: "test-session-secret",
 };
 
+/** Sized for a team on its own models, not for the public service. */
+const SELF_HOSTED = { GATEWAY_DAILY_CALLS: "20000" } as const;
+const selfHosted = (key: (typeof quotas)[number]) =>
+  key in SELF_HOSTED ? SELF_HOSTED[key as keyof typeof SELF_HOSTED] : worker[key];
+
 describe("self-hosted quotas", () => {
-  it.each(quotas)("defaults %s to the deployed Worker setting", (key) => {
-    expect(worker[key]).toBeTypeOf("string");
-    expect(bindingsFrom(signIn)[key]).toBe(worker[key]);
+  it("gives a team's server more daily gateway calls than the public service", () => {
+    expect(Number(bindingsFrom(signIn).GATEWAY_DAILY_CALLS)).toBeGreaterThan(
+      Number(worker.GATEWAY_DAILY_CALLS),
+    );
   });
+
+  it.each(quotas.filter((q) => !(q in SELF_HOSTED)))(
+    "defaults %s to the deployed Worker setting",
+    (key) => {
+      expect(worker[key]).toBeTypeOf("string");
+      expect(bindingsFrom(signIn)[key]).toBe(worker[key]);
+    },
+  );
 
   it.each(quotas)("lets the environment override only %s", (key) => {
     const override = String(Number(worker[key]) + 1);
     const bindings = bindingsFrom({ ...signIn, [key]: override });
     for (const quota of quotas) {
-      expect(bindings[quota], quota).toBe(quota === key ? override : worker[quota]);
+      expect(bindings[quota], quota).toBe(quota === key ? override : selfHosted(quota));
     }
   });
 });

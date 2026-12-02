@@ -1,4 +1,5 @@
 import { X509Certificate } from "node:crypto";
+import type { ModelPrice } from "@open-cr-agent/cloud-contract";
 import { z } from "zod";
 import { formatModelId, SETUP_SETTINGS, type SetupSettingName } from "../../shared/index.js";
 
@@ -34,6 +35,22 @@ const model = z
   .trim()
   .regex(/^[\w.:@/-]{1,200}$/, "a model name, as the gateway lists it");
 
+const dollars = String.raw`\d{1,6}(?:\.\d{1,6})?`;
+// Dollars per million tokens: input / output, then cached input if the gateway discounts it.
+const price = z
+  .string()
+  .trim()
+  .regex(
+    new RegExp(`^${dollars}\\s*/\\s*${dollars}(?:\\s*/\\s*${dollars})?$`),
+    "input / output dollars per million tokens, such as 0.6 / 2.4",
+  )
+  .transform((v) =>
+    v
+      .split("/")
+      .map((n) => String(Number(n)))
+      .join(" / "),
+  );
+
 const pem = z
   .string()
   .trim()
@@ -68,6 +85,7 @@ export const FIELDS = {
   "signIn.clientSecret": { secret: true, env: ["OIDC_CLIENT_SECRET"], value: secret },
   "signIn.name": { env: ["OIDC_NAME"], value: z.string().trim().min(1).max(40) },
   "signIn.allow": { env: ["SIGN_IN_ALLOW"], value: word },
+  "signIn.instanceName": { env: ["INSTANCE_NAME"], value: z.string().trim().min(1).max(40) },
 
   "gitlab.url": { env: ["GITLAB_URL"], value: httpUrl },
   "gitlab.clientId": { env: ["GITLAB_CLIENT_ID"], value: word },
@@ -86,8 +104,11 @@ export const FIELDS = {
   "models.wire": { env: ["MODEL_ENDPOINTS"], value: z.enum(["openai", "anthropic"]) },
   "models.key": { secret: true, env: ["MODEL_ENDPOINTS"], value: secret },
   "models.top": { env: ["DEFAULT_MODELS"], value: model },
+  "models.topPrice": { env: ["MODEL_ENDPOINTS"], value: price },
   "models.standard": { env: ["DEFAULT_MODELS"], value: model },
+  "models.standardPrice": { env: ["MODEL_ENDPOINTS"], value: price },
   "models.light": { env: ["DEFAULT_MODELS"], value: model },
+  "models.lightPrice": { env: ["MODEL_ENDPOINTS"], value: price },
   "models.builtin": { env: ["BUILTIN_PROVIDERS"], value: z.enum(["on", "off"]) },
 } as const satisfies Record<SetupSettingName, Field>;
 
@@ -121,6 +142,7 @@ export function varsOf(s: Settings): Record<string, string> {
   set("OIDC_CLIENT_SECRET", s["signIn.clientSecret"]);
   set("OIDC_NAME", s["signIn.name"]);
   set("SIGN_IN_ALLOW", s["signIn.allow"]);
+  set("INSTANCE_NAME", s["signIn.instanceName"]);
 
   set("GITLAB_URL", s["gitlab.url"]);
   set("GITLAB_CLIENT_ID", s["gitlab.clientId"]);
@@ -141,7 +163,7 @@ export function varsOf(s: Settings): Record<string, string> {
   if (gateway) {
     set("MODEL_ENDPOINTS", JSON.stringify([gateway]));
     const tiers = Object.fromEntries(
-      (["top", "standard", "light"] as const).flatMap((tier) => {
+      TIERS.flatMap((tier) => {
         const m = s[`models.${tier}`];
         return m ? [[tier, [formatModelId(GATEWAY_ID, m)]]] : [];
       }),
@@ -152,11 +174,27 @@ export function varsOf(s: Settings): Record<string, string> {
   return out;
 }
 
+const TIERS = ["top", "standard", "light"] as const;
+
+/** Each tier's model priced as set, the first tier's price where two name one model. */
+function pricesOf(s: Settings): Record<string, ModelPrice> | undefined {
+  const prices: Record<string, ModelPrice> = {};
+  for (const tier of TIERS) {
+    const m = s[`models.${tier}`];
+    const set = s[`models.${tier}Price`];
+    if (!m || !set || m in prices) continue;
+    const [input = 0, output = 0, cachedInput] = set.split("/").map(Number);
+    prices[m] = { input, output, ...(cachedInput === undefined ? {} : { cachedInput }) };
+  }
+  return Object.keys(prices).length > 0 ? prices : undefined;
+}
+
 /** The model gateway as a MODEL_ENDPOINTS entry: OpenAI's chat completions or Anthropic's messages. */
 export function gatewayOf(s: Settings) {
   const base = s["models.base"];
   if (!base) return undefined;
   const anthropic = s["models.wire"] === "anthropic";
+  const prices = pricesOf(s);
   return {
     id: GATEWAY_ID,
     label: "Company models",
@@ -166,6 +204,7 @@ export function gatewayOf(s: Settings) {
     auth: anthropic ? ("x-api-key" as const) : ("bearer" as const),
     models: "/v1/models",
     ...(s["models.key"] ? { key: s["models.key"] } : {}),
+    ...(prices ? { prices } : {}),
   };
 }
 
