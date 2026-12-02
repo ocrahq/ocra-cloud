@@ -287,7 +287,34 @@ label.field .input {
   color: var(--fg);
 }
 .default-tag {
+  flex: none;
   font-size: var(--text-sm);
+  color: var(--fg-subtle);
+}
+/* A number with its unit inside the field, so every field of a column is as wide. */
+.unit-field {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.unit-field .unit {
+  position: absolute;
+  inset: 0 12px 0 auto;
+  display: flex;
+  align-items: center;
+  color: var(--fg-subtle);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+.unit-field .input:has(+ .unit) {
+  padding-right: 48px;
+}
+/* An empty field whose default is in effect reads as that value; it steps back once the field is typed in. */
+.input.in-effect::placeholder {
+  color: var(--fg);
+}
+.input.in-effect:focus::placeholder {
   color: var(--fg-subtle);
 }
 .codeblock {

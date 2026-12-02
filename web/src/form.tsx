@@ -40,7 +40,10 @@ export function Row(props: { label: string; desc: ReactNode; children: ReactNode
 
 export function NumberField(props: {
   value: number | undefined;
-  placeholder: string;
+  /** The value in effect while the field is empty; shown as a value, not as a hint. */
+  fallback?: number;
+  /** What an empty field means where no number is in effect ("none"). */
+  placeholder?: string;
   min: number;
   max: number;
   step?: number;
@@ -68,22 +71,27 @@ export function NumberField(props: {
     (Number.isNaN(Number(text)) || Number(text) < props.min || Number(text) > props.max);
   return (
     <>
-      <input
-        className="input"
-        inputMode="decimal"
-        aria-label={props.label}
-        aria-invalid={invalid}
-        placeholder={props.placeholder}
-        value={text}
-        style={invalid ? { borderColor: "var(--critical)" } : undefined}
-        onChange={(e) => {
-          setText(e.target.value);
-          const n = Number(e.target.value);
-          if (e.target.value === "") props.onChange(undefined);
-          else if (!Number.isNaN(n) && n >= props.min && n <= props.max) props.onChange(n);
-        }}
-      />
-      {props.unit && <span className="subtle small">{props.unit}</span>}
+      {props.fallback !== undefined && props.value === undefined && (
+        <span className="default-tag">Default</span>
+      )}
+      <span className="unit-field">
+        <input
+          className={props.fallback === undefined ? "input" : "input in-effect"}
+          inputMode="decimal"
+          aria-label={props.label}
+          aria-invalid={invalid}
+          placeholder={props.fallback === undefined ? props.placeholder : String(props.fallback)}
+          value={text}
+          style={invalid ? { borderColor: "var(--critical)" } : undefined}
+          onChange={(e) => {
+            setText(e.target.value);
+            const n = Number(e.target.value);
+            if (e.target.value === "") props.onChange(undefined);
+            else if (!Number.isNaN(n) && n >= props.min && n <= props.max) props.onChange(n);
+          }}
+        />
+        {props.unit && <span className="unit">{props.unit}</span>}
+      </span>
     </>
   );
 }
@@ -99,7 +107,7 @@ export function TriSwitch(props: {
   return (
     <>
       {props.value === undefined ? (
-        <span className="default-tag">Default</span>
+        <span className="default-tag">{props.fallback ? "On" : "Off"} by default</span>
       ) : (
         <Button type="button" variant="outline" size="sm" onClick={() => props.onChange(undefined)}>
           Reset
