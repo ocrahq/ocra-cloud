@@ -241,6 +241,10 @@ button.rail-link {
     flex: none;
     width: auto;
   }
+  /* The row shows marks only: the mode's hidden name would still take its width. */
+  .rail .mode-switch .rail-label {
+    display: none;
+  }
 }
 .menu-key {
   margin-left: auto;
