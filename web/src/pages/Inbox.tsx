@@ -12,7 +12,6 @@ import { useCollapsed } from "../inbox/collapsed.js";
 import { inboxCommands } from "../inbox/commands.js";
 import { useGrouping } from "../inbox/grouping.js";
 import { useHeldOrder } from "../inbox/hold-order.js";
-import { KeyHints } from "../inbox/key-hints.js";
 import { rememberQueue } from "../inbox/queue.js";
 import { ColumnHead, PullRow } from "../inbox/row.js";
 import { SectionMenu } from "../inbox/section-menu.js";
@@ -290,7 +289,6 @@ export function Inbox(props: { me?: Me }) {
           ))}
         </div>
       )}
-      {data && views.ready && <KeyHints commands={commands} />}
       {!byStatus && hidden.length > 0 && (
         <p className="inbox-hidden muted small">
           Hidden:

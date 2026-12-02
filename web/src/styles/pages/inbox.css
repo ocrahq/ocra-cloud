@@ -377,30 +377,6 @@
   place-items: center;
   width: 18px;
 }
-/* The inbox's keys, under the list; nothing to press on a touch screen. */
-.key-hints {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 12px 0 0;
-  padding: 0 4px;
-  list-style: none;
-  color: var(--t3);
-  font-size: var(--text-sm);
-}
-.key-hints li {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.key-hints span {
-  margin-left: 4px;
-}
-@media (hover: none) {
-  .key-hints {
-    display: none;
-  }
-}
 @media (max-width: 1100px) {
   .pull-diff,
   .pull-author-login {

@@ -132,10 +132,10 @@ function useRailRow(): boolean {
   );
 }
 
-/** Names an icon-only control in the phone's row of places; the side rail names its own as it opens. */
+/** Names an icon-only control in the phone's row of places; on the side rail, which names its own as it opens, it tells only a place's keys. */
 function RailTip(props: { label: string; keys?: string | undefined; children: ReactElement }) {
   const row = useRailRow();
-  if (!row) return props.children;
+  if (!row && !props.keys) return props.children;
   return (
     <Tooltip>
       <TooltipTrigger render={props.children} />
@@ -170,7 +170,6 @@ function RailLink(props: {
       >
         <NavIcon icon={props.icon} size={20} />
         <span className="rail-label">{props.label}</span>
-        {props.keys && <KeyCaps keys={props.keys} className="rail-key" />}
       </Link>
     </RailTip>
   );

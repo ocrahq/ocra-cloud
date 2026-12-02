@@ -7,7 +7,6 @@ import {
   CommandDialog,
   CommandDialogPopup,
   CommandEmpty,
-  CommandFooter,
   CommandGroup,
   CommandGroupLabel,
   CommandInput,
@@ -156,14 +155,6 @@ export function CommandMenu(props: { sections: CommandSection[] }) {
               )}
             </CommandList>
           </CommandPanel>
-          <CommandFooter>
-            <span>
-              <KeyCaps keys="ArrowUp ArrowDown" /> to move
-            </span>
-            <span>
-              <KeyCaps keys="Enter" /> to open
-            </span>
-          </CommandFooter>
         </Command>
       </CommandDialogPopup>
     </CommandDialog>
