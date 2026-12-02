@@ -6,6 +6,7 @@ import type { LiveRunView } from "../../../src/shared/index.js";
 import { useRead } from "../cache.js";
 import { ago, count, sourceLabel, usd } from "../format.js";
 import { SourceMark } from "../platform-mark.js";
+import { pullNumber } from "../platform-names.js";
 import { RepoPath } from "../repo-path.js";
 import { Link } from "../router.js";
 import { EmptyState, LoadError, Loading, PageHead } from "../ui.js";
@@ -21,6 +22,14 @@ const STATE = {
   finished: { label: "Finished", tone: "ok" },
   failed: { label: "Stopped", tone: "err" },
 } as const;
+
+/** Whether two runs, one after the other in the list, reviewed the same thing: the second is shown as an earlier run of the first. */
+const sameTarget = (a: LiveRunView, b: LiveRunView) =>
+  a.source === b.source &&
+  a.repo === b.repo &&
+  a.prNumber === b.prNumber &&
+  a.target === b.target &&
+  a.owner === b.owner;
 
 export function Live() {
   const list = useRead<LiveList>("/live");
@@ -79,20 +88,27 @@ function Runs(props: {
         </EmptyState>
       ) : (
         <ul className="live-list">
-          {props.runs.map((r) => {
+          {props.runs.map((r, i) => {
             const state = STATE[r.state];
+            const again = i > 0 && sameTarget(props.runs[i - 1] as LiveRunView, r);
             return (
-              <li key={r.id}>
+              <li key={r.id} className={again ? "live-again" : undefined}>
                 <Link className="list-row" to={`/live/${r.id}`}>
                   <SourceMark source={r.source} />
-                  <span className="grow stack-tight">
-                    <span className="strong">{r.title || r.target || "Review"}</span>
-                    <span className="subtle small">
-                      {r.repo ? <RepoPath repo={r.repo} /> : sourceLabel(r.source)}
-                      {r.prNumber ? ` #${r.prNumber}` : ""}
-                      {r.access !== "owner" ? ` · from ${r.owner}` : ""}
+                  {again ? (
+                    <span className="grow subtle small">Earlier run</span>
+                  ) : (
+                    <span className="grow stack-tight">
+                      <span className="strong">{r.title || r.target || "Review"}</span>
+                      <span className="subtle small">
+                        {r.repo ? <RepoPath repo={r.repo} /> : sourceLabel(r.source)}
+                        {r.prNumber
+                          ? ` ${pullNumber(r.source === "gitlab" ? "gitlab" : "github", r.prNumber)}`
+                          : ""}
+                        {r.access !== "owner" ? ` · from ${r.owner}` : ""}
+                      </span>
                     </span>
-                  </span>
+                  )}
                   {r.state === "finished" ? (
                     <VerdictStatus verdict={r.verdict} complete brief />
                   ) : (

@@ -11,6 +11,14 @@
 .live-list .list-row:hover {
   background: var(--fill);
 }
+/* A later run of the pull request above: its own row, without the title it shares. */
+.live-list .live-again .list-row {
+  padding-block: 6px;
+}
+.live-list .live-again .platform-mark,
+.live-list .live-again .source-mark {
+  visibility: hidden;
+}
 .live-list li:last-child .list-row {
   border-bottom: 0;
 }
