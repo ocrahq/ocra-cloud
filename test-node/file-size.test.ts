@@ -16,7 +16,7 @@ const OVER: Record<string, number> = {
   "web/src/styles/pull.css": 678,
   "web/src/styles/shell.css": 659,
   "web/src/styles/code-graph.css": 554,
-  "web/src/styles/live.css": 537,
+  "web/src/styles/live.css": 521,
   "test/query-plans.test.ts": 826,
   "test/retention.test.ts": 735,
   "test/gateway.test.ts": 515,
