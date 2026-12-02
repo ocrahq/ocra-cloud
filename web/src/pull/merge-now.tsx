@@ -9,6 +9,7 @@ import type {
 import { api, why } from "../api.js";
 import { PLATFORM_NAME } from "../platform-names.js";
 import { useAction } from "../ui.js";
+import { MERGE_ID } from "./commands.js";
 import { methodLabels } from "./merge-method.js";
 
 type Ref = { platform: CodePlatformKind; repo: string; number: number };
@@ -16,6 +17,15 @@ type Ref = { platform: CodePlatformKind; repo: string; number: number };
 /** Where the platform resolves a pull request's conflicts: GitHub's own page for it, else the pull request. */
 const conflictsPage = (platform: CodePlatformKind, url: string) =>
   platform === "github" ? `${url}/conflicts` : url;
+
+/** The head's way to the merge card, green where the step merges at once rather than queues. */
+export function MergeStep(props: { queues: boolean }) {
+  return (
+    <Button variant={props.queues ? "default" : "success"} render={<a href={`#${MERGE_ID}`} />}>
+      {props.queues ? "Queue" : "Merge"}
+    </Button>
+  );
+}
 
 /** Merge now, after one confirmation: the platform refuses what it does not allow. */
 export function MergeNow(props: {
@@ -45,7 +55,7 @@ export function MergeNow(props: {
     <>
       {asking ? (
         <div className="row-gap">
-          <Button className="grow" disabled={merge.busy} onClick={confirm}>
+          <Button variant="success" className="grow" disabled={merge.busy} onClick={confirm}>
             Confirm: {label[props.method].toLowerCase()}
           </Button>
           <Button variant="outline" onClick={() => setAsking(false)}>
@@ -54,7 +64,7 @@ export function MergeNow(props: {
         </div>
       ) : (
         <Button
-          variant={props.primary ? "default" : "outline"}
+          variant={props.primary ? "success" : "outline"}
           disabled={props.conflicts}
           onClick={() => setAsking(true)}
         >

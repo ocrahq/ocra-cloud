@@ -1,4 +1,3 @@
-import Sparkles from "lucide-react/icons/sparkles";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
@@ -9,6 +8,7 @@ import type {
   PullFindingView,
 } from "../../../src/shared/index.js";
 import { Drawer } from "../drawer.js";
+import { EyesMark } from "../eyes.js";
 import { Chat } from "../review-chat/chat.js";
 import { KeyCaps } from "../shortcuts/keys.js";
 import { ASK_KEY } from "./commands.js";
@@ -27,8 +27,6 @@ export function AskOcraButton(props: { onOpen: () => void }) {
         render={
           <Button
             variant="outline"
-            size="icon"
-            aria-label="Ask ocra"
             aria-haspopup="dialog"
             aria-keyshortcuts={ASK_KEY}
             onClick={(e) => {
@@ -39,10 +37,11 @@ export function AskOcraButton(props: { onOpen: () => void }) {
           />
         }
       >
-        <Sparkles size={16} aria-hidden="true" />
+        <EyesMark size={20} className="ask-mark" />
+        Ask ocra
       </TooltipTrigger>
       <TooltipPopup>
-        Ask ocra
+        Ask about this pull request
         <KeyCaps keys={ASK_KEY} className="tip-key" />
       </TooltipPopup>
     </Tooltip>

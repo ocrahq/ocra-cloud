@@ -99,6 +99,11 @@ describe.each([
     },
   );
 
+  it("reads the text of the button that lets a change through at 4.5:1 on its green", () => {
+    expect(token(light, "go")).toBe("var(--green)");
+    expect(ratio(solid(css, "on-go"), solid(css, "green"))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("draws focus at 3:1 or more on every surface", () => {
     expect(token(light, "focus")).toBe("var(--blue)");
     for (const s of [...surfaces, "ground"]) {

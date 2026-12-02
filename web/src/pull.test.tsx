@@ -178,7 +178,10 @@ describe("a pull request's page", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add to review" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes 1" }));
+    const submit = screen.getByRole("button", { name: "Submit review" });
+    expect(submit.className).toContain("bg-(--go)");
     fireEvent.click(screen.getByRole("button", { name: "Request changes" }));
+    expect(submit.className).not.toContain("bg-(--go)");
     await act(
       async () => void fireEvent.click(screen.getByRole("button", { name: "Submit review" })),
     );

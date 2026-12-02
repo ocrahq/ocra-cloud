@@ -164,3 +164,9 @@
 .chat-bare .chat-composer {
   margin-top: auto;
 }
+/* ocra's own mark on Ask ocra, at its own shape: a button draws any other icon in a 16 px square. */
+.pull-actions button svg.ask-mark {
+  width: 20px;
+  height: auto;
+  opacity: 1;
+}

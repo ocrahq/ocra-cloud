@@ -1,9 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import Bell from "lucide-react/icons/bell";
 import BookOpen from "lucide-react/icons/book-open";
-import Brain from "lucide-react/icons/brain";
 import ChartColumn from "lucide-react/icons/chart-column";
 import Coins from "lucide-react/icons/coins";
+import Cpu from "lucide-react/icons/cpu";
 import Ellipsis from "lucide-react/icons/ellipsis";
 import Flag from "lucide-react/icons/flag";
 import Folder from "lucide-react/icons/folder";
@@ -18,9 +18,9 @@ import LogOut from "lucide-react/icons/log-out";
 import Monitor from "lucide-react/icons/monitor";
 import Moon from "lucide-react/icons/moon";
 import Puzzle from "lucide-react/icons/puzzle";
-import Rocket from "lucide-react/icons/rocket";
 import ScrollText from "lucide-react/icons/scroll-text";
 import Settings from "lucide-react/icons/settings";
+import Ship from "lucide-react/icons/ship";
 import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
 import Sun from "lucide-react/icons/sun";
 import Terminal from "lucide-react/icons/terminal";
@@ -97,10 +97,10 @@ export function routeTitle(route: Route | undefined, ship: boolean): string | un
 }
 
 const SETTINGS_ICONS: Record<string, LucideIcon> = {
-  "/agents": Brain,
+  "/agents": Cpu,
   "/review-settings": SlidersHorizontal,
   "/rules": ListChecks,
-  "/ship": Rocket,
+  "/ship": Ship,
   "/plugins": Puzzle,
   "/defaults": History,
   "/keys": KeyRound,
