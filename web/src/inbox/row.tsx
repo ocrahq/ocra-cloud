@@ -1,7 +1,9 @@
+import type { LucideIcon } from "lucide-react";
 import CircleDot from "lucide-react/icons/circle-dot";
 import Clock from "lucide-react/icons/clock";
 import Diff from "lucide-react/icons/diff";
 import FolderGit2 from "lucide-react/icons/folder-git-2";
+import GitMerge from "lucide-react/icons/git-merge";
 import GitPullRequest from "lucide-react/icons/git-pull-request";
 import Layers from "lucide-react/icons/layers";
 import MessageSquare from "lucide-react/icons/message-square";
@@ -30,7 +32,7 @@ const REVIEW = {
   required: { label: "Review required", tone: "quiet" },
 } as const;
 
-type Standing = { label: string; tone: StatusTone };
+type Standing = { label: string; tone: StatusTone; icon?: LucideIcon };
 
 const QUEUE_TONE: Record<keyof typeof QUEUE_STATE, StatusTone> = {
   waiting: "quiet",
@@ -40,11 +42,8 @@ const QUEUE_TONE: Record<keyof typeof QUEUE_STATE, StatusTone> = {
   blocked: "err",
 };
 
-/** The one thing to know before opening it: what it is, where its merge stands, then what blocks it, then how its review stands. */
-function standingOf(r: Row): Standing | null {
-  if (r.state !== "open") return null;
-  if (r.draft) return { label: "Draft", tone: "quiet" };
-  if (r.queued) return { label: QUEUE_STATE[r.queued].label, tone: QUEUE_TONE[r.queued] };
+/** How its review stands, where nothing about its stage says more. */
+function reviewOf(r: Row): Standing | null {
   if (r.verdict === "blocking") return { label: "ocra blocks", tone: "err" };
   if (r.review) return REVIEW[r.review];
   return r.verdict === "not_blocking" ? { label: "ocra passed", tone: "ok" } : null;
@@ -59,17 +58,21 @@ const REASON: Record<PullStageReason, Standing> = {
   replies: { label: "Replies waiting", tone: "warn" },
   checks_failing: { label: "Checks failing", tone: "err" },
   blocking_review: { label: "ocra blocks", tone: "err" },
+  threads: { label: "Unresolved threads", tone: "warn" },
   draft: { label: "Draft", tone: "quiet" },
   checks_pending: { label: "Checks running", tone: "run" },
   review_required: { label: "Review required", tone: "quiet" },
 };
 
-/** In the inbox grouped by status: why it is in its group, where the group alone does not say it. */
-function reasonOf(r: Row): Standing | null {
+/** The one thing to know before opening it, the same word however the inbox is grouped: where its merge stands, why it is at its stage, then how its review stands. */
+function standingOf(r: Row): Standing | null {
+  if (r.state === "merged") return { label: "Merged", tone: "ok", icon: GitMerge };
+  if (r.queued) return { label: QUEUE_STATE[r.queued].label, tone: QUEUE_TONE[r.queued] };
   const { stage, reason } = r.standing;
   if (reason) return REASON[reason];
+  if (r.draft) return { label: "Draft", tone: "quiet" };
   if (stage === "fixing") return { label: "Fixing", tone: "run" };
-  return stage === "ready" ? { label: "Ready", tone: "ok" } : null;
+  return stage === "ready" ? { label: "Ready", tone: "ok" } : reviewOf(r);
 }
 
 const runClass = (run: { first: boolean; last: boolean } | null) =>
@@ -84,11 +87,9 @@ export function PullRow(props: {
   run: { first: boolean; last: boolean } | null;
   onOpen: () => void;
   onMark: (read: boolean) => void;
-  /** In the inbox grouped by status, whose rows say why they are in their group. */
-  byStatus?: boolean;
 }) {
   const { r } = props;
-  const review = (props.byStatus && reasonOf(r)) || standingOf(r);
+  const review = standingOf(r);
   const when = r.mergedAt ?? r.updatedAt;
   const to = pullPath(r.platform, r.repo, r.number);
   const onClick = (e: MouseEvent) => {
@@ -183,7 +184,11 @@ function PullLink(props: {
         </span>
       </span>
       <span className="pull-review">
-        {review && <Status tone={review.tone}>{review.label}</Status>}
+        {review && (
+          <Status tone={review.tone} {...(review.icon && { icon: review.icon })}>
+            {review.label}
+          </Status>
+        )}
       </span>
       {r.additions !== null && r.deletions !== null && (
         <span className="pull-diff">

@@ -56,6 +56,7 @@ describe("where a pull request of the inbox stands", () => {
       [{ repliesWaiting: 2 }, null, "replies"],
       [{ checks: "failing" }, null, "checks_failing"],
       [{ verdict: "blocking" }, null, "blocking_review"],
+      [{ threads: { resolved: 1, total: 2 } }, null, "threads"],
     ];
     for (const [over, facts, reason] of cases) {
       expect(pullStanding(pull(over), facts)).toEqual({ stage: "needs_you", reason });
@@ -64,6 +65,7 @@ describe("where a pull request of the inbox stands", () => {
 
   it("is ready when nothing holds it back, with or without checks and a required review", () => {
     expect(pullStanding(pull(), null)).toEqual({ stage: "ready", reason: null });
+    expect(pullStanding(pull({ threads: { resolved: 2, total: 2 } }), null).stage).toBe("ready");
     expect(pullStanding(pull({ checks: null, review: null, verdict: null }), loop())).toEqual({
       stage: "ready",
       reason: null,
