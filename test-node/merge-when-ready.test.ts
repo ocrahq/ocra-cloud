@@ -28,7 +28,7 @@ const GRAPHQL = "https://api.github.com/graphql";
 const MERGE = "https://api.github.com/repos/octo/api/pulls/7/merge";
 const SLACK = "https://hooks.slack.com/services/T000/B000/XXXXsecret";
 
-type Pull = { allowed: boolean; state: string; head: string; open: string };
+type Pull = { allowed: boolean; state: string; head: string; open: string; threads: boolean[] };
 type Mutation = { query: string; variables: Record<string, unknown> };
 
 let s: Server;
@@ -42,7 +42,7 @@ beforeEach(async () => {
     bots: { githubApi: GITHUB_COM.api },
     workers: 0,
   });
-  pull = { allowed: true, state: "BLOCKED", head: C1, open: "OPEN" };
+  pull = { allowed: true, state: "BLOCKED", head: C1, open: "OPEN", threads: [] };
   mutations = [];
   merges = [];
   chats = [];
@@ -71,6 +71,7 @@ beforeEach(async () => {
               state: pull.open,
               mergeStateStatus: pull.state,
               autoMergeRequest: mutations.length > 0 ? { mergeMethod: "SQUASH" } : null,
+              reviewThreads: { nodes: pull.threads.map((isResolved) => ({ isResolved })) },
             },
           },
         },
@@ -264,6 +265,25 @@ describe("merge when ready", () => {
     await vi.waitFor(async () => expect((await view(auth)).intent?.reason).toBe("blocking_review"));
     expect((await view(auth)).intent?.state).toBe("armed");
     expect(merges).toEqual([]);
+  });
+
+  it("waits while a review thread is unresolved, though the branch rules let it merge", async () => {
+    pull.allowed = false;
+    pull.threads = [true, false];
+    const { auth } = await me(true);
+    await arm(auth);
+    pull.state = "CLEAN";
+    await checkDone(C1);
+    await vi.waitFor(async () =>
+      expect((await view(auth)).intent?.reason).toBe("unresolved_threads"),
+    );
+    expect((await view(auth)).intent?.state).toBe("armed");
+    expect(merges).toEqual([]);
+
+    pull.threads = [true, true];
+    await checkDone(C1);
+    await vi.waitFor(async () => expect((await view(auth)).intent?.state).toBe("merged"));
+    expect(merges).toEqual([{ merge_method: "squash", sha: C1 }]);
   });
 
   it("is the account's own: another account neither sees nor cancels it", async () => {

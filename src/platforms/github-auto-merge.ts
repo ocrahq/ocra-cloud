@@ -2,6 +2,7 @@ import type { MergeMethod } from "../shared/index.js";
 import type { PullAutoMerge } from "./auto-merge.js";
 import type { GithubHost } from "./github-host.js";
 import { githubMergeGraphql } from "./github-merge-graphql.js";
+import { MAX_READINESS_THREADS } from "./readiness.js";
 
 // GitHub's auto-merge (a repository setting, "Allow auto-merge") through
 // GraphQL. It waits on the branch's required checks and reviews only: the
@@ -32,6 +33,7 @@ type Pull = {
   state: "OPEN" | "CLOSED" | "MERGED";
   mergeStateStatus: MergeState;
   autoMergeRequest: { mergeMethod: string } | null;
+  reviewThreads: { nodes: ({ isResolved: boolean } | null)[] };
 };
 type Read = { repository: { autoMergeAllowed: boolean; pullRequest: Pull | null } | null };
 
@@ -40,6 +42,7 @@ const PULL = `query($owner: String!, $name: String!, $number: Int!) {
     autoMergeAllowed
     pullRequest(number: $number) {
       id headRefOid state mergeStateStatus autoMergeRequest { mergeMethod }
+      reviewThreads(first: ${MAX_READINESS_THREADS}) { nodes { isResolved } }
     }
   }
 }`;
@@ -90,6 +93,7 @@ export function githubAutoMerge(host: GithubHost): PullAutoMerge {
         state,
         head: r.pull.headRefOid,
         mergeable: MERGEABLE.has(r.pull.mergeStateStatus),
+        unresolvedThreads: r.pull.reviewThreads.nodes.filter((t) => t && !t.isResolved).length,
       };
     },
   };
