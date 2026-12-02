@@ -122,4 +122,19 @@ describe("a pull request's findings", () => {
     });
     expect(await unresolved()).toBe(0);
   });
+
+  it("leaves a critical finding verification did not confirm, or the judge doubted, out of the merge check", async () => {
+    githubFake();
+    await signInWithGithub();
+    const { data } = await seed("https://github.com/octo/api", 7, { verification: "unchecked" });
+    await seed(
+      "https://github.com/octo/api",
+      7,
+      { fingerprint: "fp-doubted", lowConfidence: true },
+      "run-2",
+    );
+    const github = { url: "https://github.com" } as CodePlatform;
+    const repo = { fullName: "octo/api" } as Row<"reviewRepos">;
+    expect((await headReview(data, github, repo, 7, HEAD))?.unresolvedCritical).toBe(0);
+  });
 });
