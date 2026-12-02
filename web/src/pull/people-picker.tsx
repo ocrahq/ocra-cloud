@@ -60,7 +60,7 @@ export function PeoplePicker(props: {
           {open.map((c: PullCandidate) => (
             <li key={c.login}>
               <button type="button" className="people-option" onClick={() => props.onPick(c.login)}>
-                <span className="mono">{c.login}</span>
+                <span>{c.login}</span>
                 {c.name && <span className="subtle small">{c.name}</span>}
               </button>
             </li>

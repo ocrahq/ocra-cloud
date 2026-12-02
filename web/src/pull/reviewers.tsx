@@ -75,7 +75,7 @@ export function ReviewersPanel(props: {
         {data.suggestions.map((s) => (
           <li key={s.login}>
             <div className="reviewer-who">
-              <span className="mono strong">{s.login}</span>
+              <span className="strong">{s.login}</span>
               <span className="subtle small">{s.reasons.map((r) => REASON[r]).join(", ")}</span>
             </div>
             {s.alreadyRequested ? (
