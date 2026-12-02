@@ -1,6 +1,7 @@
 import Check from "lucide-react/icons/check";
 import X from "lucide-react/icons/x";
 import { count } from "../format.js";
+import { reviewerLabel } from "../trace/model.js";
 import type { LiveProgress, LiveTask } from "./fold.js";
 
 const STATUS: Record<LiveTask["status"], string> = {
@@ -36,7 +37,7 @@ export function LiveTasks(props: { progress: LiveProgress; ended: boolean }) {
           return (
             <li key={id} className={`live-step is-${status}`}>
               <StepMark status={status} />
-              <span className="live-step-name">{task.reviewer}</span>
+              <span className="live-step-name">{reviewerLabel(task.reviewer)}</span>
               <span className="subtle small">
                 {quiet ? count(task.files, "file") : STATUS[status]}
               </span>

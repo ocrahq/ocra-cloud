@@ -4,6 +4,7 @@ import { FindingText } from "../finding-text.js";
 import { splitPath } from "../pull/diff.js";
 import { FileTypeIcon } from "../pull/file-icon.js";
 import { SeverityBadge } from "../severity.js";
+import { reviewerLabel } from "../trace/model.js";
 import { type CommentActions, CommentThread } from "./comments.js";
 
 // A finding as it arrives in a live run, with its comments. Findings quote
@@ -45,7 +46,7 @@ export function LiveFindingEvent(props: {
         <div className="event-meta">
           <SeverityBadge severity={f.severity} />
           <span className="subtle">
-            {f.reviewer}
+            {reviewerLabel(f.reviewer)}
             {f.verification ? ` · ${f.verification}` : ""}
             {f.preExisting ? " · pre-existing" : ""}
           </span>
