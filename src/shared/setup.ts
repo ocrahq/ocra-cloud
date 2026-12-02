@@ -62,7 +62,15 @@ export type SetupSettingsView = {
  * One test of a connection or of a part of the server, in plain words. A
  * note is a choice the server runs with (a part left off), not a test.
  */
-export type SetupCheck = { ok: boolean; note?: true; title: string; detail: string; fix?: string };
+export type SetupCheck = {
+  ok: boolean;
+  note?: true;
+  title: string;
+  detail: string;
+  fix?: string;
+  /** The guide that says how, linked under the fix. */
+  guide?: { label: string; url: string };
+};
 
 /** GET /api/setup/health. */
 export type SetupHealth = { sections: { title: string; checks: SetupCheck[] }[] };
