@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs";
 import { hostname } from "node:os";
+import { logJsonLines } from "./json-lines.js";
 import { runRunner } from "./remote-runner.js";
 import { installedCliVersion } from "./review-runner.js";
 
 // A remote runner's entry: `node dist/runner.mjs`, kept running by the
 // machine's service manager. docs/runner.md lists its variables.
+
+logJsonLines();
 
 const server = process.env.OCRA_CLOUD_URL;
 const tokenFile = process.env.OCRA_RUNNER_TOKEN_FILE;
