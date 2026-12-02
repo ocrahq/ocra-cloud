@@ -2,11 +2,16 @@ import Ellipsis from "lucide-react/icons/ellipsis";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
-import type { PullActionOutcome, PullOpenness } from "../../../src/shared/index.js";
+import type {
+  CodePlatformKind,
+  PullActionOutcome,
+  PullOpenness,
+} from "../../../src/shared/index.js";
+import { PULL_NOUN } from "../platform-names.js";
 import { usePullDraft } from "./draft-toggle.js";
 import { TitleDrawer, useOpenClose } from "./pull-details.js";
 
-type Pull = { platform: string; repo: string; number: number };
+type Pull = { platform: CodePlatformKind; repo: string; number: number };
 
 /** What is done to a pull request now and then, behind one button so the head keeps the next step alone: its title, a step back to a draft, closing or reopening it. */
 export function PullMoreMenu(props: {
@@ -40,7 +45,7 @@ export function PullMoreMenu(props: {
             {...(open && { variant: "destructive" as const })}
             onClick={() => void openness.flip()}
           >
-            {open ? "Close pull request" : "Reopen pull request"}
+            {open ? "Close" : "Reopen"} {PULL_NOUN[pull.platform].toLowerCase()}
           </MenuItem>
         </MenuPopup>
       </Menu>

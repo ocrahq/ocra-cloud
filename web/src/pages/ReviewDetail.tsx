@@ -19,6 +19,7 @@ import { useImpact } from "../impact/use-impact.js";
 import { useListCursor } from "../list-cursor.js";
 import { usePageCommands } from "../page-commands.js";
 import { PlatformMark } from "../platform-mark.js";
+import { PULL_NOUN, pullNumber } from "../platform-names.js";
 import { pullPath } from "../pull/path.js";
 import { ReviewChat } from "../review-chat/chat.js";
 import { Link } from "../router.js";
@@ -273,6 +274,7 @@ function pullOf(r: Review) {
 function Properties(props: { r: Review }) {
   const { r } = props;
   const pull = pullOf(r);
+  const platform = r.source === "gitlab" ? "gitlab" : "github";
   return (
     <div className="props">
       <dl className="prop-list">
@@ -286,11 +288,11 @@ function Properties(props: { r: Review }) {
         </dd>
         {pull ? (
           <>
-            <dt>{pull.platform === "gitlab" ? "Merge request" : "Pull request"}</dt>
+            <dt>{PULL_NOUN[pull.platform]}</dt>
             <dd className="prop-pull">
               <PlatformMark platform={pull.platform} size={14} />
               <Link to={pullPath(pull.platform, pull.repo, pull.number)}>
-                {pull.repo} <span className="subtle">#{pull.number}</span>
+                {pull.repo} <span className="subtle">{pullNumber(pull.platform, pull.number)}</span>
               </Link>
             </dd>
           </>
@@ -302,8 +304,8 @@ function Properties(props: { r: Review }) {
             </dd>
             {r.prRepository && r.prNumber ? (
               <>
-                <dt>{r.source === "gitlab" ? "Merge request" : "Pull request"}</dt>
-                <dd>{`${r.prRepository} #${r.prNumber}`}</dd>
+                <dt>{PULL_NOUN[platform]}</dt>
+                <dd>{`${r.prRepository} ${pullNumber(platform, r.prNumber)}`}</dd>
               </>
             ) : null}
             <dt>Source</dt>

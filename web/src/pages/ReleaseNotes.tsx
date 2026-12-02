@@ -10,6 +10,7 @@ import { ApiError, api, why } from "../api.js";
 import { useRead } from "../cache.js";
 import { CopyButton } from "../copy-button.js";
 import { count } from "../format.js";
+
 import { PublishDraft } from "../release-notes/publish.js";
 import { ReleasePulls } from "../release-notes/pulls.js";
 import { Link } from "../router.js";
@@ -190,7 +191,7 @@ export function ReleaseNotes() {
                 )}
                 <ReleasePulls
                   pulls={notes.pulls}
-                  marker={notes.platform === "gitlab" ? "!" : "#"}
+                  platform={notes.platform}
                   showHidden={drafted.hidden}
                 />
               </div>

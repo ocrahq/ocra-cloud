@@ -1,10 +1,12 @@
 import { Status, type StatusTone } from "@/components/status";
 import type {
+  CodePlatformKind,
   ReleasePullView,
   ReleaseReviewVerdict,
   ReleaseSection,
 } from "../../../src/shared/index.js";
 import { RELEASE_SECTIONS } from "../../../src/shared/index.js";
+import { pullNumber } from "../platform-names.js";
 
 // The pull requests of a release's range, under the section each one's
 // title put it in.
@@ -26,8 +28,7 @@ const VERDICT: Record<ReleaseReviewVerdict, { label: string; tone: StatusTone }>
 
 export function ReleasePulls(props: {
   pulls: ReleasePullView[];
-  /** "#" or "!", as the platform writes a pull request's number. */
-  marker: string;
+  platform: CodePlatformKind;
   showHidden: boolean;
 }) {
   const sections = RELEASE_SECTIONS.filter((s) => s !== "hidden" || props.showHidden)
@@ -45,8 +46,7 @@ export function ReleasePulls(props: {
             {s.pulls.map((p) => (
               <li key={p.number}>
                 <a href={p.url} target="_blank" rel="noreferrer">
-                  {props.marker}
-                  {p.number}
+                  {pullNumber(props.platform, p.number)}
                 </a>
                 <span className="grow">{p.title}</span>
                 {p.review?.verdict && (

@@ -36,6 +36,7 @@ import {
 } from "react";
 import { Menu, MenuLinkItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import type { CodePlatformKind } from "../../src/shared/index.js";
 import type { Me } from "./api.js";
 import { AccountMenu, focusBackForKeys, signOut } from "./chrome.js";
 import { CommandMenu, type CommandSection } from "./command-menu.js";
@@ -43,6 +44,7 @@ import { EyesMark } from "./eyes.js";
 import { useHoverGlide, usePickedGlide } from "./glide.js";
 import { QueueNav } from "./inbox/queue-nav.js";
 import { FeedBell } from "./notifications/feed.js";
+import { pullNumber } from "./platform-names.js";
 import { Link } from "./router.js";
 import {
   matchRoute,
@@ -327,7 +329,7 @@ function SettingsNav(props: { me: Me; path: string }) {
 /** A pull request as the bar names it: its repository's own name and its number. */
 function pullCrumb(path: string): string {
   const [platform, repo = "", number = ""] = matchRoute(path)?.params ?? [];
-  return `${repo.slice(repo.lastIndexOf("/") + 1)} ${platform === "gitlab" ? "!" : "#"}${number}`;
+  return `${repo.slice(repo.lastIndexOf("/") + 1)} ${pullNumber(platform as CodePlatformKind, number)}`;
 }
 
 /** The bar over the page: the place, and its tabs when it has more than one. */

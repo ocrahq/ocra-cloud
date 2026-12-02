@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { CodePlatformKind } from "../../../src/shared/index.js";
 import { ApiError } from "../api.js";
 import { PlatformMark } from "../platform-mark.js";
+import { PULL_NOUN } from "../platform-names.js";
 import { Link } from "../router.js";
 import { LoadError, Loading } from "../ui.js";
 
@@ -34,7 +35,7 @@ export function PullLoading(props: { platform: CodePlatformKind; where: string }
       </div>
       <div className="pull-overview">
         <div className="pull-about">
-          <Loading what="the pull request" rows={4} />
+          <Loading what={`the ${noun(props.platform)}`} rows={4} />
         </div>
         <aside className="pull-rail" aria-hidden="true">
           <Loading what="its status" inCard rows={4} />
@@ -62,7 +63,7 @@ export function PullFailed(props: {
         <div className="card">
           <EmptyState
             icon={MapPinOff}
-            title="This pull request is not here"
+            title={`This ${noun(props.platform)} is not here`}
             action={
               <Button variant="outline" render={<Link to="/" />}>
                 Back to inbox
@@ -73,8 +74,10 @@ export function PullFailed(props: {
           </EmptyState>
         </div>
       ) : (
-        <LoadError what="the pull request" error={props.error} retry={props.retry} />
+        <LoadError what={`the ${noun(props.platform)}`} error={props.error} retry={props.retry} />
       )}
     </>
   );
 }
+
+const noun = (platform: CodePlatformKind) => PULL_NOUN[platform].toLowerCase();
