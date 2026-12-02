@@ -259,7 +259,7 @@ describe("Ship on a pull request", () => {
     expect([...steps.querySelectorAll(".ship-step-text")].map((s) => s.textContent)).toEqual([
       "Reviewed aaaaaaa, found 2 warnings",
       "Round 1 fixed 2 findings in bbbbbbb",
-      "Reviewed again bbbbbbb, nothing left to fix",
+      "Reviewed bbbbbbb again, nothing left to fix",
       "Set to merge when ready as octocat",
       "Merged as octocat",
     ]);
