@@ -101,7 +101,7 @@ describe("the mode switch", () => {
     history.replaceState(null, "", "/");
     const sent = server({});
     frame();
-    const eyes = await screen.findByRole("button", { name: "ocra. Set up Ship mode" });
+    const eyes = await screen.findByRole("button", { name: "Classic mode. Set up Ship mode" });
     fireEvent.click(eyes);
     expect(await screen.findByText("ocra takes each pull request to ready to merge")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
@@ -128,7 +128,7 @@ describe("the mode switch", () => {
     history.replaceState(null, "", "/");
     const sent = server({});
     frame();
-    fireEvent.click(await screen.findByRole("button", { name: "ocra. Set up Ship mode" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Classic mode. Set up Ship mode" }));
     fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("radio", { name: /^Use Fix when asked/ }));
@@ -146,12 +146,14 @@ describe("the mode switch", () => {
     const sent = server({ setUp: true });
     frame();
     await act(async () => {
-      fireEvent.click(await screen.findByRole("button", { name: "ocra. Switch to Ship mode" }));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Classic mode. Switch to Ship mode" }),
+      );
     });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(sent).toEqual([{ method: "PUT", url: "/api/auto-review/ship", body: { mode: "ship" } }]);
     await act(async () => {
-      fireEvent.click(await screen.findByRole("button", { name: "ocra. Ship mode is on" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Ship mode. Switch to Classic" }));
     });
     expect(sent[1]?.body).toEqual({ mode: "classic" });
     expect(await screen.findByRole("link", { name: /Inbox/ })).toBeTruthy();

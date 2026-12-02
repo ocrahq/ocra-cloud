@@ -43,12 +43,13 @@
   text-transform: uppercase;
 }
 
-/* The rail's brand is the switch: the eyes in Classic, the shades and the band-aid in Ship mode. */
+/* The rail's brand is the switch: the eyes in Classic, the shades and the band-aid in Ship mode, then the mode's name. */
 .mode-switch {
   width: 100%;
   border: 0;
   background: none;
   font: inherit;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
   overflow: visible;
@@ -58,10 +59,21 @@
   outline-offset: 2px;
   border-radius: var(--r-ctl);
 }
-.rail-mode {
-  margin-left: 6px;
-  color: var(--t2);
-  font-weight: 500;
+.mode-switch .rail-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  letter-spacing: -0.01em;
+}
+.mode-hint {
+  margin-left: auto;
+  margin-right: 2px;
+  color: var(--t3);
+  transition: color var(--d-fast) var(--e-std);
+}
+.mode-switch:hover .mode-hint {
+  color: var(--t1);
 }
 .mode-mark .mode-shades {
   opacity: 0;
