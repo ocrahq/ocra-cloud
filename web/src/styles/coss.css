@@ -66,3 +66,11 @@
   color: inherit;
   background: transparent;
 }
+/* Base UI's own rule for a scroll area's viewport, which it would add as a
+   <style> element the CSP refuses (components/ui/scroll-area.tsx). */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+  display: none;
+}
