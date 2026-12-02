@@ -21,6 +21,7 @@ import { symbolsOf } from "../impact/select.js";
 import type { Impact } from "../impact/use-impact.js";
 import { Link } from "../router.js";
 import { SeverityBadge } from "../severity.js";
+import { reviewerLabel } from "../trace/model.js";
 import { CodeBlock } from "../ui.js";
 import { FindingIssue } from "./finding-issue.js";
 
@@ -148,11 +149,12 @@ export function FindingEvent(props: {
         <div className="event-meta">
           <SeverityBadge severity={f.severity} />
           <span className="subtle small">
-            {f.reviewer}
+            {reviewerLabel(f.reviewer)}
             {f.verification ? ` · ${f.verification}` : ""}
             {f.redacted ? " · redacted" : ""}
             {f.truncated ? " · cut" : ""}
           </span>
+          <Standing f={f} committed={fixed === "done"} />
         </div>
         <h2 className="finding-title">{f.title}</h2>
         <div className="code-card">
@@ -198,7 +200,6 @@ export function FindingEvent(props: {
               Commit fix
             </Button>
           )}
-          <Standing f={f} committed={fixed === "done"} />
           {props.canFix && <FindingIssue findingId={f.id} issue={f.issue} />}
         </div>
         <CommitFixNote state={fixed} />

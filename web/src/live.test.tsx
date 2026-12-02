@@ -188,7 +188,7 @@ describe("the live page", () => {
       for (const e of events.slice(0, until("task.started"))) source.emit("review", e);
     });
     const task = within(await screen.findByRole("list", { name: "Tasks" })).getByRole("listitem");
-    expect(task.textContent).toBe("security2 filesRunning");
+    expect(task.textContent).toBe("Security2 filesRunning");
     expect(within(screen.getByRole("region", { name: "Stages" })).getByText(/\ds$/)).toBeTruthy();
     const steps = within(screen.getByRole("list", { name: "Stages" })).getAllByRole("listitem");
     expect(steps).toHaveLength(8);
@@ -196,7 +196,7 @@ describe("the live page", () => {
     act(() => {
       for (const e of events.slice(0, until("task.finished"))) source.emit("review", e);
     });
-    await waitFor(() => expect(task.textContent).toBe("security2 filesCompleted"));
+    await waitFor(() => expect(task.textContent).toBe("Security2 filesCompleted"));
     expect(task.querySelector(".task-mark.is-done")).toBeTruthy();
   });
 
