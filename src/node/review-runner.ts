@@ -83,8 +83,7 @@ export async function runAnswered(
   const detail = ran.detail ? { detail: ran.detail } : {};
   if ("failure" in ran) return { failure: ran.failure, ...detail };
   // A run can answer and still have gone wrong, a fix whose model call failed among them.
-  if (ran.detail)
-    console.log(JSON.stringify({ level: "info", event: "run_stderr", job: work.id, ...detail }));
+  if (ran.detail) console.log({ level: "info", event: "run_stderr", job: work.id, ...detail });
   const line = ran.stdout?.trim().split("\n").at(-1) ?? "";
   try {
     return { answer: JSON.parse(line), ...detail };

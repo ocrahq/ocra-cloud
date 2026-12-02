@@ -201,7 +201,7 @@ export async function runRunner(options: RunnerOptions, stop: AbortSignal): Prom
       }
       idleWait = pollMs;
       const { kind, id, accountId, attempts } = work;
-      console.log(JSON.stringify({ level: "info", event: "runner_job_started", kind, job: id }));
+      console.log({ level: "info", event: "runner_job_started", kind, job: id });
       let failure: (typeof RUN_FAILURES)[number] | null;
       if (work.answered) {
         const ran = await runAnswered(machine, work satisfies Assignment, new Date(), stop);
@@ -211,9 +211,7 @@ export async function runRunner(options: RunnerOptions, stop: AbortSignal): Prom
         failure = await run(machine, work satisfies Assignment, new Date(), stop);
         await settle({ kind, id, accountId, attempts }, failure);
       }
-      console.log(
-        JSON.stringify({ level: "info", event: "runner_job_ended", kind, job: id, failure }),
-      );
+      console.log({ level: "info", event: "runner_job_ended", kind, job: id, failure });
     } catch (e) {
       idleWait = pollMs;
       logError("runner_failed", { ...errorDetail(e), retryInMs: backoff });
@@ -262,20 +260,18 @@ async function runRestackJob(
   stop: AbortSignal,
 ) {
   const event = { kind: "restack", job: work.id };
-  console.log(JSON.stringify({ level: "info", event: "runner_job_started", ...event }));
+  console.log({ level: "info", event: "runner_job_started", ...event });
   const result = await runRestack(options.exec ?? spawnExec, work, new Date(), stop);
   const { id, accountId, attempts } = work;
   await settleWith(call, "settle-restack", { id, accountId, attempts, result });
   const failure = "failure" in result ? result.failure : null;
   const outcome = "outcome" in result ? result.outcome : null;
-  console.log(
-    JSON.stringify({ level: "info", event: "runner_job_ended", ...event, failure, outcome }),
-  );
+  console.log({ level: "info", event: "runner_job_ended", ...event, failure, outcome });
 }
 
 async function buildGraph(machine: GraphMachine, build: GraphAssignment, stop: AbortSignal) {
   const event = { kind: "graph", job: build.id };
-  console.log(JSON.stringify({ level: "info", event: "runner_job_started", ...event }));
+  console.log({ level: "info", event: "runner_job_started", ...event });
   const failure = await runGraphBuild(machine, build, new Date(), stop);
-  console.log(JSON.stringify({ level: "info", event: "runner_job_ended", ...event, failure }));
+  console.log({ level: "info", event: "runner_job_ended", ...event, failure });
 }

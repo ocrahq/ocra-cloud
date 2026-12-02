@@ -25,7 +25,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => 
 
 const name = process.env.OCRA_RUNNER_NAME || hostname();
 const version = installedCliVersion();
-console.log(JSON.stringify({ level: "info", event: "runner_started", name, version, server }));
+console.log({ level: "info", event: "runner_started", name, version, server });
 await runRunner(
   {
     server: new URL(server).origin,
@@ -36,4 +36,4 @@ await runRunner(
   },
   stop.signal,
 );
-console.log(JSON.stringify({ level: "info", event: "runner_stopped", name }));
+console.log({ level: "info", event: "runner_stopped", name });
