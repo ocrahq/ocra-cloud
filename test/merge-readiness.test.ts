@@ -219,7 +219,7 @@ describe("merge readiness on GitHub", () => {
     expect(await offered({ mergeStateStatus: "BEHIND", state: "MERGED" })).toBe(false);
   });
 
-  it("holds the merge on ocra's open critical findings until each is decided, past an unsure one", async () => {
+  it("holds the merge on ocra's confirmed critical findings until each is decided", async () => {
     githubPull({ rule: null, protection: NOT_PROTECTED, decision: null });
     const a = await signInWithGithub();
     const data = scoped(db, await accountId());
@@ -232,8 +232,9 @@ describe("merge readiness on GitHub", () => {
       }),
     );
     const { rows } = parseFindings([
-      finding({ fingerprint: "fp-crit" }),
-      finding({ fingerprint: "fp-unsure", lowConfidence: true }),
+      finding({ fingerprint: "fp-crit", verification: "confirmed" }),
+      finding({ fingerprint: "fp-unsure", lowConfidence: true, verification: "confirmed" }),
+      finding({ fingerprint: "fp-unchecked", verification: "unchecked" }),
       finding({ fingerprint: "fp-warn", severity: "warning" }),
     ]);
     const stored = await data.insertReview(row, rows, { dailyUploads: 10, maxFindings: 10 });
@@ -247,7 +248,10 @@ describe("merge readiness on GitHub", () => {
     const [crit] = (await data.findingsOf(stored.id)).filter((f) => f.fingerprint === "fp-crit");
     await data.update("findings", crit?.id ?? "", { status: "dismissed" });
     const decided = byKind(await readiness(a.send, "platform=github&repo=octo/api&number=7"));
-    expect(decided.critical_findings).toEqual(["met", "No critical finding open"]);
+    expect(decided.critical_findings).toEqual([
+      "met",
+      "1 critical finding open that verification did not confirm; worth a look",
+    ]);
   });
 
   it("lists nothing for a merged pull request and refuses a bad reference", async () => {
