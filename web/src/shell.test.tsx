@@ -175,6 +175,7 @@ describe("the tab's name", () => {
     expect(routeTitle(inbox, false)).toBe("Inbox");
     expect(routeTitle(inbox, true)).toBe("Pull requests");
     expect(routeTitle(matchRoute("/live", me)?.route, true)).toBe("Live");
+    expect(routeTitle(matchRoute("/insights", me)?.route, false)).toBe("Insights");
   });
 });
 

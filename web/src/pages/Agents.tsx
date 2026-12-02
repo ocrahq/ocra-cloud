@@ -26,6 +26,7 @@ import {
 } from "../prefs.js";
 import { Link } from "../router.js";
 import { StackTable } from "../stack-table.js";
+import { usePageTitle } from "../title.js";
 import { EmptyState, PageHead, Seg, useLoad, useProviders } from "../ui.js";
 
 // The runtime, the tier defaults and each agent's model and reasoning effort
@@ -65,6 +66,8 @@ function useModelInfo(providers: string[]) {
 }
 
 export function Agents() {
+  // Its old address, /models, has no tab of its own to be named by.
+  usePageTitle("Agents & models");
   const providers = useProviders();
   const { data: keys } = useLoad(loadKeys);
   const { draft, setDraft } = usePrefs();
