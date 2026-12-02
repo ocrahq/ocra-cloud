@@ -170,3 +170,7 @@ describe("the operations collectors", () => {
     }
   });
 });
+
+it("answers /metrics with a 404 on the Worker, which serves none", async () => {
+  expect((await call("/metrics")).status).toBe(404);
+});
