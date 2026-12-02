@@ -21,7 +21,12 @@ const answer = {
   file: null,
   createdAt: "y",
 };
-const finding = { id: "f1", title: "Cache disabled", file: "src/cache.ts" } as PullFindingView;
+const finding = {
+  id: "f1",
+  severity: "critical",
+  title: "Cache disabled",
+  file: "src/cache.ts",
+} as PullFindingView;
 const pull = { platform: "github", repo: "octo/api", number: 7 } as const;
 
 function Head() {
@@ -71,13 +76,20 @@ describe("Ask ocra on a pull request", () => {
         onClose={() => {}}
       />,
     );
-    fireEvent.change(await screen.findByLabelText("What the question is about"), {
-      target: { value: "finding:f1" },
-    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "What the question is about: This pull request" }),
+    );
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Cache disabled" }));
+    expect(
+      screen.getByRole("button", { name: "What the question is about: Finding: Cache disabled" }),
+    ).toBeTruthy();
+    expect(screen.getByPlaceholderText("Ask about this finding")).toBeTruthy();
     const box = await screen.findByLabelText("Question about this pull request");
     fireEvent.change(box, { target: { value: "Why critical?" } });
     await act(async () => void fireEvent.keyDown(box, { key: "Enter" }));
-    await waitFor(() => expect(screen.getByText("Finding Cache disabled:")).toBeTruthy());
+    await waitFor(() =>
+      expect(document.querySelector(".chat-asked-about")?.textContent).toBe("Cache disabled"),
+    );
     expect(sent).toEqual([
       {
         url: "/api/pulls/chat",

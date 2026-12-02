@@ -65,7 +65,8 @@ describe("Ask ocra", () => {
       ]),
     );
     render(<ReviewChat reviewId="r1" />);
-    fireEvent.change(await screen.findByLabelText("Model to ask"), { target: { value: B } });
+    fireEvent.click(await screen.findByRole("button", { name: "Model to ask: Model A" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Claude X" }));
     fireEvent.change(await box(), { target: { value: "Why critical?" } });
     await act(async () => void fireEvent.keyDown(await box(), { key: "Enter" }));
     await waitFor(() => expect(screen.getByText("caps").tagName).toBe("STRONG"));
@@ -157,7 +158,7 @@ describe("Ask ocra", () => {
     await unfold(render(<ReviewChat reviewId="r1" />).container);
     expect((await screen.findByRole("status")).textContent).toMatch(/Choose a standard model/);
     expect(((await box()) as HTMLTextAreaElement).disabled).toBe(true);
-    expect(screen.queryByLabelText("Model to ask")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Model to ask/ })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "What does this pull request change?" }),
     ).toBeNull();
