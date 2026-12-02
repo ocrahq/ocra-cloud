@@ -211,7 +211,7 @@
   flex-direction: column;
   background: var(--panel);
   border-radius: var(--r-sheet);
-  box-shadow: var(--shadow);
+  box-shadow: var(--sheet);
 }
 .pagebar {
   position: sticky;
@@ -371,7 +371,7 @@
   margin: 16px auto 48px;
   background: var(--panel);
   border-radius: var(--r-sheet);
-  box-shadow: var(--shadow);
+  box-shadow: var(--sheet);
   width: min(100% - 32px, 1120px);
 }
 

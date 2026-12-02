@@ -1,4 +1,4 @@
-import Brain from "lucide-react/icons/brain";
+import Library from "lucide-react/icons/library";
 import Trash2 from "lucide-react/icons/trash-2";
 import { Button } from "@/components/ui/button";
 import { api, why } from "../api.js";
@@ -49,7 +49,7 @@ export function Memory() {
       ) : data.entries.length === 0 ? (
         <div className="card">
           <EmptyState
-            icon={Brain}
+            icon={Library}
             title="Nothing remembered yet"
             action={
               <Button variant="outline" render={<Link to="/reviews" />}>

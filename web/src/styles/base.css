@@ -10,7 +10,7 @@
   --white: #ffffff;
   --black: #000000;
   --ground: #f3f3f4;
-  --panel: #fcfcfc;
+  --panel: #ffffff;
   --raised: var(--white);
   --t1: rgb(0 0 0 / 0.875);
   --t2: rgb(0 0 0 / 0.68);
@@ -29,8 +29,9 @@
   --brand-gitlab: #fc6d26;
   --teal: #2f9e8f;
   --violet: #8a6cf0;
-  --shadow:
-    0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 12px -4px rgb(0 0 0 / 0.06);
+  /* Edges are a solid line of one pixel with a short shadow under it, never a blurred ring. */
+  --shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
+  --sheet: 0 0 0 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.03), 0 6px 16px rgb(0 0 0 / 0.04);
 
   /* What the components name. */
   --bg: var(--panel);
@@ -46,6 +47,9 @@
   --on-primary: var(--white);
   --button: var(--ink);
   --on-button: var(--white);
+  /* The one action that lets a change through: approving it, merging it once nothing is in the way. */
+  --go: var(--green);
+  --on-go: var(--white);
   --critical: var(--red);
   --critical-soft: color-mix(in srgb, var(--red) 9%, var(--panel));
   --warning: var(--amber);
@@ -71,7 +75,7 @@
   --success: var(--green);
   --success-foreground: var(--green);
   --warning-foreground: var(--amber);
-  --input: var(--hair2);
+  --input: var(--border-strong);
   --ring: var(--focus);
   /* A switch that is off: its track keeps 3:1 against the surface it sits on. */
   --switch-off: rgb(0 0 0 / 0.44);
@@ -88,9 +92,10 @@
   --c6: color-mix(in srgb, var(--ink) 15%, var(--panel));
 
   --float:
-    0 0 0 0.5px rgb(0 0 0 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.16), 0 2px 6px rgb(0 0 0 / 0.05);
+    0 0 0 1px rgb(0 0 0 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.16), 0 2px 6px rgb(0 0 0 / 0.05);
   --field: var(--raised);
-  --field-edge: var(--shadow);
+  /* A control's edge is a step darker than a card's, so a field and an outline button read as controls. */
+  --field-edge: 0 0 0 1px var(--input);
   --scrim: rgb(0 0 0 / 0.28);
   --focus: var(--blue);
   --d-press: 80ms;
@@ -123,7 +128,7 @@
   --r-chip: 6px;
   --r-tab: 6px;
   --r-ctl: 8px;
-  --r-sheet: 10px;
+  --r-sheet: 12px;
   /* The keyline: how far a card's content, a row's ends and a toolbar sit from the card's edge. */
   --gutter: 16px;
   /* Control heights: compact in cards, rows and toolbars, large for a page's own actions. */
@@ -170,16 +175,17 @@
   --blue: #7c9cf5;
   --teal: #5cc2b3;
   --violet: #b79bff;
-  --shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 8px 24px -8px rgb(0 0 0 / 0.6);
-  --float: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 12px 32px -8px rgb(0 0 0 / 0.7);
-  /* A field on a card: the card's own surface and drop shadow would hide it, so it is a step lighter with an outline button's edge. */
+  --shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.4);
+  --sheet: 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 16px rgb(0 0 0 / 0.4);
+  --float: 0 0 0 1px rgb(255 255 255 / 0.1), 0 12px 32px -8px rgb(0 0 0 / 0.7);
+  /* A field on a card: the card's own surface would hide it, so it is a step lighter. */
   --field: color-mix(in srgb, var(--white) 4%, var(--raised));
-  --field-edge: 0 0 0 1px var(--hair2);
   --scrim: rgb(0 0 0 / 0.5);
   --bg-subtle: color-mix(in srgb, var(--white) 3%, var(--panel));
   --border-strong: rgb(255 255 255 / 0.2);
   --on-primary: #111112;
   --on-button: #111112;
+  --on-go: #111112;
   --switch-off: rgb(255 255 255 / 0.4);
   --mark-glow: rgb(255 255 255 / 0.35);
   --wave-1: rgb(255 255 255 / 0.03);

@@ -77,7 +77,11 @@ export function ReviewBox(props: {
                 : "Line comments are made on the whole diff."
               : `${count(props.pending.length, "line comment")} ${props.pending.length === 1 ? "goes" : "go"} with it.`}
           </span>
-          <Button type="submit" disabled={send.busy || empty}>
+          <Button
+            type="submit"
+            variant={verdict === "approve" ? "success" : "default"}
+            disabled={send.busy || empty}
+          >
             Submit review
           </Button>
         </>
