@@ -72,6 +72,21 @@ const limitLookups: MiddlewareHandler<AppEnv> = async (c, next) => {
 };
 
 /**
+ * Polls and refreshes an address may make per minute, before any database
+ * read: room for ten terminals behind one address polling at the interval.
+ */
+const limitPolls: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const { success } = await c.env.ACCOUNT_CALLS.limit({
+    key: `device-token:${c.var.clientAddress}`,
+  });
+  if (!success) {
+    c.header("retry-after", "60");
+    return apiError(c, "slow_down", {}, 429);
+  }
+  await next();
+};
+
+/**
  * The network an address stands for in the daily count of codes: an IPv4
  * address itself, and an IPv6 address's /64, which one subscriber usually
  * holds whole and could otherwise walk through.
@@ -168,7 +183,7 @@ device.post("/decide", requireSession(), limitLookups, jsonBody(decideRequest), 
 });
 
 // Polled by the CLI. Errors follow RFC 8628 section 3.5.
-device.post("/token", jsonBody(deviceTokenRequestSchema, RFC_INVALID), async (c) => {
+device.post("/token", limitPolls, jsonBody(deviceTokenRequestSchema, RFC_INVALID), async (c) => {
   const body = c.req.valid("json");
   const row = await byDeviceCodeHash(c.var.db, await sha256Hex(body.device_code));
   if (!row) return apiError(c, "invalid_grant");
@@ -202,7 +217,7 @@ device.post("/token", jsonBody(deviceTokenRequestSchema, RFC_INVALID), async (c)
   return c.json(tokens);
 });
 
-device.post("/refresh", jsonBody(refreshRequestSchema, RFC_INVALID), async (c) => {
+device.post("/refresh", limitPolls, jsonBody(refreshRequestSchema, RFC_INVALID), async (c) => {
   const tokens = await refreshCliSession(c.var.db, c.req.valid("json").refresh_token);
   if (!tokens) return apiError(c, "invalid_grant");
   return c.json(tokens);

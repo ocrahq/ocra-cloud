@@ -348,6 +348,24 @@ describe("ocra login (device flow)", () => {
     expect((await lookUp(other.auth, "192.0.2.1")).status).toBe(429);
     expect(env.DEVICE_LOOKUPS).toBeDefined();
   });
+
+  it("limits token polls and refreshes per address, before reading the code", async () => {
+    const rate = limiter(120);
+    const calls = { ACCOUNT_CALLS: rate.binding };
+    const ask = (path: string, body: unknown, ip: string) =>
+      post(path, body, { "cf-connecting-ip": ip }, calls);
+    for (let i = 0; i < 119; i++) await ask("/api/device/token", { device_code: "x" }, "192.0.2.9");
+    expect((await ask("/api/device/refresh", { refresh_token: "y" }, "192.0.2.9")).status).toBe(
+      400,
+    );
+    const refused = await ask("/api/device/token", { device_code: "x" }, "192.0.2.9");
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toEqual({ error: "slow_down" });
+    expect((await ask("/api/device/refresh", { refresh_token: "y" }, "192.0.2.9")).status).toBe(
+      429,
+    );
+    expect((await ask("/api/device/token", { device_code: "x" }, "192.0.2.10")).status).toBe(400);
+  });
 });
 
 describe("helpers", () => {
