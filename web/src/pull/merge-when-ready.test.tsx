@@ -49,7 +49,10 @@ function show(first: MergeIntentView | null, outcome = "done") {
 describe("merge when ready", () => {
   it("arms the head it read with the method and whether it survives a push", async () => {
     const sent = show(null);
-    fireEvent.click(await screen.findByLabelText("Keep armed on new commits"));
+    fireEvent.click(await screen.findByRole("button", { name: "Merge options" }));
+    fireEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Keep armed on new commits" }),
+    );
     await act(
       async () => void fireEvent.click(screen.getByRole("button", { name: "Merge when ready" })),
     );

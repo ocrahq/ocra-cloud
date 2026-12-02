@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type {
   CodePlatformKind,
@@ -11,6 +11,7 @@ import { PLATFORM_NAME } from "../platform-names.js";
 import { useAction } from "../ui.js";
 import { MERGE_ID } from "./commands.js";
 import { methodLabels } from "./merge-method.js";
+import { MergeSplit } from "./merge-split.js";
 
 type Ref = { platform: CodePlatformKind; repo: string; number: number };
 
@@ -36,10 +37,22 @@ export function MergeNow(props: {
   primary: boolean;
   /** Whether it conflicts with its base, which no merge gets past. */
   conflicts: boolean;
+  /** The menu's items beside the button: how it merges. */
+  options?: ReactNode;
   onDone: (o: PullActionOutcome) => void;
 }) {
   const label = methodLabels(props.pull.platform);
   const [asking, setAsking] = useState(false);
+  const button = (
+    <Button
+      variant={props.primary ? "success" : "outline"}
+      className="grow"
+      disabled={props.conflicts}
+      onClick={() => setAsking(true)}
+    >
+      Merge pull request
+    </Button>
+  );
   const merge = useAction(() =>
     api<{ outcome: PullActionOutcome }>("/pulls/merge", {
       method: "POST",
@@ -62,14 +75,10 @@ export function MergeNow(props: {
             Cancel
           </Button>
         </div>
+      ) : props.options ? (
+        <MergeSplit options={props.options}>{button}</MergeSplit>
       ) : (
-        <Button
-          variant={props.primary ? "success" : "outline"}
-          disabled={props.conflicts}
-          onClick={() => setAsking(true)}
-        >
-          Merge pull request
-        </Button>
+        button
       )}
       {props.conflicts && !asking && (
         <p className="subtle small m-0">

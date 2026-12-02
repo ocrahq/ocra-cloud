@@ -1,4 +1,12 @@
 import { useState } from "react";
+import {
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+} from "@/components/ui/menu";
 import type {
   CodePlatformKind,
   MergeMethod,
@@ -10,45 +18,66 @@ import { MergeNow } from "./merge-now.js";
 import { MergeWhenReady } from "./merge-when-ready.js";
 
 /**
- * Merging in one place: one method, then merge now or merge when ready.
- * Merge now is the primary button once merging is the pull request's next step.
+ * Merging in one place, behind one button: merge now, or merge when ready
+ * while something is known to be in the way. The method and the other of
+ * the two are in the menu beside it.
  */
 export function MergeCard(props: {
   data: PullFilesView;
   pull: { platform: CodePlatformKind; repo: string; number: number };
   /** Whether it can merge now, as far as its readiness says. */
   ready: boolean;
+  /** Whether its readiness names something in the way. */
+  unmet: boolean;
   /** Whether it conflicts with its base: merge now waits until that is resolved. */
   conflicts: boolean;
   onDone: (o: PullActionOutcome) => void;
 }) {
-  const { data, pull, ready } = props;
+  const { data, pull } = props;
   const label = methodLabels(pull.platform);
   const [method, setMethod] = useState<MergeMethod>(data.mergeMethods[0] ?? "merge");
+  const [picked, setPicked] = useState<"now" | "wait" | null>(null);
+  const now = (picked ?? (props.unmet && !props.ready ? "wait" : "now")) === "now";
+  const options = (
+    <>
+      <MenuGroup>
+        <MenuGroupLabel>Merge method</MenuGroupLabel>
+        <MenuRadioGroup value={method} onValueChange={(m) => setMethod(m as MergeMethod)}>
+          {data.mergeMethods.map((m) => (
+            <MenuRadioItem key={m} value={m} closeOnClick={false}>
+              {label[m]}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuGroup>
+      <MenuSeparator />
+      <MenuItem onClick={() => setPicked(now ? "wait" : "now")}>
+        {now ? "Merge when ready instead" : "Merge now instead"}
+      </MenuItem>
+    </>
+  );
   return (
     <section className="card card-pad stack" aria-label="Merge">
-      <h2 className="card-title">Merge</h2>
-      <select
-        className="input"
-        aria-label="Merge method"
-        value={method}
-        onChange={(e) => setMethod(e.target.value as MergeMethod)}
-      >
-        {data.mergeMethods.map((m) => (
-          <option key={m} value={m}>
-            {label[m]}
-          </option>
-        ))}
-      </select>
-      <MergeNow
-        data={data}
+      {now && (
+        <MergeNow
+          data={data}
+          pull={pull}
+          method={method}
+          primary={props.ready}
+          conflicts={props.conflicts}
+          options={options}
+          onDone={props.onDone}
+        />
+      )}
+      <MergeWhenReady
         pull={pull}
+        head={data.head}
         method={method}
-        primary={ready}
-        conflicts={props.conflicts}
-        onDone={props.onDone}
+        label={label}
+        arm={!now}
+        options={options}
       />
-      <MergeWhenReady pull={pull} head={data.head} method={method} label={label} />
+      <span className="subtle small">{label[method]}</span>
     </section>
   );
 }

@@ -351,40 +351,41 @@ export function PullPage(props: {
           <ThreadsPanel pull={ref} threads={threads} onDone={(o) => done("Review threads", o)} />
         </div>
         <aside className="pull-rail" aria-label="Status">
-          {!settled && (
-            <ReadinessBox view={readiness}>
-              {readiness?.canUpdateBranch && (
-                <UpdateBranch pull={ref} head={data.head} onChanged={refresh} />
-              )}
-              {readiness?.items.some((i) => i.kind === "conflicts" && i.state === "unmet") && (
-                <ResolveConflicts pull={ref} onChanged={refresh} />
-              )}
-            </ReadinessBox>
-          )}
-          <div id={MERGE_ID} className="pull-merge">
-            {settled ? null : queue.data?.enabled ? (
-              <QueueBox
-                view={queue.data}
-                pull={ref}
-                head={data.head}
-                primary={step === "merge"}
-                unmet={readiness?.ready === "unmet"}
-                onDone={(o) => done("Merge queue", o)}
-                reload={queue.reload}
-                onLeft={refresh}
-              />
-            ) : (
-              !queue.loading &&
-              data.mergeMethods.length > 0 && (
-                <MergeCard
-                  data={data}
-                  pull={ref}
-                  ready={step === "merge"}
-                  conflicts={conflicts(readiness)}
-                  onDone={(o) => done("Merge", o)}
-                />
-              )
+          <div className="pull-ship">
+            {!settled && (
+              <ReadinessBox view={readiness}>
+                {readiness?.canUpdateBranch && (
+                  <UpdateBranch pull={ref} head={data.head} onChanged={refresh} />
+                )}
+                {conflicts(readiness) && <ResolveConflicts pull={ref} onChanged={refresh} />}
+              </ReadinessBox>
             )}
+            <div id={MERGE_ID} className="pull-merge">
+              {settled ? null : queue.data?.enabled ? (
+                <QueueBox
+                  view={queue.data}
+                  pull={ref}
+                  head={data.head}
+                  primary={step === "merge"}
+                  unmet={readiness?.ready === "unmet"}
+                  onDone={(o) => done("Merge queue", o)}
+                  reload={queue.reload}
+                  onLeft={refresh}
+                />
+              ) : (
+                !queue.loading &&
+                data.mergeMethods.length > 0 && (
+                  <MergeCard
+                    data={data}
+                    pull={ref}
+                    ready={step === "merge"}
+                    unmet={readiness?.ready === "unmet"}
+                    conflicts={conflicts(readiness)}
+                    onDone={(o) => done("Merge", o)}
+                  />
+                )
+              )}
+            </div>
           </div>
           <OcraReviewBox
             review={description.data?.review}
