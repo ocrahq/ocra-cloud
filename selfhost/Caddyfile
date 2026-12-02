@@ -1,5 +1,15 @@
 # OCRA_TLS: "internal" (Caddy's own CA), an ACME account email for a public
 # name, or "/certs/<cert>.pem /certs/<key>.pem" for the company's certificate.
+{
+	# Caddy's own redirect names the port it listens on inside the container,
+	# not the one the host publishes (OCRA_HTTPS_PORT).
+	auto_https disable_redirects
+}
+
+http://{$OCRA_DOMAIN} {
+	redir https://{$OCRA_DOMAIN}:{$OCRA_HTTPS_PORT}{uri} permanent
+}
+
 {$OCRA_DOMAIN} {
 	tls {$OCRA_TLS}
 	encode zstd gzip

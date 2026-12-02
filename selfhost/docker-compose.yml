@@ -87,6 +87,7 @@ services:
     environment:
       OCRA_DOMAIN: ${OCRA_DOMAIN:-localhost}
       OCRA_TLS: ${OCRA_TLS:-internal}
+      OCRA_HTTPS_PORT: ${OCRA_HTTPS_PORT:-443}
     ports:
       - "${OCRA_HTTP_PORT:-80}:80"
       - "${OCRA_HTTPS_PORT:-443}:443"
