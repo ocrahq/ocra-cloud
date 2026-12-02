@@ -265,6 +265,24 @@ describe("Ship on a pull request", () => {
     ]);
   });
 
+  it("keeps what ocra did on a merged pull request, with nothing left to steer", async () => {
+    const at = new Date(Date.now() - 60_000).toISOString();
+    const done = { state: "done", outcome: "committed", error: null, finishedAt: at, rounds: 1 };
+    const timeline = [
+      { kind: "reviewed", at, head: "a".repeat(40), critical: 0, warning: 1 },
+      { kind: "fixed", at, commit: "b".repeat(40), fixed: 1, left: 0 },
+      { kind: "merged", at, by: "octocat" },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(mend(done, timeline))),
+    );
+    render(<ShipBox pull={PULL} description="" settled />);
+    expect(await screen.findByText("Shipped")).toBeTruthy();
+    expect(screen.getByRole("list", { name: "What ocra did" }).children).toHaveLength(3);
+    expect(screen.queryByText("1 of 3 rounds run")).toBeNull();
+  });
+
   it("says why ocra only fixes when asked on a pull request that opts out", async () => {
     vi.stubGlobal(
       "fetch",

@@ -398,8 +398,8 @@ export function PullPage(props: {
               </>
             ) : undefined}
           </OcraReviewBox>
-          {props.runner && ship && !settled && (
-            <ShipBox pull={ref} description={description.data?.body} />
+          {props.runner && ship && (
+            <ShipBox pull={ref} description={description.data?.body} settled={settled} />
           )}
           <CiBox pull={ref} head={data.head} />
           <ChecksBox pull={ref} head={data.head} />

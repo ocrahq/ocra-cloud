@@ -102,7 +102,9 @@ export async function takeCommand(
   );
   const run = async () => {
     const outcome = await withCallLimit(MAX_CALLS, async () => {
-      const bot = platform && (await c.var.bots?.forRepo(repo));
+      // Resolving a thread takes write access to the repository, as it does for a person.
+      const access = command.command === "resolve" ? "commit" : "review";
+      const bot = platform && (await c.var.bots?.forRepo(repo, access));
       if (!platform || !bot) return "failed" as const;
       const consoleUrl = c.env.PUBLIC_URL ?? new URL(c.req.url).origin;
       return runCommand({ db: c.var.db, data, service, platform, bot, repo, consoleUrl }, command);

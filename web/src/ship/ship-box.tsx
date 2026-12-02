@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
 import { Button } from "@/components/ui/button";
-import { type MendStopView, type PullMendView, shipOptedOut } from "../../../src/shared/index.js";
+import {
+  type MendStopView,
+  type PullMendView,
+  type ShipStepView,
+  shipOptedOut,
+} from "../../../src/shared/index.js";
 import { api } from "../api.js";
 import { ActionError, useAction, useLoad, usePoll } from "../ui.js";
 import { LEVEL } from "./levels.js";
@@ -62,7 +67,27 @@ function heldWhy(mend: PullMendView, optedOut: boolean): string | null {
   return null;
 }
 
-export function ShipBox(props: { pull: Pull; description: string | undefined }) {
+/** A closed or merged pull request's Ship card: what ocra did, and nothing left to steer. */
+function ShipDone({ timeline }: { timeline: ShipStepView[] }) {
+  if (timeline.length === 0) return null;
+  const merged = timeline.some((s) => s.kind === "merged");
+  return (
+    <section className="card card-pad stack" aria-label="Ship">
+      <div className="row-gap checks-head">
+        <h2 className="card-title grow">Ship</h2>
+        <Status tone={merged ? "ok" : "quiet"}>{merged ? "Shipped" : "Closed"}</Status>
+      </div>
+      <ShipSteps steps={timeline} />
+    </section>
+  );
+}
+
+export function ShipBox(props: {
+  pull: Pull;
+  description: string | undefined;
+  /** Merged or closed: only what ocra did is left to show. */
+  settled?: boolean;
+}) {
   const q = new URLSearchParams({
     platform: props.pull.platform,
     repo: props.pull.repo,
@@ -80,6 +105,7 @@ export function ShipBox(props: { pull: Pull; description: string | undefined }) 
   const [stopping, setStopping] = useState(false);
   const ship = data?.ship;
   if (!data || !ship) return null;
+  if (props.settled) return <ShipDone timeline={ship.timeline} />;
   const optedOut = shipOptedOut(props.description);
   const state = standing(data, optedOut);
   const held = heldWhy(data, optedOut);

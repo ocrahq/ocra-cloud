@@ -95,16 +95,19 @@ describe("the threads of the findings a round fixed", () => {
             thread("t4", A, { comments: [{ body: `> <!-- ocra:finding ${A} -->` }] }),
           ],
         }),
-        resolve: async (_t: string, _r: string, _n: number, id: string) => {
-          resolved.push(id);
+        resolve: async (token: string, _r: string, _n: number, id: string) => {
+          resolved.push(`${id}:${token}`);
           return { outcome: "done" as const, findings: [] };
         },
       },
     } as unknown as typeof github;
-    const source = { platforms: [platform], bots: t.reader().bots };
+    const bots = {
+      forRepo: async (_repo: unknown, access?: string) => ({ token: access ?? "review" }),
+    } as unknown as ReturnType<typeof t.reader>["bots"];
+    const source = { platforms: [platform], bots };
     const r: Row<"reviewRepos"> = await repo();
     expect(await resolveFixedThreads(source, r, 7, [A])).toBe(1);
-    expect(resolved).toEqual(["t1"]);
+    expect(resolved).toEqual(["t1:commit"]);
     expect(await resolveFixedThreads(source, r, 7, [])).toBe(0);
   });
 });
