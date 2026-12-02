@@ -19,6 +19,13 @@
   min-width: 0;
   font-size: var(--text-base);
 }
+/* The refresh line stays one line, cut before it wraps the toolbar. */
+.inbox-refresh {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* A long repository name is cut in the closed select rather than widening the page. */
 .inbox-tools select {
   min-width: 0;
