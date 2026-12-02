@@ -61,9 +61,13 @@ describe("a server process with a bot", () => {
     expect(run).toMatchObject({ code: 0, stdout: expect.stringContaining("migrated") });
   });
 
-  it("logs each event as one line of JSON, which a log collector parses", async () => {
+  it("logs each event as one timed line of JSON, which a log collector parses", async () => {
     const run = await start({ MIGRATE: "only" });
-    expect(run.stdout.trim()).toBe(JSON.stringify({ level: "info", event: "migrated" }));
+    const lines = run.stdout.trim().split("\n");
+    expect(lines).toHaveLength(1);
+    const logged = JSON.parse(lines[0] ?? "");
+    expect(logged).toEqual({ time: expect.any(String), level: "info", event: "migrated" });
+    expect(Date.parse(logged.time)).not.toBeNaN();
   });
 
   it("refuses to serve without PUBLIC_URL", async () => {
