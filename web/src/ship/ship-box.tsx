@@ -87,13 +87,18 @@ export function ShipBox(props: {
   description: string | undefined;
   /** Merged or closed: only what ocra did is left to show. */
   settled?: boolean;
+  /** Counts up to read again. */
+  rev?: number;
 }) {
   const q = new URLSearchParams({
     platform: props.pull.platform,
     repo: props.pull.repo,
     number: String(props.pull.number),
   }).toString();
-  const { data, reload } = useLoad(() => api<PullMendView>(`/auto-review/mends?${q}`), [q]);
+  const { data, reload } = useLoad(
+    () => api<PullMendView>(`/auto-review/mends?${q}`),
+    [q, props.rev],
+  );
   usePoll(turning(data?.loop ?? null), reload, ACTIVE_MS);
   const stop = useAction(() =>
     api<MendStopView>("/auto-review/mends/stop", {

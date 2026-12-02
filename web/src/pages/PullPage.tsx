@@ -25,6 +25,7 @@ import { MERGE_ID, pullCommands } from "../pull/commands.js";
 import { CompactBar } from "../pull/compact-bar.js";
 import { commentsByFile, conversationOf, jumpOf } from "../pull/conversation.js";
 import { ConversationColumn, useConversationOpen } from "../pull/conversation-column.js";
+import { useDecided } from "../pull/decided.js";
 import { DescriptionBox } from "../pull/description-box.js";
 import { DiffBar } from "../pull/diff-bar.js";
 import { useDiffLayout, useDiffWhitespace, useDiffWrap, useHeld } from "../pull/diff-layout.js";
@@ -42,6 +43,7 @@ import { GenerateBox } from "../pull/generate-box.js";
 import { useHeadMoved } from "../pull/head-moved.js";
 import { JumpToCode } from "../pull/jump-to-code.js";
 import { LabelsBox } from "../pull/labels-box.js";
+import { usePullLive } from "../pull/live.js";
 import { MergeCard } from "../pull/merge-card.js";
 import { MergeStep } from "../pull/merge-now.js";
 import { PullMeta } from "../pull/meta.js";
@@ -127,15 +129,7 @@ export function PullPage(props: {
     readFixes();
     readFindings();
   }, [readFixes, readFindings]);
-  // Findings marked fixed or dismissed on this page leave its diff at once.
-  const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
-  const decide = (id: string, gone: boolean) =>
-    setDecided((was) => {
-      const now = new Set(was);
-      if (gone) now.add(id);
-      else now.delete(id);
-      return now;
-    });
+  const decided = useDecided();
   const findings = found.findings.filter((f) => !decided.has(f.id));
   const queue = useRead<MergeQueueView>(`/pulls/queue?${query}`);
   const [pending, setPending] = useState<LineComment[]>([]);
@@ -149,7 +143,6 @@ export function PullPage(props: {
   const people = usePullPeople(ref, peopleRev);
   const [asking, setAsking] = useState(false);
   const [readinessRev, setReadinessRev] = useState(0);
-  const readiness = useReadiness(ref, head, readinessRev);
   const description = useLoad(
     () =>
       head
@@ -181,6 +174,8 @@ export function PullPage(props: {
   const wrap = useDiffWrap(layout.narrow);
   const otherLayout = layout.picked === "split" ? "unified" : "split";
   const threads = usePullThreads(ref, () => setReadinessRev((n) => n + 1));
+  const liveRev = usePullLive(number, reload, reviewed, threads.read.reload);
+  const readiness = useReadiness(ref, head, readinessRev + liveRev);
   const convo = useConversationOpen();
   // A conversation's line being shown, for the files as drawn when it was asked for.
   const [jump, setJump] = useState<(SearchFocus & { drawn: string }) | null>(null);
@@ -400,7 +395,12 @@ export function PullPage(props: {
             ) : undefined}
           </OcraReviewBox>
           {props.runner && ship && (
-            <ShipBox pull={ref} description={description.data?.body} settled={settled} />
+            <ShipBox
+              pull={ref}
+              description={description.data?.body}
+              settled={settled}
+              rev={liveRev}
+            />
           )}
           <CiBox pull={ref} head={data.head} />
           <ChecksBox pull={ref} head={data.head} />
@@ -461,7 +461,7 @@ export function PullPage(props: {
                   onDrop={(c) => setPending(pending.filter((x) => x !== c))}
                   findings={narrowed === null ? findings.filter((x) => x.file === f.path) : []}
                   review={found.review?.id ?? null}
-                  onDecided={decide}
+                  onDecided={decided.decide}
                   fixes={
                     narrowed === null
                       ? fixes.filter((x) => x.file === f.path && !decided.has(x.finding))
