@@ -149,63 +149,6 @@ export function Reviews(props: {
           </div>
         </div>
       </div>
-      {data && Object.keys(data.reviewers).length > 0 && (
-        <div className="section card">
-          <div className="card-head">
-            <h2>By reviewer</h2>
-            <span className="subtle small">
-              Acceptance: findings later fixed, over fixed and dismissed
-              {s && s.fixed + s.dismissed > 0
-                ? ` · overall ${Math.round((s.fixed / (s.fixed + s.dismissed)) * 100)}%`
-                : ""}
-            </span>
-          </div>
-          <StackTable>
-            <table>
-              <thead>
-                <tr>
-                  <th>Reviewer</th>
-                  <th className="num">Tasks</th>
-                  <th className="num">Failed</th>
-                  <th className="num">Findings</th>
-                  <th className="num">Critical</th>
-                  <th className="num">Fixed</th>
-                  <th className="num">Dismissed</th>
-                  <th className="num">Acceptance</th>
-                  <th className="num">Cost</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(data.reviewers)
-                  .sort((a, b) => b[1].findingsTotal - a[1].findingsTotal)
-                  .map(([id, r]) => (
-                    <tr key={id}>
-                      <td>{reviewerLabel(id)}</td>
-                      <CountCell n={r.tasks} name="Tasks" />
-                      <td className={`num${r.failedTasks ? "" : " subtle"}`}>
-                        <CellName>Failed</CellName>
-                        {r.failedTasks ? <span className="error">{r.failedTasks}</span> : 0}
-                      </td>
-                      <CountCell n={r.findingsTotal} name="Findings" />
-                      <CountCell n={r.findings.critical} name="Critical" />
-                      <CountCell n={r.fixed} name="Fixed" />
-                      <CountCell n={r.dismissed} name="Dismissed" />
-                      <td className="num">
-                        <CellName>Acceptance</CellName>
-                        {r.acceptanceRate === null ? "–" : `${Math.round(r.acceptanceRate * 100)}%`}
-                      </td>
-                      <td className="num">
-                        <CellName>Cost</CellName>
-                        {usd(r.costUsd)}
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </StackTable>
-        </div>
-      )}
-
       <div className="section card">
         <div className="card-head">
           <h2>History</h2>
@@ -249,7 +192,7 @@ export function Reviews(props: {
                       <ReviewOf r={r} />
                     </td>
                     <td>
-                      <VerdictStatus verdict={r.verdict} complete={r.complete} brief />
+                      <VerdictStatus verdict={r.verdict} complete={r.complete} />
                     </td>
                     <CountCell n={r.critical} name="Critical" />
                     <CountCell n={r.warning} name="Warning" />
@@ -310,6 +253,62 @@ export function Reviews(props: {
           </EmptyState>
         )}
       </div>
+      {data && Object.keys(data.reviewers).length > 0 && (
+        <div className="section card">
+          <div className="card-head">
+            <h2>By reviewer</h2>
+            <span className="subtle small">
+              Acceptance: findings later fixed, over fixed and dismissed
+              {s && s.fixed + s.dismissed > 0
+                ? ` · overall ${Math.round((s.fixed / (s.fixed + s.dismissed)) * 100)}%`
+                : ""}
+            </span>
+          </div>
+          <StackTable>
+            <table>
+              <thead>
+                <tr>
+                  <th>Reviewer</th>
+                  <th className="num">Tasks</th>
+                  <th className="num">Failed</th>
+                  <th className="num">Findings</th>
+                  <th className="num">Critical</th>
+                  <th className="num">Fixed</th>
+                  <th className="num">Dismissed</th>
+                  <th className="num">Acceptance</th>
+                  <th className="num">Cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(data.reviewers)
+                  .sort((a, b) => b[1].findingsTotal - a[1].findingsTotal)
+                  .map(([id, r]) => (
+                    <tr key={id}>
+                      <td>{reviewerLabel(id)}</td>
+                      <CountCell n={r.tasks} name="Tasks" />
+                      <td className={`num${r.failedTasks ? "" : " subtle"}`}>
+                        <CellName>Failed</CellName>
+                        {r.failedTasks ? <span className="error">{r.failedTasks}</span> : 0}
+                      </td>
+                      <CountCell n={r.findingsTotal} name="Findings" />
+                      <CountCell n={r.findings.critical} name="Critical" />
+                      <CountCell n={r.fixed} name="Fixed" />
+                      <CountCell n={r.dismissed} name="Dismissed" />
+                      <td className="num">
+                        <CellName>Acceptance</CellName>
+                        {r.acceptanceRate === null ? "–" : `${Math.round(r.acceptanceRate * 100)}%`}
+                      </td>
+                      <td className="num">
+                        <CellName>Cost</CellName>
+                        {usd(r.costUsd)}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </StackTable>
+        </div>
+      )}
     </>
   );
 }

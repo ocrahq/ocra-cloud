@@ -113,7 +113,7 @@ function Runs(props: {
                     </span>
                   )}
                   {r.state === "finished" ? (
-                    <VerdictStatus verdict={r.verdict} complete brief />
+                    <VerdictStatus verdict={r.verdict} complete />
                   ) : (
                     <Status tone={state.tone}>{state.label}</Status>
                   )}
