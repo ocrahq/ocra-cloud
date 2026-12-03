@@ -83,7 +83,8 @@
   gap: 16px;
   max-height: 440px;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: 12px;
+  scrollbar-gutter: stable;
 }
 .chat-asked {
   display: grid;
@@ -308,7 +309,8 @@
   flex: 1;
   min-height: 0;
   max-height: none;
-  padding: 8px 4px 8px 8px;
+  padding: 8px 16px 8px 8px;
+  scrollbar-gutter: stable;
 }
 .chat-bare .chat-composer {
   margin-top: auto;

@@ -13,6 +13,8 @@ import { type Pull, type PullThreads, postThreads, useSuggestionPicks } from "./
 export function ThreadsPanel(props: {
   pull: Pull;
   threads: PullThreads;
+  /** Fold the overview index when the conversation column already lists these threads beside the code. */
+  folded?: boolean;
   onDone: (o: PullActionOutcome) => void;
 }) {
   const { read, threads, resolve, reply, sendError } = props.threads;
@@ -36,30 +38,45 @@ export function ThreadsPanel(props: {
     (t) => !t.resolved && t.comments.some((c) => c.suggestions.some((s) => s.applicable)),
   );
   const failed = sendError ?? commit.error;
+  const counts = [open > 0 ? `${open} open` : "", resolved > 0 ? `${resolved} resolved` : ""]
+    .filter(Boolean)
+    .join(" · ");
+  const list = (
+    <ul className="thread-index">
+      {threads.map((t) => (
+        <ThreadItem
+          key={t.id}
+          t={t}
+          indexed
+          picked={picked}
+          blocked={picks.blocked(t)}
+          toggle={picks.toggle}
+          reply={(body) => reply(t.id, body)}
+          resolve={() => void resolve(t.id, !t.resolved)}
+        />
+      ))}
+    </ul>
+  );
   return (
     <section className="stack" aria-label="Review threads">
-      <div className="row-gap checks-head">
-        <h2 className="card-title grow">Review threads</h2>
-        <span className="subtle small">
-          {[open > 0 ? `${open} open` : "", resolved > 0 ? `${resolved} resolved` : ""]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-      </div>
-      <ul className="thread-index">
-        {threads.map((t) => (
-          <ThreadItem
-            key={t.id}
-            t={t}
-            indexed
-            picked={picked}
-            blocked={picks.blocked(t)}
-            toggle={picks.toggle}
-            reply={(body) => reply(t.id, body)}
-            resolve={() => void resolve(t.id, !t.resolved)}
-          />
-        ))}
-      </ul>
+      {props.folded && !offers ? (
+        <details className="pull-part">
+          <summary className="pull-part-head">
+            <span className="fold" aria-hidden="true" />
+            <h2 className="card-title grow">Review threads</h2>
+            <span className="subtle small">{counts}</span>
+          </summary>
+          <div className="thread-panel-body">{list}</div>
+        </details>
+      ) : (
+        <>
+          <div className="row-gap checks-head">
+            <h2 className="card-title grow">Review threads</h2>
+            <span className="subtle small">{counts}</span>
+          </div>
+          {list}
+        </>
+      )}
       {data.truncated && (
         <span className="subtle small">More threads are on the platform than one page reads.</span>
       )}
