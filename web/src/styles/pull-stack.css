@@ -9,7 +9,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2px;
-  margin: 0 -8px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -21,11 +21,11 @@
 .pull-stack-list li.joined::before {
   content: "";
   position: absolute;
-  inset-block-start: calc(7px - var(--ctl-h) / 2);
+  inset-block-start: calc(6px - var(--ctl-h) / 2);
   inset-inline-start: calc(15.5px + var(--lane, 0) * 16px);
   width: 1px;
-  height: calc(var(--ctl-h) - 16px);
-  background: var(--t4);
+  height: calc(var(--ctl-h) - 10px);
+  background: var(--border-strong);
   pointer-events: none;
 }
 .pull-stack-link {
@@ -259,6 +259,15 @@
   gap: 6px;
   padding-top: 4px;
 }
+.thread-comment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.thread-panel-body {
+  margin-top: 8px;
+}
 .thread-foot {
   padding: 4px var(--gutter) var(--gutter) calc(var(--gutter) + 24px + 12px);
 }
@@ -267,7 +276,6 @@
   display: flex;
   align-items: center;
   width: 100%;
-  max-width: 320px;
   height: var(--ctl-h);
   padding: 0 var(--ctl-pad);
   border: 0;

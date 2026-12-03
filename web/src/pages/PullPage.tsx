@@ -364,13 +364,19 @@ export function PullPage(props: {
               if (o === "done") description.reload();
             }}
           />
-          <ThreadsPanel pull={ref} threads={threads} onDone={(o) => done("Review threads", o)} />
+          <ThreadsPanel
+            pull={ref}
+            threads={threads}
+            folded={convo.open}
+            onDone={(o) => done("Review threads", o)}
+          />
         </div>
         <aside className="pull-rail" aria-label="Status">
           <div className="pull-ship">
             {gated ? (
               <ReadinessBox
                 view={readiness}
+                compact={asking}
                 sources={{
                   critical_findings: (i) => ocra(i),
                   required_checks: (i) => <CiBox pull={ref} head={data.head} row={i} />,

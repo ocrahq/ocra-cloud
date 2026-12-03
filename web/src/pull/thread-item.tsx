@@ -1,5 +1,5 @@
 import History from "lucide-react/icons/history";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
@@ -61,7 +61,12 @@ type ItemProps = {
 /** A reply this page sent and the platform has not been read back with yet. */
 const isSending = (id: string) => id.startsWith("sending:");
 
-function Comment(props: ItemProps & { c: ReviewThreadView["comments"][number] }) {
+function Comment(
+  props: ItemProps & {
+    c: ReviewThreadView["comments"][number];
+    action?: ReactNode;
+  },
+) {
   const { c } = props;
   const said = readComment(c.body);
   return (
@@ -77,10 +82,13 @@ function Comment(props: ItemProps & { c: ReviewThreadView["comments"][number] })
         )}
       </span>
       <div className="thread-said">
-        <div>
-          <span className="strong">{c.author ?? (isSending(c.id) ? "You" : "Someone")}</span>
-          {c.createdAt && <span className="subtle small"> {ago(c.createdAt)}</span>}
-          {isSending(c.id) && <span className="subtle small"> sending…</span>}
+        <div className="thread-comment-head">
+          <div>
+            <span className="strong">{c.author ?? (isSending(c.id) ? "You" : "Someone")}</span>
+            {c.createdAt && <span className="subtle small"> {ago(c.createdAt)}</span>}
+            {isSending(c.id) && <span className="subtle small"> sending…</span>}
+          </div>
+          {props.action}
         </div>
         <ThreadBody said={said} />
         {c.suggestions.map((s) => (
@@ -98,8 +106,10 @@ function Comment(props: ItemProps & { c: ReviewThreadView["comments"][number] })
   );
 }
 
-function Comments(props: ItemProps) {
-  return props.t.comments.map((c) => <Comment key={c.id} {...props} c={c} />);
+function Comments(props: ItemProps & { firstAction?: ReactNode }) {
+  return props.t.comments.map((c, i) => (
+    <Comment key={c.id} {...props} c={c} action={i === 0 ? props.firstAction : undefined} />
+  ));
 }
 
 /**
@@ -218,13 +228,14 @@ export function ThreadItem(
     </>
   );
   const resolve = t.canResolve && (
-    <Button variant="ghost" size="sm" className="thread-resolve" onClick={props.resolve}>
+    <Button variant="outline" size="sm" className="thread-resolve" onClick={props.resolve}>
       {t.resolved ? "Reopen" : "Resolve"}
     </Button>
   );
+  const inlineAction = props.onLine && !t.resolved && !t.outdated && t.comments.length > 0;
   const body = t.resolved ? null : (
     <>
-      <Comments {...props} />
+      <Comments {...props} firstAction={inlineAction ? resolve : undefined} />
       <Reply send={props.reply} />
     </>
   );
@@ -247,11 +258,13 @@ export function ThreadItem(
   }
   return (
     <li className={`thread-card${t.resolved ? " is-resolved" : ""}`}>
-      <div className="thread-head">
-        {props.onLine ? <span className="grow" /> : <Where t={t} />}
-        {marks}
-        {resolve}
-      </div>
+      {!inlineAction && (
+        <div className="thread-head">
+          {props.onLine ? <span className="grow" /> : <Where t={t} />}
+          {marks}
+          {resolve}
+        </div>
+      )}
       {t.resolved ? (
         <details className="thread-folded">
           <summary className="subtle small">

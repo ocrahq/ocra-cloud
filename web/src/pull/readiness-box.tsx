@@ -178,6 +178,8 @@ export function ReadinessBox(props: {
   extra?: ReactNode;
   /** The merge, right under the list it follows from. */
   action?: ReactNode;
+  /** Fold the requirement rows while a docked panel narrows the page, keeping the diff in reach. */
+  compact?: boolean;
   /** What the user can do about it here: updating a branch that fell behind. */
   children?: ReactNode;
 }) {
@@ -198,6 +200,7 @@ export function ReadinessBox(props: {
       {props.extra}
     </ul>
   );
+  const folded = data.ready === "met" || props.compact === true;
   return (
     <section className="card card-pad stack" aria-label="Merge readiness">
       <div className="row-gap checks-head">
@@ -211,11 +214,13 @@ export function ReadinessBox(props: {
         )}
       </div>
       {data.ready === "met" && props.action}
-      {data.ready === "met" ? (
+      {folded ? (
         <details className="readiness-met">
           <summary className="subtle small">
             <span className="fold" aria-hidden="true" />
-            All {met} requirements met
+            {data.ready === "met"
+              ? `All ${met} requirements met`
+              : `${met} of ${data.items.length} requirements met`}
           </summary>
           {rows}
         </details>
