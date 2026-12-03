@@ -16,7 +16,7 @@ import type { CodePlatformKind } from "../../src/shared/index.js";
 import type { Me } from "./api.js";
 import { AccountMenu } from "./chrome.js";
 import { CommandMenu } from "./command-menu.js";
-import { EyesMark } from "./eyes.js";
+import { OcraLogo } from "./eyes.js";
 import { useHoverGlide, usePickedGlide } from "./glide.js";
 import { QueueNav } from "./inbox/queue-nav.js";
 import { FeedBell } from "./notifications/feed.js";
@@ -138,7 +138,7 @@ function Rail(props: { me: Me; place: Place | undefined; ship: ReturnType<typeof
             <ModeSwitch ship={ship} setUp={props.ship.settings?.setUp} row={row} />
           ) : (
             <Link to="/" className="rail-brand" label="ocra">
-              <EyesMark size={20} />
+              <OcraLogo size={20} />
               <span className="rail-label">ocra</span>
             </Link>
           )}

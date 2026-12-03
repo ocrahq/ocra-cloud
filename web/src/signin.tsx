@@ -1,4 +1,4 @@
-import { EyesMark } from "./eyes.js";
+import { OcraLogo } from "./eyes.js";
 import { useInstance } from "./instance.js";
 import { anyProvider } from "./site.js";
 import { signInHref, useProviders, useSignInMethods } from "./ui.js";
@@ -62,7 +62,7 @@ export function SignIn(props: { next?: string | undefined }) {
     <div className="si">
       <div className="si-head">
         <div className="si-mark" role="img" aria-label="ocra">
-          <EyesMark size={64} />
+          <OcraLogo size={56} />
         </div>
         <h1 className="si-title">
           {device ? (

@@ -200,3 +200,17 @@
     animation: none;
   }
 }
+
+.ocra-logo {
+  flex: none;
+  display: block;
+  border-radius: var(--r-logo);
+  box-shadow: 0 0 0 1px var(--logo-edge);
+}
+.ocra-logo-tile {
+  fill: var(--logo-tile);
+}
+.ocra-logo-eyes {
+  fill: var(--logo-eye);
+  fill-rule: evenodd;
+}

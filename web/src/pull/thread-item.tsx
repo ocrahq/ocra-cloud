@@ -8,7 +8,7 @@ import {
   type ReviewThreadView,
   type ThreadSuggestion,
 } from "../../../src/shared/index.js";
-import { EyesMark } from "../eyes.js";
+import { OcraLogo } from "../eyes.js";
 import { ago } from "../format.js";
 import { KeyCaps } from "../shortcuts/keys.js";
 import { splitPath } from "./diff.js";
@@ -74,13 +74,13 @@ function Comment(
       className={`thread-comment${isSending(c.id) ? " is-sending" : ""}`}
       aria-busy={isSending(c.id) || undefined}
     >
-      <span className="avatar thread-avatar" aria-hidden="true">
-        {said.head ? (
-          <EyesMark size={16} />
-        ) : (
-          (c.author ?? (isSending(c.id) ? "Y" : "?")).slice(0, 1).toUpperCase()
-        )}
-      </span>
+      {said.head ? (
+        <OcraLogo size={24} className="thread-avatar" />
+      ) : (
+        <span className="avatar thread-avatar" aria-hidden="true">
+          {(c.author ?? (isSending(c.id) ? "Y" : "?")).slice(0, 1).toUpperCase()}
+        </span>
+      )}
       <div className="thread-said">
         <div className="thread-comment-head">
           <div>

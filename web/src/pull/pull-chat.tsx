@@ -20,7 +20,7 @@ import type {
   PullFindingView,
 } from "../../../src/shared/index.js";
 import { Dock } from "../dock.js";
-import { EyesMark } from "../eyes.js";
+import { OcraLogo } from "../eyes.js";
 import { Chat } from "../review-chat/chat.js";
 import { SeverityMark } from "../severity.js";
 import { KeyCaps } from "../shortcuts/keys.js";
@@ -52,7 +52,7 @@ export function AskOcraButton(props: { open: boolean; onToggle: () => void }) {
           />
         }
       >
-        <EyesMark size={20} className="ask-mark" />
+        <OcraLogo size={16} className="ask-mark" />
         Ask ocra
       </TooltipTrigger>
       <TooltipPopup>

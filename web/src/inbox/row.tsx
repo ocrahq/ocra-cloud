@@ -14,7 +14,7 @@ import Wrench from "lucide-react/icons/wrench";
 import { type MouseEvent, useEffect } from "react";
 import { Status, type StatusTone } from "@/components/status";
 import type { PullStageReason } from "../../../src/shared/index.js";
-import { EyesMark } from "../eyes.js";
+import { OcraLogo } from "../eyes.js";
 import { since } from "../format.js";
 import { PersonMark } from "../person-mark.js";
 import { PlatformMark } from "../platform-mark.js";
@@ -223,7 +223,7 @@ function PullTalk(props: { r: Row }) {
     <span className="pull-talk">
       {verdict && (
         <span className="ocra-mark" title={OCRA_SAID[verdict]}>
-          <EyesMark size={12} />
+          <OcraLogo size={18} />
         </span>
       )}
       {threads && (
