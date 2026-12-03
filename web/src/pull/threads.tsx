@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import type { PullActionOutcome } from "../../../src/shared/index.js";
 import { why } from "../api.js";
 import { useAction } from "../ui.js";
+import { THREADS_ID } from "./jumps.js";
 import { ThreadItem } from "./thread-item.js";
 import { type Pull, type PullThreads, postThreads, useSuggestionPicks } from "./thread-steps.js";
 
@@ -58,7 +59,7 @@ export function ThreadsPanel(props: {
     </ul>
   );
   return (
-    <section className="stack" aria-label="Review threads">
+    <section id={THREADS_ID} className="stack pull-threads" aria-label="Review threads">
       {props.folded && !offers ? (
         <details className="pull-part">
           <summary className="pull-part-head">

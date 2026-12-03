@@ -28,6 +28,7 @@ import { commentsByFile, conversationOf, jumpOf } from "../pull/conversation.js"
 import { ConversationColumn, useConversationOpen } from "../pull/conversation-column.js";
 import { useDecided } from "../pull/decided.js";
 import { DescriptionBox } from "../pull/description-box.js";
+import { PullDetails } from "../pull/details.js";
 import { DiffBar } from "../pull/diff-bar.js";
 import { useDiffLayout, useDiffWhitespace, useDiffWrap, useHeld } from "../pull/diff-layout.js";
 import { ThreadsOnDiff } from "../pull/diff-threads.js";
@@ -42,7 +43,7 @@ import { useFileViews, useSameList } from "../pull/file-views.js";
 import { usePullFindings } from "../pull/findings.js";
 import { GenerateStatus, useGenerate } from "../pull/generate-box.js";
 import { useHeadMoved } from "../pull/head-moved.js";
-import { LabelsBox } from "../pull/labels-box.js";
+import { PullJumps } from "../pull/jumps.js";
 import { usePullLive } from "../pull/live.js";
 import { MergeStep } from "../pull/merge-now.js";
 import { MergeSlot } from "../pull/merge-slot.js";
@@ -54,13 +55,12 @@ import { PullFailed, PullLoading } from "../pull/opening.js";
 import { DONE, type Done, OUTCOME } from "../pull/outcome.js";
 import { PullPageNotes } from "../pull/page-notes.js";
 import { pullPath } from "../pull/path.js";
-import { PeopleCard, usePullPeople } from "../pull/people.js";
+import { usePullPeople } from "../pull/people.js";
 import { AskOcraButton, AskOcraDrawer } from "../pull/pull-chat.js";
 import { ReadinessBox, useReadiness } from "../pull/readiness-box.js";
 import { ReviewBox } from "../pull/review-box.js";
 import { ReviewNowBox } from "../pull/review-now-box.js";
 import { ReviewerStack } from "../pull/reviewer-stack.js";
-import { ReviewersPanel } from "../pull/reviewers.js";
 import { SearchBar } from "../pull/search-bar.js";
 import { StackPanel } from "../pull/stack.js";
 import { conflicts, nextStep, PullStatus } from "../pull/status.js";
@@ -70,6 +70,7 @@ import { UpdateBranch } from "../pull/update-branch.js";
 import { type SearchFocus, useDiffSearch } from "../pull/use-diff-search.js";
 import { useVersions, versionFiles } from "../pull/versions.js";
 import { useViewed } from "../pull/viewed.js";
+import { useReadingPlace } from "../reading-place.js";
 import { rememberPull } from "../recent-pulls.js";
 import { ShipBox } from "../ship/ship-box.js";
 import { useShip } from "../ship/state.js";
@@ -138,7 +139,7 @@ export function PullPage(props: {
   const [reviewing, setReviewing] = useState(false);
   const [peopleRev, setPeopleRev] = useState(0);
   const people = usePullPeople(ref, peopleRev);
-  const [asking, setAsking] = useState(false);
+  const [asking, ask] = useReadingPlace(false);
   const [readinessRev, setReadinessRev] = useState(0);
   const description = useLoad(
     () =>
@@ -195,7 +196,7 @@ export function PullPage(props: {
       data,
       code,
       review: () => setReviewing(true),
-      ask: () => setAsking(true),
+      ask: () => ask(true),
       toggleViewed: viewed.toggle,
       toggleConversation: convo.toggle,
       switchLayout: layout.narrow
@@ -267,7 +268,7 @@ export function PullPage(props: {
     (pending.length > 0 || data.state === "merged" || (step === "review" && !settled && !own));
   const actions = (
     <>
-      <AskOcraButton open={asking} onToggle={() => setAsking((on) => !on)} />
+      <AskOcraButton open={asking} onToggle={() => ask(!asking)} />
       {reviewStep && (
         <Button onClick={() => setReviewing(true)}>
           Review changes
@@ -339,6 +340,7 @@ export function PullPage(props: {
         onAnchor={setBarEl}
       />
       <PullPageNotes platform={platform} state={data.state} truncated={data.truncated} />
+      <PullJumps files={data.files.length} threads={threads.threads} />
       <div className="pull-overview">
         <div className="pull-about">
           <StackPanel
@@ -404,14 +406,14 @@ export function PullPage(props: {
               rev={liveRev}
             />
           )}
-          <PeopleCard
+          <PullDetails
             pull={ref}
-            read={people}
+            people={people}
+            rev={peopleRev}
             editable={!settled}
             onChanged={() => setPeopleRev((n) => n + 1)}
+            onLabels={(o) => done("Labels", o)}
           />
-          <ReviewersPanel pull={ref} rev={peopleRev} onChanged={() => setPeopleRev((n) => n + 1)} />
-          <LabelsBox pull={ref} onDone={(o) => done("Labels", o)} />
           {props.runner && !settled && <GenerateStatus generate={generate} />}
         </aside>
       </div>
@@ -489,7 +491,7 @@ export function PullPage(props: {
           pull={ref}
           findings={findings}
           files={data.files.map((f) => f.path)}
-          onClose={() => setAsking(false)}
+          onClose={() => ask(false)}
         />
       )}
     </PullBatch>
