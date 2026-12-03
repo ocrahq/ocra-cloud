@@ -79,6 +79,10 @@
   --ring: var(--focus);
   /* A switch that is off: its track keeps 3:1 against the surface it sits on. */
   --switch-off: rgb(0 0 0 / 0.44);
+  --switch-off-track: var(--switch-off);
+  --switch-off-border: transparent;
+  --switch-thumb: var(--white);
+  --switch-thumb-on: var(--white);
   --radius: var(--r-ctl);
   /* Read raw (var(--color-black)) in some coss classes, which Tailwind leaves unresolved. */
   --color-black: var(--black);
@@ -190,7 +194,12 @@
   --on-primary: #111112;
   --on-button: #111112;
   --on-go: #111112;
-  --switch-off: rgb(255 255 255 / 0.4);
+  --switch-off: rgb(255 255 255 / 0.44);
+  --switch-off-track: var(--ground);
+  --switch-off-border: var(--switch-off);
+  --switch-thumb: var(--ink);
+  --switch-thumb-on: var(--on-primary);
+  --c5: color-mix(in srgb, var(--ink) 48%, var(--panel));
   --mark-glow: rgb(255 255 255 / 0.35);
   --wave-1: rgb(255 255 255 / 0.03);
   --wave-2: rgb(255 255 255 / 0.07);

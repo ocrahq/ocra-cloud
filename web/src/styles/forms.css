@@ -251,10 +251,7 @@ label.field .input {
 .form-row .control .input {
   width: 100%;
 }
-/* A setting left to its default: the coss Switch, dimmed. */
-[data-slot="switch"][data-inherit="true"] {
-  opacity: 0.55;
-}
+/* Inherited defaults are named beside the switch ("On by default"), so the switch itself keeps full contrast. */
 .chips {
   display: flex;
   flex-wrap: wrap;
