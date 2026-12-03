@@ -1,4 +1,5 @@
 import { type ComponentType, type LazyExoticComponent, lazy } from "react";
+import { reloadForNewBuild } from "./stale-build.js";
 
 // biome-ignore lint/suspicious/noExplicitAny: any page's props
 type Page = ComponentType<any>;
@@ -23,7 +24,16 @@ export function lazyPage<M extends Record<K, Page>, K extends keyof M>(
     return loaded;
   };
   return Object.assign(
-    lazy(() => preload().then((m) => ({ default: m[name] }))),
+    lazy(() =>
+      preload().then(
+        (m) => ({ default: m[name] }),
+        (e: unknown) => {
+          // Only a page being shown reloads: a preload on hover or idle must not take a draft away.
+          if (reloadForNewBuild()) return new Promise<never>(() => {});
+          throw e;
+        },
+      ),
+    ),
     { preload },
   );
 }

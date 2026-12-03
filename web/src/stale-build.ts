@@ -7,31 +7,11 @@ import { storedForTab } from "./stored.js";
 const KEY = "ocra:stale-build-reload";
 const WINDOW_MS = 10_000;
 
-let ahead = 0;
-
-/**
- * Loads code ahead of need without the reload: a page that loads code only
- * because a link was hovered must not reload under the person (and lose a
- * draft); the click that follows fails to load and reloads then.
- */
-export function loadAhead(load: () => Promise<unknown>): void {
-  ahead++;
-  load()
-    .catch(() => {})
-    .finally(() => ahead--);
-}
-
-export function reloadOnStaleBuild(target: Window = window) {
-  target.addEventListener("vite:preloadError", (event) => {
-    if (ahead > 0) {
-      event.preventDefault();
-      return;
-    }
-    const reloaded = storedForTab(KEY, target);
-    const last = Number(reloaded.read() ?? 0);
-    if (Date.now() - last < WINDOW_MS) return;
-    reloaded.write(String(Date.now()));
-    event.preventDefault();
-    target.location.reload();
-  });
+/** Reloads into the current build unless this tab just did; says whether it reloads. */
+export function reloadForNewBuild(target: Window = window): boolean {
+  const reloaded = storedForTab(KEY, target);
+  if (Date.now() - Number(reloaded.read() ?? 0) < WINDOW_MS) return false;
+  reloaded.write(String(Date.now()));
+  target.location.reload();
+  return true;
 }

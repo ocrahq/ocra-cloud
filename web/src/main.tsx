@@ -1,10 +1,11 @@
-import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
+import { StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { completeAgents } from "./agent-prefs.js";
 import { ApiError, api, type Me, prefetch } from "./api.js";
 import { cacheFor, clearCache } from "./cache.js";
 import { Footer, TopBar } from "./chrome.js";
 import { useInstance } from "./instance.js";
+import { lazyPage } from "./lazy-page.js";
 import { PrefsProvider } from "./prefs.js";
 import { prepareWith, usePath } from "./router.js";
 import { loadLikelyPages, matchRoute, prefetchRoute } from "./routes.js";
@@ -12,16 +13,15 @@ import { Frame, routeTitle } from "./shell.js";
 import { useShip } from "./ship/state.js";
 import { rememberSignedIn, wasSignedIn } from "./signed-in.js";
 import { SignIn } from "./signin.js";
-import { reloadOnStaleBuild } from "./stale-build.js";
 import { followTheme } from "./theme.js";
 import { setRouteTitle } from "./title.js";
 import { ToastProvider } from "./toast.js";
 import { ErrorBoundary, Loading, NotFound } from "./ui.js";
 import "./styles.css";
 
-const Privacy = lazy(() => import("./pages/Privacy.js").then((m) => ({ default: m.Privacy })));
-const Demo = lazy(() => import("./pages/Demo.js").then((m) => ({ default: m.Demo })));
-const Setup = lazy(() => import("./setup/Setup.js").then((m) => ({ default: m.Setup })));
+const Privacy = lazyPage(() => import("./pages/Privacy.js"), "Privacy");
+const Demo = lazyPage(() => import("./pages/Demo.js"), "Demo");
+const Setup = lazyPage(() => import("./setup/Setup.js"), "Setup");
 
 function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
@@ -124,7 +124,6 @@ function App() {
   );
 }
 
-reloadOnStaleBuild();
 followTheme();
 const root = document.getElementById("root");
 if (root) {
