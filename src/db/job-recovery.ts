@@ -38,6 +38,7 @@ const LEASE_LAPSED = "lease_lapsed";
 const NEVER_STARTED = "never_started";
 
 type JobTable =
+  | typeof graphBuilds
   | typeof reviewJobs
   | typeof replyJobs
   | typeof generateJobs
@@ -112,7 +113,8 @@ export const CLAIM_KINDS = [
 ] as const;
 export type ClaimKind = (typeof CLAIM_KINDS)[number];
 
-const JOB_TABLES: Record<Exclude<ClaimKind, "graph">, JobTable> = {
+const JOB_TABLES: Record<ClaimKind, JobTable> = {
+  graph: graphBuilds,
   review: reviewJobs,
   reply: replyJobs,
   generate: generateJobs,
@@ -184,13 +186,6 @@ export async function pendingWork(
 export async function recoverLapsedJobs(db: Db, now = new Date()): Promise<void> {
   const { lapsed } = await pendingWork(db, CLAIM_KINDS, now, true);
   for (const kind of lapsed) {
-    if (kind === "graph") {
-      await db
-        .update(graphBuilds)
-        .set({ state: "queued", leaseUntil: null })
-        .where(and(eq(graphBuilds.state, "running"), lt(graphBuilds.leaseUntil, now)));
-    } else {
-      await recoverLapsed(db, JOB_TABLES[kind], now);
-    }
+    await recoverLapsed(db, JOB_TABLES[kind], now);
   }
 }
