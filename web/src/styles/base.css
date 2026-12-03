@@ -264,7 +264,10 @@ b,
 strong {
   font-weight: 600;
 }
-button {
+button,
+input,
+select,
+textarea {
   font: inherit;
 }
 /* Native checkboxes, radios and ranges in ink, not the browser's blue. */

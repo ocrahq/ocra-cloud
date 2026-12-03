@@ -1,3 +1,4 @@
+import ChevronDown from "lucide-react/icons/chevron-down";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@/components/ui/menu";
@@ -48,6 +49,7 @@ export function LevelMenu(props: { r: AutoReviewRepoView; onChanged: () => void 
           aria-label={`Ship level of ${props.r.fullName}: ${LEVEL[level].name}`}
         >
           {LEVEL[level].name}
+          <ChevronDown size={14} aria-hidden="true" />
         </MenuTrigger>
         <MenuPopup align="start">
           <MenuRadioGroup value={level} onValueChange={(next) => change(next as ShipLevel)}>

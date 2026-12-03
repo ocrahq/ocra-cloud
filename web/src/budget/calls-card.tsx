@@ -26,6 +26,7 @@ export function CallsCard(props: { budget: Budget; onSaved: () => void }) {
     return Number.isInteger(n) && n >= 1 && n <= budget.maxDailyCalls ? n : undefined;
   };
   const dailyCalls = savedOf(shown, read);
+  const dirty = dailyCalls !== budget.dailyCalls;
   const submit = async () => {
     if (dailyCalls === undefined) return;
     if ((await save.run(dailyCalls)) !== undefined) {
@@ -79,9 +80,8 @@ export function CallsCard(props: { budget: Budget; onSaved: () => void }) {
         />
         <Button
           type="submit"
-          variant="outline"
           size="sm"
-          disabled={dailyCalls === undefined || save.busy}
+          disabled={dailyCalls === undefined || !dirty || save.busy}
         >
           Save
         </Button>

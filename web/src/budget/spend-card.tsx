@@ -66,6 +66,7 @@ export function SpendCard(props: { spend: SpendView; onSaved: () => void }) {
   const dailyUsd = savedOf(daily, readUsd);
   const monthlyUsd = savedOf(monthly, readUsd);
   const valid = dailyUsd !== undefined && monthlyUsd !== undefined;
+  const dirty = dailyUsd !== spend.dailyUsd || monthlyUsd !== spend.monthlyUsd;
   const submit = async () => {
     if (dailyUsd === undefined || monthlyUsd === undefined) return;
     if ((await save.run({ dailyUsd, monthlyUsd })) !== undefined) {
@@ -103,7 +104,7 @@ export function SpendCard(props: { spend: SpendView; onSaved: () => void }) {
           draft={monthly}
           onChange={(d) => setDraft({ ...draft, monthly: d })}
         />
-        <Button type="submit" variant="outline" size="sm" disabled={!valid || save.busy}>
+        <Button type="submit" size="sm" disabled={!valid || !dirty || save.busy}>
           Save
         </Button>
         {!valid && (

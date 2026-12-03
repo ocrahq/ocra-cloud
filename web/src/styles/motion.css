@@ -64,6 +64,7 @@
   height: var(--glide-h, 0);
   border-radius: var(--glide-r, var(--r-tab));
   background: var(--glide-fill, var(--fill));
+  box-shadow: var(--glide-shadow, none);
   transform: translate(var(--glide-x, 0), var(--glide-y, 0));
   opacity: 0;
   pointer-events: none;

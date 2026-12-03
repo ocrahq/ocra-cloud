@@ -59,12 +59,25 @@ select.input {
 }
 
 .seg {
-  --glide-fill: var(--fill2);
+  --glide-fill: var(--raised);
+  --glide-shadow: var(--shadow);
+  --glide-r: var(--r-tab);
   min-width: 0;
   flex-wrap: wrap;
+  padding: 2px;
+  border-radius: var(--r-ctl);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 0.5px var(--hair2);
+}
+.seg [data-slot="toggle"] {
+  color: var(--t2);
+}
+.seg [data-slot="toggle"]:hover {
+  color: var(--t1);
 }
 .seg [data-slot="toggle"][data-pressed] {
   background: transparent;
+  color: var(--t1);
 }
 /* A tag in a row: a soft fill in its tone, smaller and squarer than a control so it never reads as one. */
 .badge {

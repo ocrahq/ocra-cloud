@@ -4,12 +4,12 @@ import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { forgetKeys, loadKeys } from "../account-keys.js";
 import { api, type CheckStatus, type Key, type ProviderInfo, why } from "../api.js";
-import { ago, date, num } from "../format.js";
+import { ago, date } from "../format.js";
 import { AddGlyph } from "../glyphs.js";
 import { ProviderLogo } from "../provider-logo.js";
 import { anyProvider } from "../site.js";
 import { StackTable } from "../stack-table.js";
-import { EmptyState, LoadError, Loading, PageHead, useLoad, useProviders } from "../ui.js";
+import { CountCell, EmptyState, LoadError, Loading, PageHead, useLoad, useProviders } from "../ui.js";
 import { AddKeyDrawer, hostOf, POPULAR } from "./KeyDrawer.js";
 
 // Like the channel pages of API relays: the page lists the keys you have;
@@ -211,7 +211,7 @@ function KeyRow(props: {
         <StatusBadge status={k.checkStatus} checkable={k.checkable} checkedAt={k.checkedAt} />
       </td>
       <td className="muted hide-narrow">{ago(k.lastUsedAt)}</td>
-      <td className="num hide-narrow">{num(k.calls7d)}</td>
+      <CountCell n={k.calls7d} className="hide-narrow" />
       <td className="muted hide-narrow">{k.createdAt ? date(k.createdAt) : "–"}</td>
       <td>
         <div className="row-actions">

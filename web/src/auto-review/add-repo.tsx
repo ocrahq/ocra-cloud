@@ -86,7 +86,7 @@ export function AddRepo(props: {
             <AutocompleteInput
               size="sm"
               aria-label="Repository"
-              placeholder={platform === "gitlab" ? "group/project" : "owner/repo"}
+              placeholder={platform === "gitlab" ? "group/project" : "owner/repository"}
               maxLength={400}
             />
             {offered.length > 0 && (

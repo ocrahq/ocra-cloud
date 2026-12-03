@@ -35,9 +35,9 @@
 }
 .card-head h2,
 .card-title {
-  font-size: var(--text-base);
+  font-size: var(--text-md);
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .stats {
@@ -192,7 +192,10 @@
 }
 
 .danger-zone {
-  border-color: color-mix(in srgb, var(--critical) 35%, var(--border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--critical) 35%, transparent);
+}
+.danger-zone .card-head h2 {
+  color: var(--critical);
 }
 /* A property list's rows, like `.prop-list`'s, are one 28 px step with the value on its name's line. */
 .kv {
