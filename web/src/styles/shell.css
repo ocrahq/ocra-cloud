@@ -284,6 +284,7 @@
   }
 }
 .content {
+  container: page / inline-size;
   position: relative;
   flex: 1;
   width: 100%;

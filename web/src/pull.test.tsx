@@ -178,13 +178,13 @@ describe("a pull request's page", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add to review" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes 1" }));
-    const submit = screen.getByRole("button", { name: "Submit review" });
-    expect(submit.className).toContain("bg-(--go)");
-    fireEvent.click(screen.getByRole("button", { name: "Request changes" }));
+    expect(screen.getByRole("dialog", { name: "Submit your review" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /^Approve/ }));
+    expect(screen.getByRole("button", { name: "Approve" }).className).toContain("bg-(--go)");
+    fireEvent.click(screen.getByRole("radio", { name: /^Request changes/ }));
+    const submit = screen.getByRole("button", { name: "Request changes" });
     expect(submit.className).not.toContain("bg-(--go)");
-    await act(
-      async () => void fireEvent.click(screen.getByRole("button", { name: "Submit review" })),
-    );
+    await act(async () => void fireEvent.click(submit));
     expect(sent).toEqual([
       {
         url: "/api/pulls/review",
@@ -200,7 +200,7 @@ describe("a pull request's page", () => {
       },
     ]);
     expect(await screen.findByText("Review sent")).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: "Your review" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Submit your review" })).toBeNull();
     expect(screen.queryByText("Why log?")).toBeNull();
   });
 
@@ -258,7 +258,8 @@ describe("a pull request's page", () => {
     expect(screen.queryByRole("button", { name: /draft|ready for review/i })).toBeNull();
     expect(screen.getByText("Merged").className).toContain("status-ok");
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
-    expect(screen.getByRole("button", { name: "Submit review" })).toBeTruthy();
+    expect(screen.getByText("It is no longer open, so a review can only comment.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Comment" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Verdict" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Squash and merge" })).toBeNull();
   });
@@ -284,9 +285,7 @@ describe("a pull request's page", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add to review" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes 1" }));
-    await act(
-      async () => void fireEvent.click(screen.getByRole("button", { name: "Submit review" })),
-    );
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Approve" })));
     expect(sent[0]?.body).toMatchObject({
       comments: [
         {

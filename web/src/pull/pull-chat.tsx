@@ -19,7 +19,7 @@ import type {
   PullChatRequest,
   PullFindingView,
 } from "../../../src/shared/index.js";
-import { Drawer } from "../drawer.js";
+import { Dock } from "../dock.js";
 import { EyesMark } from "../eyes.js";
 import { Chat } from "../review-chat/chat.js";
 import { SeverityMark } from "../severity.js";
@@ -64,9 +64,9 @@ export function AskOcraButton(props: { onOpen: () => void }) {
 
 export function AskOcraDrawer(props: About & { onClose: () => void }) {
   return (
-    <Drawer title="Ask ocra" onClose={props.onClose}>
+    <Dock title="Ask ocra" onClose={props.onClose}>
       <PullChat pull={props.pull} findings={props.findings} files={props.files} />
-    </Drawer>
+    </Dock>
   );
 }
 
