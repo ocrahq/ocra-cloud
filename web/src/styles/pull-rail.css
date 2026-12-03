@@ -88,8 +88,9 @@
   gap: 8px;
   min-height: var(--ctl-h);
 }
+/* A reviewer's standing follows the login; what removes them keeps the line's end. */
 .people-login {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -267,4 +268,15 @@ summary.req-row > .fold {
 .pull-rail > .pull-props + .pull-props {
   padding-top: 0;
   box-shadow: none;
+}
+/* Where it shows only under the pointer, the remove button sits over the line's end, so the login keeps the room. */
+@media (hover: hover) {
+  .people-list li:has(> .icon-btn.on-hover) {
+    position: relative;
+  }
+  .people-list li > .icon-btn.on-hover {
+    position: absolute;
+    right: 0;
+    background: var(--raised);
+  }
 }

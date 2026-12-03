@@ -34,19 +34,20 @@ type Pull = { platform: CodePlatformKind; repo: string; number: number };
 
 type About = { pull: Pull; findings: readonly PullFindingView[]; files: readonly string[] };
 
-export function AskOcraButton(props: { onOpen: () => void }) {
+export function AskOcraButton(props: { open: boolean; onToggle: () => void }) {
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Button
             variant="ghost"
-            aria-haspopup="dialog"
+            className="ask-ocra"
+            aria-expanded={props.open}
             aria-keyshortcuts={ASK_KEY}
             onClick={(e) => {
-              // Safari leaves a clicked button unfocused; the drawer gives focus back to what had it.
+              // Safari leaves a clicked button unfocused; the panel gives focus back to what had it.
               e.currentTarget.focus();
-              props.onOpen();
+              props.onToggle();
             }}
           />
         }
