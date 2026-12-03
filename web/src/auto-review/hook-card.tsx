@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { PLATFORM_NAME } from "../platform-names.js";
-import type { Added } from "./add-repo.js";
+import type { Added } from "./add-repos.js";
 
 // What is left to do on the platform after a repository is added. ocra adds a
 // GitLab project's webhook itself when its token may; otherwise the address

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GraphRepoView } from "../../../src/shared/index.js";
 import { clearCache } from "../cache.js";
@@ -92,11 +92,59 @@ describe("the code graphs page", () => {
     fakeApi([]);
     render(<CodeGraphs policy="opt-in" platforms={["github", "gitlab"]} />);
     await screen.findByText("No code graphs yet");
-    fireEvent.change(screen.getByLabelText("Repository"), { target: { value: "octo/api" } });
-    const add = screen.getByRole("button", { name: "Add repository" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Add repositories" })[0] as HTMLElement);
+    fireEvent.change(screen.getByLabelText("Search repositories"), {
+      target: { value: "octo/api" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Add octo/api on GitHub" }));
+    const add = screen.getByRole("button", { name: "Add 1 repository" });
     expect(add.hasAttribute("disabled")).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /I own these repositories/ }));
     expect(add.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("adds the picked repositories one after another and shows each GitLab hook's secret", async () => {
+    const added = (fullName: string, platform: "github" | "gitlab") => ({
+      repo: { ...repo({}), id: fullName, fullName, platform, latest: null },
+      webhook:
+        platform === "gitlab"
+          ? { url: "https://ocra.example.com/api/graphs/webhooks/gitlab", secret: `s_${fullName}` }
+          : { url: "https://ocra.example.com/api/webhooks/github" },
+    });
+    const sent: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/graphs/repos" && init?.method === "POST") {
+          const body = JSON.parse(String(init.body));
+          sent.push(body);
+          return Response.json(added(body.fullName, body.platform));
+        }
+        if (url === "/api/graphs/repos") return Response.json({ repos: [] });
+        return Response.json({
+          platforms: [
+            { platform: "github", repositories: [{ fullName: "octo/api" }] },
+            { platform: "gitlab", repositories: [{ fullName: "pay/ledger" }] },
+          ],
+        });
+      }),
+    );
+    render(<CodeGraphs policy="keep" platforms={["github", "gitlab"]} />);
+    await screen.findByText("No code graphs yet");
+    fireEvent.click(screen.getAllByRole("button", { name: "Add repositories" })[0] as HTMLElement);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "octo/api" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "pay/ledger" }));
+    await act(
+      async () => void fireEvent.click(screen.getByRole("button", { name: "Add 2 repositories" })),
+    );
+    expect(sent).toEqual([
+      { platform: "github", fullName: "octo/api" },
+      { platform: "gitlab", fullName: "pay/ledger" },
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const note = screen.getByRole("status");
+    expect(note.textContent).toContain("s_pay/ledger");
+    expect(note.textContent).not.toContain("octo/api");
   });
 
   it("says so where the server keeps none, and reads nothing", () => {

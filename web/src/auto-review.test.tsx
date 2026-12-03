@@ -1,7 +1,21 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { offeredRepos } from "./auto-review/add-repo.js";
 import { AutoReview } from "./pages/AutoReview.js";
+
+const addTyped = async (name: string, on?: string) => {
+  fireEvent.click(screen.getAllByRole("button", { name: "Add repositories" })[0] as HTMLElement);
+  fireEvent.change(await screen.findByLabelText("Search repositories"), {
+    target: { value: name },
+  });
+  fireEvent.click(
+    screen.getByRole("checkbox", {
+      name: new RegExp(`Add ${name.trim()}${on ? ` on ${on}` : ""}`),
+    }),
+  );
+  await act(
+    async () => void fireEvent.click(screen.getByRole("button", { name: "Add 1 repository" })),
+  );
+};
 
 // The page warns when the account has no model key; these tests are about the rest of it.
 vi.mock("./account-keys.js", () => ({
@@ -64,11 +78,12 @@ describe("the auto review page", () => {
     expect(screen.getByRole("link", { name: "#9" }).getAttribute("href")).toBe(
       "/pull/gitlab/pay%2Fapi/9",
     );
-    fireEvent.change(screen.getByLabelText("Platform"), { target: { value: "gitlab" } });
-    fireEvent.change(screen.getByLabelText("Repository"), { target: { value: " pay/api " } });
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Add" })));
+    await addTyped(" pay/ledger ", "GitLab");
     expect(sent).toEqual([
-      { url: "/api/auto-review/repos", body: { platform: "gitlab", fullName: "pay/api" } },
+      {
+        url: "/api/auto-review/repos",
+        body: { platform: "gitlab", fullName: "pay/ledger", automatic: false },
+      },
     ]);
     expect((screen.getByLabelText("Secret token") as HTMLInputElement).value).toBe(
       "ocra_hook_s3cret",
@@ -77,33 +92,16 @@ describe("the auto review page", () => {
     expect(screen.queryByLabelText("Secret token")).toBeNull();
   });
 
-  it("offers a platform's listed repositories but the ones already under review", () => {
-    const listed = {
-      platforms: [
-        {
-          platform: "github" as const,
-          repositories: [{ fullName: "acme/api" }, { fullName: "Acme/Web" }],
-        },
-        { platform: "gitlab" as const, repositories: [{ fullName: "pay/api" }] },
-      ],
-    };
-    const enrolled = [{ ...REPO, platform: "github" as const, fullName: "ACME/api" }];
-    expect(offeredRepos(listed, "github", enrolled)).toEqual(["Acme/Web"]);
-    expect(offeredRepos(listed, "gitlab", enrolled)).toEqual(["pay/api"]);
-    expect(offeredRepos(undefined, "github", [])).toEqual([]);
-  });
-
   it("asks nothing more on GitHub for a repository the App already covers", async () => {
     const added = { ...REPO, id: "r2", platform: "github", fullName: "acme/web", latest: null };
     let repos: unknown[] = [{ ...REPO, platform: "github", fullName: "acme/api" }];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (init?.method === "POST") {
+      vi.fn(async (url: string) => {
+        if (url === "/api/auto-review/repos/bulk") {
           repos = [...repos, added];
           return Response.json({
-            repo: added,
-            webhook: { url: "https://ocra.example.com/api/webhooks/github" },
+            results: [{ fullName: "Acme/Web", outcome: "enrolled", repo: added }],
           });
         }
         if (url.startsWith("/api/platforms/repos")) {
@@ -124,10 +122,13 @@ describe("the auto review page", () => {
     );
     render(<AutoReview platforms={["github"]} />);
     await screen.findByText("acme/api");
-    const field = screen.getByLabelText("Repository");
-    fireEvent.change(field, { target: { value: "acme/web" } });
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Add" })));
+    fireEvent.click(screen.getByRole("button", { name: "Add repositories" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Acme/Web" }));
+    await act(
+      async () => void fireEvent.click(screen.getByRole("button", { name: "Add 1 repository" })),
+    );
     expect(await screen.findByText("acme/web")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Added 1 repository.");
     expect(screen.queryByLabelText("Webhook")).toBeNull();
   });
 
@@ -152,8 +153,8 @@ describe("the auto review page", () => {
       }),
     );
     render(<AutoReview platforms={["github"]} />);
-    fireEvent.change(await screen.findByLabelText("Repository"), { target: { value: "acme/web" } });
-    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Add" })));
+    await screen.findByText("No repositories yet");
+    await addTyped("acme/web");
     expect(await screen.findByLabelText("Webhook")).toBeTruthy();
   });
 
