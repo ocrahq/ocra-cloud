@@ -67,7 +67,7 @@ export async function signOut(): Promise<void> {
 }
 
 /** A rail menu closed with the pointer leaves focus alone: focus back on its button would hold the rail open over the page. */
-export const focusBackForKeys = (closedWith: string) => closedWith === "keyboard";
+const focusBackForKeys = (closedWith: string) => closedWith === "keyboard";
 
 export function AccountMenu(props: { me: Me; compact?: boolean; side?: "bottom" | "right" }) {
   const { me } = props;

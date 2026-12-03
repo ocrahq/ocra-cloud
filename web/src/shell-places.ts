@@ -49,20 +49,16 @@ export const PLACES: { id: Place; label: string; icon: LucideIcon }[] = [
   { id: "insights", label: "Insights", icon: ChartColumn },
 ];
 
-// Ship mode puts pull requests first: its rail keeps them and the
-// repositories, and folds the other places into More.
-export const SHIP_PLACES: Place[] = ["inbox", "repositories"];
-export const MORE_PLACES: Place[] = ["reviews", "findings", "insights"];
-const SHIP_NAMES: Partial<Record<Place, { label: string; icon: LucideIcon }>> = {
-  inbox: { label: "Pull requests", icon: GitPullRequest },
-};
+// Both modes keep one rail, so switching never moves a place; Ship mode
+// only names the inbox for what it holds there.
+const SHIP_LABELS: Partial<Record<Place, string>> = { inbox: "Pull requests" };
 
 /** The place as the rail names it in the mode the console is in. */
 export function placeAs(id: Place, ship: boolean) {
   const place = PLACES.find((p) => p.id === id);
   if (!place) return undefined;
-  const renamed = ship ? SHIP_NAMES[id] : undefined;
-  return renamed ? { ...place, ...renamed } : place;
+  const label = ship ? SHIP_LABELS[id] : undefined;
+  return label ? { ...place, label } : place;
 }
 
 /** The tab's name for a route: its place's name in the mode the console is in where the route is the place's first tab. */
