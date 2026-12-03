@@ -2,10 +2,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { Suspense } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { lazyPage } from "./lazy-page.js";
+import { ErrorBoundary } from "./page-error.js";
 import { reloadForNewBuild } from "./stale-build.js";
-import { ErrorBoundary } from "./ui.js";
 
-vi.mock("./stale-build.js", () => ({ reloadForNewBuild: vi.fn(() => true) }));
+vi.mock("./stale-build.js", async (actual) => ({
+  ...(await actual<typeof import("./stale-build.js")>()),
+  reloadForNewBuild: vi.fn(() => true),
+}));
 const reload = vi.mocked(reloadForNewBuild);
 
 afterEach(() => {
@@ -65,10 +68,39 @@ describe("a page whose code a deploy removed", () => {
   });
 
   it("shows the error page when the tab has just reloaded and the code still fails", async () => {
-    reload.mockReturnValueOnce(false);
+    // The page's loader and the error page both ask, and both hear that the tab just reloaded.
+    reload.mockReturnValueOnce(false).mockReturnValueOnce(false);
     const { page, settle } = pageLoadedBy();
     show(page);
     settle(false);
     await screen.findByText("This page could not be shown");
+  });
+});
+
+function Throws(props: { error: Error }): never {
+  throw props.error;
+}
+
+describe("a page that throws", () => {
+  const boundary = (error: Error) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <ErrorBoundary>
+        <Throws error={error} />
+      </ErrorBoundary>,
+    );
+  };
+
+  it("loads the new build when what it needed is code a deploy replaced", () => {
+    boundary(new TypeError("Failed to fetch dynamically imported module: /assets/shiki-1a2b.js"));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("This page could not be shown")).toBeNull();
+  });
+
+  it("says what went wrong otherwise, and does not reload on its own", () => {
+    boundary(new TypeError("Cannot read properties of undefined (reading 'login')"));
+    expect(reload).not.toHaveBeenCalled();
+    screen.getByText("This page could not be shown");
+    screen.getByText("TypeError: Cannot read properties of undefined (reading 'login')");
   });
 });
