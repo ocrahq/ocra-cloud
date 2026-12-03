@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { EyesMark } from "../eyes.js";
 
-// Ship mode's mark: the ocra eyes in sunglasses, a band-aid marked Beta
+// Ship mode's mark: ocra's logo with its eyes in sunglasses, a band-aid marked Beta
 // stuck across one corner. The small eyes stay out beside the frames; two
 // glints are cut from each lens.
 
@@ -43,11 +43,11 @@ function BetaAid() {
   );
 }
 
-/** Ship mode's mark at rest, 20 px wide, as headings show it. */
+/** Ship mode's mark at rest, a 20 px tile, as headings show it. */
 export function ShipMark() {
   return (
     <span className="ship-mark">
-      <ShadesMark />
+      <ShadesMark size={18} />
       <BetaAid />
     </span>
   );
@@ -60,8 +60,8 @@ export function ShipMark() {
 export function ModeMark() {
   return (
     <span className="mode-mark" aria-hidden="true">
-      <EyesMark size={20} className="mode-eyes" />
-      <ShadesMark className="mode-shades" />
+      <EyesMark size={18} className="mode-eyes" />
+      <ShadesMark size={18} className="mode-shades" />
       <BetaAid />
     </span>
   );

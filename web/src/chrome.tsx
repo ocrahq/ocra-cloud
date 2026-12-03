@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/menu";
 import { api, type Me } from "./api.js";
 import { clearCache } from "./cache.js";
-import { EyesMark } from "./eyes.js";
+import { OcraLogo } from "./eyes.js";
 import { useInstance } from "./instance.js";
 import { Link } from "./router.js";
 import { rememberSignedIn } from "./signed-in.js";
@@ -29,7 +29,7 @@ export function TopBar(props: { me: Me | null }) {
   return (
     <header className="topbar">
       <Link to="/" className="brand">
-        <EyesMark size={26} className="brand-eyes" />
+        <OcraLogo size={24} className="brand-eyes" />
         ocra
         {tag && <span className={own ? "brand-tag own" : "brand-tag"}>{tag}</span>}
       </Link>

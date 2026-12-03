@@ -1,13 +1,18 @@
 /* Ship mode (beta): its mark, the mode switch at the top of the rail and its motion, the setup drawer and Settings, Ship mode. */
 
-/* The mark: the eyes in sunglasses, a band-aid marked Beta across the top right. */
+/* The mark: ocra's logo, its eyes in sunglasses, a band-aid marked Beta across the tile's top right. */
 .ship-mark,
 .mode-mark {
   position: relative;
   display: inline-grid;
+  place-items: center;
   flex: none;
   width: 20px;
-  height: 9px;
+  height: 20px;
+  border-radius: var(--r-logo);
+  background: var(--logo-tile);
+  color: var(--logo-eye);
+  box-shadow: 0 0 0 1px var(--logo-edge);
 }
 .ship-mark > svg,
 .mode-mark > svg {
@@ -20,7 +25,7 @@
 .beta-aid {
   position: absolute;
   left: 11px;
-  top: -8px;
+  top: -3px;
   display: grid;
   place-items: center;
   width: 26px;
@@ -476,6 +481,9 @@ button.rail-link {
   border-radius: 50%;
   background: var(--fill);
   color: var(--t3);
+}
+.ship-step-mark:has(> .ocra-logo) {
+  background: none;
 }
 .ship-step-text {
   flex: 1;

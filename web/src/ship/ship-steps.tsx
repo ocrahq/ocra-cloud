@@ -2,7 +2,7 @@ import GitMerge from "lucide-react/icons/git-merge";
 import Wrench from "lucide-react/icons/wrench";
 import type { ReactNode } from "react";
 import type { ShipStepView } from "../../../src/shared/index.js";
-import { EyesMark } from "../eyes.js";
+import { OcraLogo } from "../eyes.js";
 import { ago, since } from "../format.js";
 
 // What ocra did on a pull request in Ship mode, oldest first: each review,
@@ -32,7 +32,7 @@ function lines(steps: readonly ShipStepView[]): Line[] {
       case "reviewed": {
         const again = reviews++ > 0;
         return {
-          mark: <EyesMark size={14} />,
+          mark: <OcraLogo size={20} />,
           text: (
             <>
               Reviewed <code>{short(step.head)}</code>

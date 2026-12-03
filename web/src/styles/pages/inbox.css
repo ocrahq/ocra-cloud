@@ -274,16 +274,10 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
-/* ocra's mark as its picture: the eyes on an ink disc, the size of an author's. */
+/* ocra's logo as its picture, the size of an author's. */
 .ocra-mark {
   flex: none;
   display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--t1);
-  color: var(--bg);
 }
 .pull-threads {
   display: inline-flex;

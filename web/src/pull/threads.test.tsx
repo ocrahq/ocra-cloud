@@ -173,7 +173,7 @@ describe("the review threads panel", () => {
 });
 
 describe("a comment's mark", () => {
-  it("is ocra's eyes on ocra's finding comment and a person's initial otherwise", async () => {
+  it("is ocra's logo on ocra's finding comment and a person's initial otherwise", async () => {
     const ocra = thread("t1", "src/a.ts");
     ocra.comments[0] = {
       id: "t1c",
@@ -184,8 +184,7 @@ describe("a comment's mark", () => {
     };
     await show("github", [ocra, thread("t2", "src/b.ts")]);
     const marks = [...document.querySelectorAll(".thread-avatar")];
-    expect(marks[0]?.querySelector("svg")).not.toBeNull();
-    expect(marks[0]?.textContent).toBe("");
+    expect(marks[0]?.matches("svg.ocra-logo")).toBe(true);
     expect(marks[1]?.textContent).toBe("R");
   });
 });

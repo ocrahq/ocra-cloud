@@ -9,6 +9,12 @@
 :root {
   --white: #ffffff;
   --black: #000000;
+  /* ocra's logo is one dark tile in both themes, as its app icon; dark mode rings it so it stays apart from the ground. */
+  --logo-tile: #1a1a1a;
+  --logo-eye: #f2f2f2;
+  --logo-edge: transparent;
+  /* The app icon's corner, 15 of 64, at any size. */
+  --r-logo: 23.4%;
   --ground: #f3f3f4;
   --panel: #ffffff;
   --raised: var(--white);
@@ -201,6 +207,7 @@
   --switch-thumb-on: var(--on-primary);
   --c5: color-mix(in srgb, var(--ink) 48%, var(--panel));
   --mark-glow: rgb(255 255 255 / 0.35);
+  --logo-edge: var(--hair2);
   --wave-1: rgb(255 255 255 / 0.03);
   --wave-2: rgb(255 255 255 / 0.07);
   --wave-3: rgb(255 255 255 / 0.16);
