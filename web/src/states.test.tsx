@@ -249,6 +249,10 @@ describe("loading and load errors", () => {
     up = true;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByText("Nothing remembered yet");
+    // Remember is chosen when dismissing a finding, so that is where the empty state leads.
+    expect(screen.getByRole("link", { name: "Go to findings" }).getAttribute("href")).toBe(
+      "/findings",
+    );
   });
 
   it("Sessions and Memory show loading, not an empty table", async () => {

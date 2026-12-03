@@ -53,13 +53,12 @@ export function Memory() {
             icon={Library}
             title="Nothing remembered yet"
             action={
-              <Button variant="outline" render={<Link to="/reviews" />}>
-                Open reviews
+              <Button variant="outline" render={<Link to="/findings" />}>
+                Go to findings
               </Button>
             }
           >
-            Open a review with findings and choose Remember on one. A repository's own
-            .ocra/memory.json keeps working too.
+            Dismiss a finding with Remember on, and its repository's reviews stop reporting it.
           </EmptyState>
         </div>
       ) : (
