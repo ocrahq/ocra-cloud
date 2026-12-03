@@ -30,6 +30,10 @@
   gap: 16px;
   padding: 16px var(--gutter);
 }
+.walkthrough-body > .md {
+  font-size: var(--text-md);
+  line-height: 22px;
+}
 .walkthrough-groups {
   display: grid;
   margin: 0;
@@ -46,7 +50,7 @@
   padding-bottom: 0;
 }
 .walkthrough-groups h3 {
-  font-size: var(--text-base);
+  font-size: var(--text-md);
   line-height: 20px;
   font-weight: 500;
 }

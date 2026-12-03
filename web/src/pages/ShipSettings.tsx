@@ -1,21 +1,19 @@
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
-  type AutoReviewRepoView,
   SHIP_LEVELS,
   type ShipCustom,
   type ShipLevel,
   type ShipMine,
 } from "../../../src/shared/index.js";
-import { useRead } from "../cache.js";
 import { Row } from "../form.js";
-import { count as countOf } from "../format.js";
 import { Link } from "../router.js";
+import { ShipInEffect } from "../ship/in-effect.js";
 import { LEVEL } from "../ship/levels.js";
 import { ShipMark } from "../ship/mark.js";
 import { openShipSetup, type ShipPatch, saveShip, useShip } from "../ship/state.js";
 import { useModeSwitch } from "../ship/switch.js";
-import { ActionError, LoadError, Loading, PageHead, Seg, useAction } from "../ui.js";
+import { ActionError, Loading, PageHead, Seg, useAction } from "../ui.js";
 
 // Settings, Ship mode: whether it is on, what ocra does on the account's own
 // pull requests, the level a repository added from now on starts at, and
@@ -55,8 +53,6 @@ const CUSTOM: { key: keyof ShipCustom; name: string; says: string }[] = [
   },
 ];
 
-type Repos = { repos: AutoReviewRepoView[] };
-
 export function ShipSettings() {
   const { settings, ship } = useShip(true);
   const switchTo = useModeSwitch();
@@ -83,13 +79,13 @@ export function ShipSettings() {
         <div className="card-pad row-gap center wrap">
           {ship ? <ShipMark /> : null}
           <div className="grow stack-tight">
-            <span className="strong">
+            <h2 className="card-title m-0">
               {ship
                 ? "Ship mode is on"
                 : settings.setUp
                   ? "Ship mode is off"
                   : "Ship mode is not set up"}
-            </span>
+            </h2>
             <span className="subtle small">
               {settings.setUp
                 ? "Switch any time with the ocra eyes, top left."
@@ -110,11 +106,9 @@ export function ShipSettings() {
             </Button>
           )}
         </div>
+        {settings.setUp && <ShipInEffect settings={settings} on={ship} />}
         <div className="card-foot">
-          <span className="grow">
-            ocra never approves a pull request. It merges one only where someone turned on Merge
-            when ready, and then as its author.
-          </span>
+          <span className="grow">ocra never approves a pull request.</span>
           {settings.setUp && (
             <Button type="button" variant="outline" size="sm" onClick={openShipSetup}>
               Run setup again
@@ -171,10 +165,8 @@ export function ShipSettings() {
   );
 }
 
-/** The level a repository starts at, how many sit at each level, and where to change one. */
+/** The level a repository starts at, and where to change each one's. */
 function RepoLevels(props: { newRepos: ShipLevel; setNewRepos: (l: ShipLevel) => void }) {
-  const { data, error, reload } = useRead<Repos>("/auto-review/repos");
-  const count = (l: ShipLevel) => data?.repos.filter((r) => r.ship.level === l).length ?? 0;
   return (
     <section className="card section" aria-labelledby="ship-repos">
       <div className="card-head">
@@ -192,26 +184,6 @@ function RepoLevels(props: { newRepos: ShipLevel; setNewRepos: (l: ShipLevel) =>
           onChange={props.setNewRepos}
         />
       </Row>
-      {error && !data ? (
-        <LoadError what="your repositories" error={error} retry={reload} inCard />
-      ) : !data ? (
-        <Loading what="repositories" inCard rows={3} />
-      ) : data.repos.length === 0 ? (
-        <p className="card-pad subtle small m-0">
-          No repositories yet. Each one you add starts at the level above.
-        </p>
-      ) : (
-        <ul className="ship-levels" aria-label="Repositories by level">
-          {SHIP_LEVELS.map((l) => (
-            <li key={l} className="list-row">
-              <span className="grow">{LEVEL[l].name}</span>
-              <span className="subtle small num">
-                {countOf(count(l), "repository", "repositories")}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

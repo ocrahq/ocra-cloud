@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AutoReviewRepoView } from "../../../src/shared/index.js";
 import type { Me } from "../api.js";
+import { ShipSettings } from "../pages/ShipSettings.js";
 import { matchRoute } from "../routes.js";
 import { Frame } from "../shell.js";
 import { LevelMenu } from "./level-menu.js";
@@ -157,6 +158,48 @@ describe("the mode switch", () => {
     });
     expect(sent[1]?.body).toEqual({ mode: "classic" });
     expect(await screen.findByRole("link", { name: /Inbox/ })).toBeTruthy();
+  });
+});
+
+describe("Ship mode's settings", () => {
+  const effect = async () => {
+    const terms = await screen.findAllByRole("term");
+    return Object.fromEntries(
+      terms.map((t) => [t.textContent, t.nextElementSibling?.textContent ?? ""]),
+    );
+  };
+
+  it("sums up what is in effect, and follows a change made below it", async () => {
+    server({
+      mode: "ship",
+      setUp: true,
+      mine: "custom",
+      custom: { findings: true, checks: false, drafts: true },
+      mergeMine: false,
+    });
+    render(<ShipSettings />);
+    expect(await screen.findByText("In effect now")).toBeTruthy();
+    await waitFor(async () =>
+      expect(await effect()).toEqual({
+        "Your pull requests": "Fixes critical findings and warnings, drafts included",
+        Merging: "You merge your pull requests",
+        Repositories: "1 at Fix when asked",
+        "New repositories": "Start at Fix when asked",
+      }),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("switch", { name: "Merge my pull requests when ready" }));
+    });
+    await waitFor(async () => expect((await effect()).Merging).toMatch(/^Merges yours as you/));
+  });
+
+  it("says what Ship would do while it is off", async () => {
+    server({ mode: "classic", setUp: true, mine: "asked" });
+    render(<ShipSettings />);
+    expect(await screen.findByText("When Ship mode is on")).toBeTruthy();
+    expect((await effect())["Your pull requests"]).toBe(
+      "Fixes only when you comment @ocra-cloud fix",
+    );
   });
 });
 
