@@ -1,0 +1,17 @@
+/* What went wrong on a page that could not be shown, folded under its Reload. */
+.page-error {
+  max-width: 480px;
+  color: var(--t3);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.page-error summary {
+  cursor: pointer;
+}
+.page-error code {
+  display: block;
+  margin-top: 8px;
+  color: var(--t2);
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
