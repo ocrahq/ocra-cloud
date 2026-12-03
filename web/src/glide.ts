@@ -77,7 +77,12 @@ export function useMarkedGlide(ref: RefObject<HTMLElement | null>, attribute: st
     const follow = () => place(box, box.querySelector(selector));
     follow();
     const watch = new MutationObserver(follow);
-    watch.observe(box, { attributes: true, attributeFilter: [attribute], subtree: true });
+    watch.observe(box, {
+      attributes: true,
+      attributeFilter: [attribute],
+      subtree: true,
+      childList: true,
+    });
     return () => watch.disconnect();
   }, [ref, attribute]);
 }

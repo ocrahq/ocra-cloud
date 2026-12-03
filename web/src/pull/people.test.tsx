@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PullPeopleView } from "../../../src/shared/index.js";
 import { PeopleCard, usePullPeople } from "./people.js";
@@ -104,7 +104,18 @@ describe("a pull request's reviewers and assignees", () => {
     const { sent } = show();
     fireEvent.click(await screen.findByRole("button", { name: "Add assignee" }));
     fireEvent.keyDown(screen.getByRole("searchbox", { name: "Add assignee" }), { key: "Escape" });
-    expect(screen.queryByRole("searchbox")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("searchbox")).toBeNull());
+    expect(sent).toEqual([]);
+  });
+
+  it("closes the search on a press outside it", async () => {
+    const { sent } = show();
+    fireEvent.click(await screen.findByRole("button", { name: "Add reviewer" }));
+    expect(await screen.findByRole("searchbox", { name: "Add reviewer" })).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    fireEvent.mouseDown(document.body);
+    fireEvent.click(document.body);
+    await waitFor(() => expect(screen.queryByRole("searchbox")).toBeNull());
     expect(sent).toEqual([]);
   });
 
