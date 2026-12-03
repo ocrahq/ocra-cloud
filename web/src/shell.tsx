@@ -3,14 +3,7 @@ import BookOpen from "lucide-react/icons/book-open";
 import PanelLeftClose from "lucide-react/icons/panel-left-close";
 import PanelLeftOpen from "lucide-react/icons/panel-left-open";
 import Settings from "lucide-react/icons/settings";
-import {
-  type ReactElement,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { CodePlatformKind } from "../../src/shared/index.js";
 import type { Me } from "./api.js";
@@ -19,6 +12,7 @@ import { CommandMenu } from "./command-menu.js";
 import { OcraLogo } from "./eyes.js";
 import { useHoverGlide, usePickedGlide } from "./glide.js";
 import { QueueNav } from "./inbox/queue-nav.js";
+import { useMedia } from "./media.js";
 import { FeedBell } from "./notifications/feed.js";
 import { pullNumber } from "./platform-names.js";
 import { Link } from "./router.js";
@@ -64,17 +58,6 @@ function NavIcon(props: { icon: LucideIcon; size: number }) {
 const RAIL_ROW = "(max-width: 760px)";
 const RAIL_OPEN = stored("ocra.rail");
 
-function useRailRow(): boolean {
-  return useSyncExternalStore(
-    (changed) => {
-      const query = matchMedia(RAIL_ROW);
-      query.addEventListener("change", changed);
-      return () => query.removeEventListener("change", changed);
-    },
-    () => matchMedia(RAIL_ROW).matches,
-  );
-}
-
 /** Names an icon-only control in the collapsed rail or phone row; an open rail shows its labels and needs tips only for keys. */
 function RailTip(props: {
   label: string;
@@ -82,7 +65,7 @@ function RailTip(props: {
   open?: boolean;
   children: ReactElement;
 }) {
-  const row = useRailRow();
+  const row = useMedia(RAIL_ROW);
   if (!row && props.open && !props.keys) return props.children;
   return (
     <Tooltip>
@@ -120,7 +103,7 @@ function RailLink(props: {
 }
 
 function Rail(props: { me: Me; place: Place | undefined; ship: ReturnType<typeof useShip> }) {
-  const row = useRailRow();
+  const row = useMedia(RAIL_ROW);
   const [open, setOpen] = useStored(
     RAIL_OPEN,
     (v) => v === "1",
