@@ -1,6 +1,7 @@
 import type { EarlierFindingsView, EarlierFindingView } from "../../../src/shared/index.js";
 import { api } from "../api.js";
 import { count } from "../format.js";
+import { findingPath } from "../pages/finding-target.js";
 import { Link } from "../router.js";
 import { SeverityBadge } from "../severity.js";
 import { useLoad } from "../ui.js";
@@ -41,7 +42,7 @@ export function EarlierFindings(props: { findings: EarlierFindingView[] }) {
               <SeverityBadge severity={f.severity} />
               {f.outdated && <span className="badge">Outdated</span>}
             </div>
-            <Link to={`/reviews/${f.review}`}>{f.title}</Link>
+            <Link to={findingPath(f.review, f.id)}>{f.title}</Link>
             <span className="subtle small mono" title={where(f)}>
               {where(f)} · {f.head.slice(0, 7)}
             </span>

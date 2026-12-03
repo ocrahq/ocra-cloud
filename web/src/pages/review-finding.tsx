@@ -24,6 +24,7 @@ import { SeverityBadge } from "../severity.js";
 import { reviewerLabel } from "../trace/model.js";
 import { CodeBlock } from "../ui.js";
 import { FindingIssue } from "./finding-issue.js";
+import { findingAnchor } from "./finding-target.js";
 
 // A finding as an event on the review's timeline: what it says, where, and
 // the code it quotes. Findings quote untrusted code: what a model wrote is
@@ -142,6 +143,7 @@ export function FindingEvent(props: {
   return (
     <li
       className={`event finding${props.focused ? " is-focused" : ""}${props.current ? " is-current" : ""}`}
+      id={findingAnchor(f.id)}
       data-row={props.row}
     >
       <span className={`event-mark sev-${f.severity}`} aria-hidden="true" />
@@ -156,7 +158,9 @@ export function FindingEvent(props: {
           </span>
           <Standing f={f} committed={fixed === "done"} />
         </div>
-        <h2 className="finding-title">{f.title}</h2>
+        <h2 className="finding-title" tabIndex={-1}>
+          {f.title}
+        </h2>
         <div className="code-card">
           <div className="code-card-head">
             <span className="mono">{f.file}</span>

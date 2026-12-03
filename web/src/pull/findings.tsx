@@ -3,6 +3,7 @@ import type { PullFindingsView, PullFindingView } from "../../../src/shared/inde
 import { api } from "../api.js";
 import { FixWithOcra } from "../fixes/fix-with-ocra.js";
 import { Markdown } from "../markdown.js";
+import { findingPath } from "../pages/finding-target.js";
 import { Link } from "../router.js";
 import { SeverityBadge } from "../severity.js";
 import { useLoad } from "../ui.js";
@@ -39,7 +40,7 @@ export function FindingNote(props: {
         <Flag size={16} aria-hidden="true" />
         <SeverityBadge severity={f.severity} />
         <span className="fix-proposal-title strong">{f.title}</span>
-        <Link to={`/reviews/${f.review}`}>Open in the review</Link>
+        <Link to={findingPath(f.review, f.id)}>Open in the review</Link>
       </div>
       <div className="finding-note-body">
         <Markdown text={f.body} />

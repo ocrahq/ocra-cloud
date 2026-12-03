@@ -265,3 +265,25 @@
     max-height: none;
   }
 }
+/* Clears the sticky page bar when a link brings a finding into view. */
+.event.finding {
+  scroll-margin-top: 72px;
+}
+@media (max-width: 760px) {
+  .event.finding {
+    scroll-margin-top: 112px;
+  }
+}
+.finding.is-target {
+  animation: finding-target calc(var(--d-wave) * 1.6) var(--e-std);
+}
+@keyframes finding-target {
+  from {
+    background: color-mix(in srgb, var(--blue) 12%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finding.is-target {
+    animation: none;
+  }
+}

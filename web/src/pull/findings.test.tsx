@@ -62,7 +62,7 @@ it("draws a finding under the line it ends on, and one off the diff at its top",
   expect(note.getByText("Warning")).toBeTruthy();
   expect(note.getByText("personal data").tagName).toBe("CODE");
   expect(note.getByRole("link", { name: "Open in the review" }).getAttribute("href")).toBe(
-    "/reviews/r1",
+    "/reviews/r1#finding-f1",
   );
 });
 

@@ -1,5 +1,6 @@
 import Repeat2 from "lucide-react/icons/repeat-2";
 import { ago } from "./format.js";
+import { findingPath } from "./pages/finding-target.js";
 import { Link } from "./router.js";
 
 // One issue that review runs keep reporting is one row of the findings list,
@@ -66,7 +67,7 @@ export function Repeats(props: { runs: Run[]; open: boolean; toggle: () => void 
         <ul>
           {props.runs.map((f) => (
             <li key={f.id}>
-              <Link to={`/reviews/${f.reviewId}`}>{ago(f.createdAt)}</Link>
+              <Link to={findingPath(f.reviewId, f.id)}>{ago(f.createdAt)}</Link>
               <span className="mono subtle">{f.place}</span>
               {f.prNumber !== null && <span className="subtle">#{f.prNumber}</span>}
             </li>
