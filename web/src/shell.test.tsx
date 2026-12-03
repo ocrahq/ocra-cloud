@@ -107,20 +107,22 @@ describe("rail", () => {
     expect(insights.querySelector("kbd")).toBeNull();
   });
 
-  it("lets go of a link clicked with the pointer, so it closes when the pointer leaves", () => {
+  it("expands and collapses the side rail on click and keeps the choice in this browser", () => {
     history.replaceState(null, "", "/");
-    render(
+    localStorage.removeItem("ocra.rail");
+    const { container } = render(
       <Frame me={me} route={matchRoute("/")?.route} path="/">
         <p>page</p>
       </Frame>,
     );
-    const insights = screen.getByRole("link", { name: "Insights" });
-    insights.focus();
-    fireEvent.click(insights, { detail: 1 });
-    expect(document.activeElement).not.toBe(insights);
-    insights.focus();
-    fireEvent.click(insights, { detail: 0 });
-    expect(document.activeElement).toBe(insights);
+    const slot = container.querySelector(".rail-slot");
+    expect(slot?.classList.contains("is-open")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+    expect(slot?.classList.contains("is-open")).toBe(true);
+    expect(localStorage.getItem("ocra.rail")).toBe("1");
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(slot?.classList.contains("is-open")).toBe(false);
+    expect(localStorage.getItem("ocra.rail")).toBeNull();
   });
 });
 
