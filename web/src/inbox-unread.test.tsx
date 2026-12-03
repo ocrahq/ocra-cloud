@@ -144,6 +144,21 @@ describe("the inbox's unread marks", () => {
     expect((sent[0] as { pulls: { number: number }[] }).pulls.map((p) => p.number)).toEqual([1, 3]);
   });
 
+  it("mark only what the search lets through, and offer nothing when it matches none", async () => {
+    const sent = await show();
+    const find = screen.getByRole("searchbox", { name: "Find" });
+    await act(() => void fireEvent.change(find, { target: { value: "Change 3" } }));
+    await inboxOption("Mark 1 read");
+    expect((sent[0] as { pulls: { number: number }[] }).pulls.map((p) => p.number)).toEqual([3]);
+    await act(() => void fireEvent.change(find, { target: { value: "nothing like it" } }));
+    fireEvent.click(screen.getByRole("button", { name: "Inbox options" }));
+    const item = await screen.findByRole("menuitem", { name: /^Mark (all|\d+) read$/ });
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.keyDown(item, { key: "Escape" });
+    await click("Clear filters");
+    expect(unreadNumbers()).toEqual(["#1"]);
+  });
+
   it("take the mark back and say so when the server refuses", async () => {
     await show(true);
     await click("Mark #3 read");
