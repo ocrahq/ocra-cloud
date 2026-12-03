@@ -3,7 +3,7 @@ import BookOpen from "lucide-react/icons/book-open";
 import PanelLeftClose from "lucide-react/icons/panel-left-close";
 import PanelLeftOpen from "lucide-react/icons/panel-left-open";
 import Settings from "lucide-react/icons/settings";
-import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactElement, type ReactNode, useRef, useState } from "react";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { CodePlatformKind } from "../../src/shared/index.js";
 import type { Me } from "./api.js";
@@ -28,7 +28,6 @@ import {
 import {
   commandSections,
   goKeys,
-  PAGE_ICONS,
   PLACES,
   placeAs,
   routeTitle,
@@ -39,6 +38,7 @@ import { ModeSwitch, ModeWave, modeClasses } from "./ship/switch.js";
 import { useGlobalKeys } from "./shortcuts/global-keys.js";
 import { KeyCaps } from "./shortcuts/keys.js";
 import { ShortcutsDrawer } from "./shortcuts/shortcuts-drawer.js";
+import { NavIcon, SideCrumb, SideNav } from "./side-nav.js";
 import { DOCS } from "./site.js";
 import { stored, useStored } from "./stored.js";
 import { useThemeChoice } from "./theme.js";
@@ -48,11 +48,6 @@ export { routeTitle };
 
 // The signed-in frame: the icon rail of places on the ground, and the open
 // page on a panel beside it, headed by where it is and its place's tabs.
-
-function NavIcon(props: { icon: LucideIcon; size: number }) {
-  const Icon = props.icon;
-  return <Icon className="nav-icon" size={props.size} aria-hidden="true" />;
-}
 
 // Below this width the rail is a row across the top (shell.css).
 const RAIL_ROW = "(max-width: 760px)";
@@ -189,39 +184,6 @@ function Rail(props: { me: Me; place: Place | undefined; ship: ReturnType<typeof
   );
 }
 
-/** A grouped place's pages down the side of the panel (a scrolling row on a phone). */
-function SideNav(props: { me: Me; place: Place; label: string; path: string }) {
-  const nav = useRef<HTMLElement>(null);
-  // On a phone the nav is one scrolling row: keep the open page's link in view.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the open page changes
-  useEffect(() => {
-    const el = nav.current;
-    const on = el?.querySelector<HTMLElement>(".side-link.on");
-    if (!el || !on || el.scrollWidth <= el.clientWidth) return;
-    el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
-  }, [props.path]);
-  useHoverGlide(nav, ".side-link");
-  return (
-    <nav className="side-nav glide" aria-label={props.label} ref={nav}>
-      {placeGroups(props.place, props.me).map((g) => (
-        <div key={g.label} className="side-group">
-          <div className="quiet-label">{g.label}</div>
-          {g.routes.map((r) => {
-            const on = tabOn(r.path, props.path);
-            return (
-              <Link key={r.path} to={r.path} className={`side-link${on ? " on" : ""}`} current={on}>
-                <NavIcon icon={PAGE_ICONS[r.path] ?? Settings} size={16} />
-                {r.tab}
-                {r.path === "/ship" && <span className="settings-beta">Beta</span>}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
-    </nav>
-  );
-}
-
 /** A pull request as the bar names it: its repository's own name and its number. */
 function pullCrumb(path: string): string {
   const [platform, repo = "", number = ""] = matchRoute(path)?.params ?? [];
@@ -232,8 +194,8 @@ function pullCrumb(path: string): string {
 function PageBar(props: { me: Me; route: Route | undefined; path: string; ship: boolean }) {
   const id = props.route?.place;
   const place = id ? placeAs(id, props.ship) : undefined;
-  const tabs =
-    place && !placeGroups(place.id, props.me).length ? placeTabs(place.id, props.me) : [];
+  const grouped = !!id && placeGroups(id, props.me).length > 0;
+  const tabs = place && !grouped ? placeTabs(place.id, props.me) : [];
   const pull = props.route?.path.startsWith("/pull/") === true;
   // In Ship mode the inbox is the place's own page, named by the place.
   const tab = props.ship && props.route?.path === "/" ? place?.label : props.route?.tab;
@@ -241,6 +203,8 @@ function PageBar(props: { me: Me; route: Route | undefined; path: string; ship: 
   const settings = props.route?.place === "settings";
   // A page under a place leads back to it; the place's own pages only name it.
   const under = place && !tab && here !== undefined;
+  // On a phone a grouped place's home is named by its page menu alone (side-nav.css).
+  const named = here !== undefined && here !== place?.label;
   return (
     <header className="pagebar">
       <div className="pagebar-inner">
@@ -249,13 +213,25 @@ function PageBar(props: { me: Me; route: Route | undefined; path: string; ship: 
             {place.label}
           </Link>
         ) : (
-          <span className="crumb">{settings ? "Settings" : (place?.label ?? "ocra")}</span>
+          <span className={`crumb${grouped && !named ? " side-home" : ""}`}>
+            {settings ? "Settings" : (place?.label ?? "ocra")}
+          </span>
         )}
-        {here && here !== place?.label && (
-          <>
-            <span className="crumb-sep" aria-hidden="true" />
-            <span className="crumb-here">{here}</span>
-          </>
+        {grouped && id ? (
+          <SideCrumb
+            me={props.me}
+            place={id}
+            label={settings ? "Settings" : (place?.label ?? id)}
+            here={named ? here : undefined}
+            path={props.path}
+          />
+        ) : (
+          named && (
+            <>
+              <span className="crumb-sep" aria-hidden="true" />
+              <span className="crumb-here">{here}</span>
+            </>
+          )
         )}
         <span className="spacer" />
         {pull && <QueueNav path={props.path} />}

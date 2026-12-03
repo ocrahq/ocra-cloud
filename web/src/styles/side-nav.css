@@ -1,0 +1,95 @@
+/* A grouped place's pages (side-nav.tsx): a list down the side of the
+   panel; on a phone the bar's page name opens them as a menu instead of
+   a strip that scrolls sideways. */
+.side-nav {
+  position: sticky;
+  top: 56px;
+  align-self: flex-start;
+  flex: 0 0 232px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px 24px;
+}
+.side-group .quiet-label {
+  padding: 12px 8px 4px;
+}
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--ctl-h-lg);
+  padding: 0 8px;
+  border-radius: var(--r-tab);
+  color: var(--t2);
+  text-decoration: none;
+  font-weight: 500;
+}
+.side-link:hover {
+  color: var(--t1);
+}
+.side-link.on {
+  color: var(--t1);
+  background: var(--fill2);
+}
+.side-pick {
+  display: none;
+}
+@media (max-width: 760px) {
+  .side-nav,
+  .side-crumb {
+    display: none;
+  }
+  .side-home {
+    display: none;
+  }
+  .side-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    height: var(--ctl-h);
+    margin-left: -6px;
+    padding: 0 6px;
+    border-radius: var(--r-tab);
+    background: transparent;
+    color: var(--t1);
+    font: inherit;
+    font-weight: 500;
+  }
+  .side-pick svg {
+    flex: none;
+    color: var(--t3);
+    transition: rotate var(--d-fast) var(--e-std);
+  }
+  .side-pick[data-popup-open] {
+    background: var(--fill2);
+  }
+  .side-pick[data-popup-open] svg {
+    rotate: 180deg;
+  }
+  .side-pick-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.side-menu {
+  min-width: 248px;
+}
+.side-menu .nav-icon {
+  color: var(--t3);
+}
+.side-menu-on,
+.side-menu-on .nav-icon {
+  color: var(--t1);
+  font-weight: 500;
+}
+.side-menu-check {
+  color: var(--t2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-pick svg {
+    transition: none;
+  }
+}
