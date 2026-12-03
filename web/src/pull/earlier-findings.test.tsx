@@ -34,7 +34,7 @@ it("folds earlier commits' open findings, each with where it was and whether it 
   expect(details?.open).toBe(false);
   expect(screen.getByText("From earlier commits: 2 open findings, 1 outdated")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Unchecked index" }).getAttribute("href")).toBe(
-    "/reviews/r1",
+    "/reviews/r1#finding-f1",
   );
   expect(screen.getByText("src/a.ts:4–6 · ddddddd")).toBeTruthy();
   expect(screen.getByText("src/a.ts · ddddddd")).toBeTruthy();

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearCache } from "../cache.js";
 import { ReviewDetail } from "./ReviewDetail.js";
@@ -191,6 +191,28 @@ describe("a finding's fix on its review", () => {
     render(<ReviewDetail id="r1" graphs={false} />);
     expect(await screen.findByText("Thread resolved by rita")).toBeTruthy();
     expect(screen.getByText("Dismissed")).toBeTruthy();
+  });
+
+  it("brings the finding a link names into view and gives it the focus", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url === "/api/reviews/r1"
+          ? Response.json({
+              ...ofPull,
+              findings: [finding, { ...finding, id: "f2", title: "Second" }],
+            })
+          : Response.json({ error: "not_found" }, { status: 404 }),
+      ),
+    );
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    history.replaceState(null, "", "/reviews/r1#finding-f2");
+    render(<ReviewDetail id="r1" graphs={false} />);
+    const second = await screen.findByRole("heading", { name: "Second" });
+    await waitFor(() => expect(document.activeElement).toBe(second));
+    expect(scrolled.mock.contexts[0]).toBe(second.closest("li"));
+    history.replaceState(null, "", "/");
   });
 
   it("names the lines it replaces, beside the quoted code, when they could not be read", async () => {

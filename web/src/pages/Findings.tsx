@@ -26,6 +26,7 @@ import { SeverityBadge } from "../severity.js";
 import { StackTable } from "../stack-table.js";
 import { useToast } from "../toast.js";
 import { LoadError, Loading, PageHead, Seg, useAction } from "../ui.js";
+import { findingPath } from "./finding-target.js";
 import { findingsCommands } from "./findings-commands.js";
 import { filterDimensions } from "./findings-filters.js";
 
@@ -419,7 +420,7 @@ export function Findings(props: {
                       </td>
                       <td className="finding-cell">
                         <div>
-                          <Link to={`/reviews/${f.reviewId}`}>{f.title}</Link>
+                          <Link to={findingPath(f.reviewId, f.id)}>{f.title}</Link>
                         </div>
                         <div className="subtle small">
                           <span className="mono">

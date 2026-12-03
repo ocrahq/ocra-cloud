@@ -27,6 +27,7 @@ import { SeverityCounts } from "../severity.js";
 import { usePageTitle } from "../title.js";
 import { EmptyState, LoadError, Loading, PageHead, Seg } from "../ui.js";
 import { VerdictStatus } from "../verdict-status.js";
+import { useFindingTarget } from "./finding-target.js";
 import { reviewCommands } from "./review-commands.js";
 import { type Finding, FindingEvent } from "./review-finding.js";
 import { LinkedTasks } from "./review-linked-tasks.js";
@@ -99,6 +100,7 @@ export function ReviewDetail(props: { id: string; graphs: boolean }) {
     [data, severity],
   );
 
+  useFindingTarget(data !== undefined);
   const timeline = useRef<HTMLOListElement>(null);
   const cursor = useListCursor(shown.length, timeline);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
