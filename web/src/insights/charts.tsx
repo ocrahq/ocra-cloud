@@ -72,12 +72,12 @@ export function Charts(props: ChartsProps) {
             label="Acceptance by reviewer"
             max={100}
             rows={[...accepted.bars]
-              .sort((a, b) => b.rate - a.rate)
+              .sort((a, b) => b.rate - a.rate || b.decided - a.decided)
               .map((a) => ({
                 key: a.reviewer,
                 label: reviewerLabel(a.reviewer),
                 value: a.rate * 100,
-                text: `${Math.round(a.rate * 100)}%`,
+                text: `${Math.round(a.rate * a.decided)} of ${a.decided} · ${Math.round(a.rate * 100)}%`,
               }))}
           />
         )}
