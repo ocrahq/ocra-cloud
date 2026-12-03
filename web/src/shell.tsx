@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react";
 import BookOpen from "lucide-react/icons/book-open";
-import Ellipsis from "lucide-react/icons/ellipsis";
 import PanelLeftClose from "lucide-react/icons/panel-left-close";
 import PanelLeftOpen from "lucide-react/icons/panel-left-open";
 import Settings from "lucide-react/icons/settings";
@@ -12,11 +11,10 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Menu, MenuLinkItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { CodePlatformKind } from "../../src/shared/index.js";
 import type { Me } from "./api.js";
-import { AccountMenu, focusBackForKeys } from "./chrome.js";
+import { AccountMenu } from "./chrome.js";
 import { CommandMenu } from "./command-menu.js";
 import { EyesMark } from "./eyes.js";
 import { useHoverGlide, usePickedGlide } from "./glide.js";
@@ -36,12 +34,10 @@ import {
 import {
   commandSections,
   goKeys,
-  MORE_PLACES,
   PAGE_ICONS,
   PLACES,
   placeAs,
   routeTitle,
-  SHIP_PLACES,
 } from "./shell-places.js";
 import { ShipSetup } from "./ship/setup.js";
 import { useShip } from "./ship/state.js";
@@ -123,40 +119,6 @@ function RailLink(props: {
   );
 }
 
-/** Ship mode's last place: the places its rail leaves out, in a menu. */
-function MorePlaces(props: { place: Place | undefined; row: boolean; open: boolean }) {
-  const on = props.place !== undefined && MORE_PLACES.includes(props.place);
-  return (
-    <Menu>
-      <RailTip label="More" open={props.open}>
-        <MenuTrigger className={`rail-link${on ? " on" : ""}`} aria-label="More">
-          <NavIcon icon={Ellipsis} size={20} />
-          <span className="rail-label">More</span>
-        </MenuTrigger>
-      </RailTip>
-      <MenuPopup
-        side={props.row ? "bottom" : "right"}
-        align="start"
-        sideOffset={8}
-        finalFocus={focusBackForKeys}
-      >
-        {MORE_PLACES.map((id) => {
-          const p = placeAs(id, true);
-          if (!p) return null;
-          const keys = goKeys(id);
-          return (
-            <MenuLinkItem key={id} render={<Link to={placeHome(id)} />}>
-              <NavIcon icon={p.icon} size={16} />
-              <span className="grow">{p.label}</span>
-              {keys && <KeyCaps keys={keys} className="menu-key" />}
-            </MenuLinkItem>
-          );
-        })}
-      </MenuPopup>
-    </Menu>
-  );
-}
-
 function Rail(props: { me: Me; place: Place | undefined; ship: ReturnType<typeof useShip> }) {
   const row = useRailRow();
   const [open, setOpen] = useStored(
@@ -167,7 +129,6 @@ function Rail(props: { me: Me; place: Place | undefined; ship: ReturnType<typeof
   const nav = useRef<HTMLElement>(null);
   useHoverGlide(nav, ".rail-link");
   const { ship } = props.ship;
-  const places = ship ? SHIP_PLACES : PLACES.map((p) => p.id);
   const toggleLabel = open ? "Collapse sidebar" : "Expand sidebar";
   return (
     <TooltipProvider delay={300}>
@@ -181,7 +142,7 @@ function Rail(props: { me: Me; place: Place | undefined; ship: ReturnType<typeof
               <span className="rail-label">ocra</span>
             </Link>
           )}
-          {places.map((id) => {
+          {PLACES.map(({ id }) => {
             const p = placeAs(id, ship);
             return (
               p && (
@@ -197,7 +158,6 @@ function Rail(props: { me: Me; place: Place | undefined; ship: ReturnType<typeof
               )
             );
           })}
-          {ship && <MorePlaces place={props.place} row={row} open={open} />}
           <span className="rail-gap" />
           <FeedBell
             tip={(label, control) => (

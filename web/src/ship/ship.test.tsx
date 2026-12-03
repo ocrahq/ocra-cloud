@@ -161,14 +161,21 @@ describe("the mode switch", () => {
 });
 
 describe("the rail in Ship mode", () => {
-  it("leads with pull requests and repositories, and keeps the rest under More", async () => {
+  it("keeps Classic's places in Classic's order, the inbox named Pull requests", async () => {
     history.replaceState(null, "", "/");
     server({ mode: "ship", setUp: true });
     frame();
-    expect(await screen.findByRole("link", { name: /Pull requests/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Repositories/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /Insights/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /More/ })).toBeTruthy();
+    await screen.findByRole("link", { name: /Pull requests/ });
+    const rail = screen.getByRole("navigation", { name: "Console" });
+    const places = [...rail.querySelectorAll(".rail-link .rail-label")].map((l) => l.textContent);
+    expect(places.slice(0, 5)).toEqual([
+      "Pull requests",
+      "Reviews",
+      "Findings",
+      "Repositories",
+      "Insights",
+    ]);
+    expect(screen.queryByRole("button", { name: /More/ })).toBeNull();
   });
 });
 
