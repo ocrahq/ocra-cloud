@@ -13,12 +13,14 @@ import type {
   PullCiJob,
   PullCiRerunAnswer,
   PullCiView,
+  ReadinessItem,
 } from "../../../src/shared/index.js";
 import { api, why } from "../api.js";
 import { count, elapsed } from "../format.js";
 import { useAction, useLoad, usePoll } from "../ui.js";
 import { CiLogDrawer } from "./ci-log.js";
-import { Tally } from "./tally.js";
+import { RequirementRow } from "./readiness-box.js";
+import { SourceFrame } from "./source-frame.js";
 
 // The pull request's CI on its head, read live from the platform: failed
 // jobs first with their failed step and what the fix loop made of them,
@@ -102,7 +104,7 @@ function Job(props: { job: PullCiJob; onOpen?: (() => void) | undefined }) {
   );
 }
 
-export function CiBox(props: { pull: Pull; head: string }) {
+export function CiBox(props: { pull: Pull; head: string; row?: ReadinessItem | undefined }) {
   const q = new URLSearchParams({ ...props.pull, number: String(props.pull.number) }).toString();
   const { data, reload } = useLoad(() => api<PullCiView>(`/pulls/ci?${q}`), [q, props.head]);
   const [open, setOpen] = useState<PullCiJob | null>(null);
@@ -126,7 +128,7 @@ export function CiBox(props: { pull: Pull; head: string }) {
     );
     reload();
   });
-  if (!data || jobs.length === 0) return null;
+  if (!data || jobs.length === 0) return props.row ? <RequirementRow item={props.row} /> : null;
   const passed = jobs.filter((j) => j.state === "passed").length;
   const standing =
     failed.length > 0
@@ -141,19 +143,13 @@ export function CiBox(props: { pull: Pull; head: string }) {
     other > 0 && `${other} other`,
   ].filter(Boolean);
   return (
-    <section className="card card-pad stack ci-box" aria-label="CI">
-      <div className="row-gap checks-head">
-        <h2 className="card-title grow">CI</h2>
-        <Status tone={standing.tone}>{standing.text}</Status>
-      </div>
-      <Tally
-        label={`${passed} of ${jobs.length} passed`}
-        parts={[
-          { tone: "ok", n: passed },
-          { tone: "err", n: failed.length },
-          { tone: "wait", n: jobs.length - passed - failed.length },
-        ]}
-      />
+    <SourceFrame
+      row={props.row}
+      name="CI"
+      className="ci-box"
+      status={<Status tone={standing.tone}>{standing.text}</Status>}
+      short={failed.length > 0 ? `CI, ${failed.length} failed` : `CI ${passed}/${jobs.length}`}
+    >
       {failed.length > 0 && (
         <ul className="check-results">
           {failed.map((j) => (
@@ -196,6 +192,6 @@ export function CiBox(props: { pull: Pull; head: string }) {
       )}
       {data.more && <span className="subtle small">The platform listed more jobs than these.</span>}
       {open && <CiLogDrawer pull={props.pull} job={open} onClose={() => setOpen(null)} />}
-    </section>
+    </SourceFrame>
   );
 }

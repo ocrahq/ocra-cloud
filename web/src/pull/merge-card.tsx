@@ -20,8 +20,7 @@ import { MergeWhenReady } from "./merge-when-ready.js";
 /**
  * Merging in one place, behind one button: merge now, or merge when ready
  * while something is known to be in the way. The method and the other of
- * the two are in the menu beside it. Merging now names its method on the
- * button; arming says it under it.
+ * the two are in the menu beside it, and the method is named under it.
  */
 export function MergeCard(props: {
   data: PullFilesView;
@@ -32,6 +31,8 @@ export function MergeCard(props: {
   unmet: boolean;
   /** Whether it conflicts with its base: merge now waits until that is resolved. */
   conflicts: boolean;
+  /** Whether more than one step stands before the merge: arming it is not the next thing to do. */
+  far: boolean;
   onDone: (o: PullActionOutcome) => void;
 }) {
   const { data, pull } = props;
@@ -57,8 +58,20 @@ export function MergeCard(props: {
       </MenuItem>
     </>
   );
+  if (props.far)
+    return (
+      <MergeWhenReady
+        pull={pull}
+        head={data.head}
+        method={method}
+        label={label}
+        arm={false}
+        options={options}
+        compact
+      />
+    );
   return (
-    <section className="card card-pad stack" aria-label="Merge">
+    <section className="card card-pad stack pull-merge-quiet" aria-label="Merge">
       {now && (
         <MergeNow
           data={data}
@@ -67,6 +80,7 @@ export function MergeCard(props: {
           primary={props.ready}
           conflicts={props.conflicts}
           options={options}
+          compact={!props.ready}
           onDone={props.onDone}
         />
       )}
@@ -77,8 +91,8 @@ export function MergeCard(props: {
         label={label}
         arm={!now}
         options={options}
+        compact
       />
-      {!now && <span className="subtle small">{label[method]}</span>}
     </section>
   );
 }

@@ -30,7 +30,7 @@
 }
 .drawer-head h2 {
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: 500;
 }
 .drawer-body {
   flex: 1;

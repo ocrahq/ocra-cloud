@@ -27,7 +27,7 @@ import { useAction, useLoad, usePoll } from "../ui.js";
 const STATE: Record<PullReviewJobView["state"], string> = {
   queued: "A review of this head is queued",
   running: "ocra is reviewing this head",
-  done: "ocra reviewed this head",
+  done: "Reviewed this head",
   failed: "The review of this head failed",
 };
 
@@ -129,11 +129,11 @@ export function ReviewNowBox(props: {
     <div className="stack">
       <span className={ofHead?.state === "failed" ? "error small" : "subtle small"} role="status">
         {ofHead
-          ? `${STATE[ofHead.state]}, asked ${ago(ofHead.queuedAt)}.`
+          ? `${STATE[ofHead.state]}${ofHead.state === "done" ? "" : ", asked"} ${ago(ofHead.queuedAt)}.`
           : moved
             ? movedSince(moved)
             : job
-              ? `The last review here was of ${job.head.slice(0, 7)}, before the newest commits.`
+              ? `Last reviewed ${job.head.slice(0, 7)} ${ago(job.queuedAt)}, before the newest commits.`
               : "ocra has not reviewed this pull request on this server."}
       </span>
       {ofHead?.state === "running" && data.live && (
@@ -151,7 +151,7 @@ export function ReviewNowBox(props: {
         <Button
           type="button"
           variant="outline"
-          className="grow"
+          size="sm"
           disabled={active}
           loading={ask.busy}
           onClick={send}
@@ -160,10 +160,10 @@ export function ReviewNowBox(props: {
         </Button>
         <Menu>
           <MenuTrigger
-            render={<Button type="button" variant="ghost" disabled={active} />}
+            render={<Button type="button" variant="ghost" size="sm" disabled={active} />}
             aria-label={`Depth of this review: ${DEPTH[depth].name}`}
           >
-            {DEPTH[depth].name}
+            <span className="subtle">Depth:</span> {DEPTH[depth].name}
             <ChevronDown aria-hidden="true" />
           </MenuTrigger>
           <MenuPopup align="start">

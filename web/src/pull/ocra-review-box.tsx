@@ -1,11 +1,17 @@
+import ChevronRight from "lucide-react/icons/chevron-right";
 import type { ReactNode } from "react";
 import { Status } from "@/components/status";
-import type { PullDescriptionDraftView } from "../../../src/shared/index.js";
+import type { PullDescriptionDraftView, ReadinessItem } from "../../../src/shared/index.js";
 import { ago, count } from "../format.js";
 import { Link } from "../router.js";
+import { RequirementRow } from "./readiness-box.js";
+import { SourceFrame } from "./source-frame.js";
 
 // Where ocra's review of this pull request stands, and the way into it: the
 // review of the head on the page when there is one, else the newest.
+
+/** Its row on a repository whose readiness does not read its findings: it decides nothing. */
+export const UNGATED: ReadinessItem = { kind: "critical_findings", state: "unknown", detail: "" };
 
 export function OcraReviewBox(props: {
   /** The stored review, as the description's draft names it; undefined until read. */
@@ -16,9 +22,14 @@ export function OcraReviewBox(props: {
   children?: ReactNode;
   /** Open findings of earlier heads, folded. */
   earlier?: ReactNode;
+  /** The requirement of merge readiness its findings decide, drawn as that row. */
+  row?: ReadinessItem | undefined;
+  /** The row's name when it decides no requirement. */
+  label?: string | undefined;
 }) {
   const { review } = props;
-  if (review === undefined) return null;
+  if (review === undefined)
+    return props.row ? <RequirementRow item={props.row} label={props.label} /> : null;
   const unfinished = review?.current === true && !review.complete;
   const standing = !review?.current
     ? { text: "Out of date", tone: "quiet" as const }
@@ -26,11 +37,21 @@ export function OcraReviewBox(props: {
       ? { text: "Incomplete", tone: "warn" as const }
       : { text: "Reviewed", tone: "ok" as const };
   return (
-    <section className="card card-pad stack" aria-label="ocra review">
-      <div className="row-gap checks-head">
-        <h2 className="card-title grow">ocra review</h2>
-        {review && <Status tone={standing.tone}>{standing.text}</Status>}
-      </div>
+    <SourceFrame
+      row={props.row}
+      label={props.label}
+      name="ocra review"
+      title={
+        review ? (
+          <Link to={`/reviews/${review.id}`} className="title-link">
+            ocra review
+            <ChevronRight size={14} aria-hidden="true" />
+          </Link>
+        ) : undefined
+      }
+      status={review && <Status tone={standing.tone}>{standing.text}</Status>}
+      short={review ? `ocra · ${standing.text}` : "ocra · Not reviewed"}
+    >
       {review && unfinished && (
         <span className="subtle small">
           The review of this head {ago(review.createdAt)} left files unreviewed, so it is not a
@@ -40,8 +61,8 @@ export function OcraReviewBox(props: {
       {review && !unfinished && !props.children && (
         <span className="subtle small">
           {review.current
-            ? `ocra reviewed this head ${ago(review.createdAt)}.`
-            : `The newest review is of ${review.head.slice(0, 7)}, before the latest commits.`}
+            ? `Reviewed this head ${ago(review.createdAt)}.`
+            : `Last reviewed ${review.head.slice(0, 7)}, before the newest commits.`}
         </span>
       )}
       {!review && !props.children && (
@@ -55,11 +76,11 @@ export function OcraReviewBox(props: {
         <span className="small">{count(props.open, "open finding")} on the diff below.</span>
       )}
       {props.earlier}
-      {review && (
-        <Link to={`/reviews/${review.id}`} className="status-link">
+      {review && props.row && (
+        <Link to={`/reviews/${review.id}`} className="small">
           Open the review
         </Link>
       )}
-    </section>
+    </SourceFrame>
   );
 }

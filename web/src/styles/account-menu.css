@@ -34,7 +34,7 @@
   background: var(--fill2);
   color: var(--t2);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
 }
 .account-menu {

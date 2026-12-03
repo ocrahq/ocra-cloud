@@ -8,16 +8,6 @@ import { PULL_NOUN } from "../platform-names.js";
 import { Link } from "../router.js";
 import { LoadError, Loading } from "../ui.js";
 
-/** Where the pull request lives, on the quiet line its page opens with. */
-function Where(props: { platform: CodePlatformKind; where: string }) {
-  return (
-    <p className="pull-where">
-      <PlatformMark platform={props.platform} size={14} />
-      {props.where}
-    </p>
-  );
-}
-
 /**
  * The page while its files are read, in the frame it lands in: the head,
  * then the overview beside the rail, so nothing moves when it arrives.
@@ -25,7 +15,6 @@ function Where(props: { platform: CodePlatformKind; where: string }) {
 export function PullLoading(props: { platform: CodePlatformKind; where: string }) {
   return (
     <>
-      <Where {...props} />
       <div className="pull-head">
         <h1 className="sr-only">{props.where}</h1>
         <div className="skeleton pull-head-skeleton" aria-hidden="true">

@@ -88,7 +88,7 @@ describe("the AI review card on a pull request", () => {
   it("forces a second review of a head already reviewed", async () => {
     const sent = serve(job());
     render(<ReviewNowBox pull={pull} head={HEAD} />);
-    expect(await screen.findByText(/ocra reviewed this head/)).toBeTruthy();
+    expect(await screen.findByText(/Reviewed this head/)).toBeTruthy();
     await act(async () => void fireEvent.click(button("Review again")));
     expect(sent).toEqual([{ ...pull, force: true }]);
   });
@@ -96,7 +96,9 @@ describe("the AI review card on a pull request", () => {
   it("says when the last review was of an older head, and does not force the new one", async () => {
     const sent = serve(job({ head: "b".repeat(40) }));
     render(<ReviewNowBox pull={pull} head={HEAD} />);
-    expect(await screen.findByText(/was of bbbbbbb, before the newest commits/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Last reviewed bbbbbbb .*, before the newest commits/),
+    ).toBeTruthy();
     await act(async () => void fireEvent.click(button("Review now")));
     expect(sent).toEqual([{ ...pull, force: false }]);
   });
@@ -173,12 +175,12 @@ describe("the AI review card on a pull request", () => {
     expect(reviewed).not.toHaveBeenCalled();
     serve(job());
     await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
-    expect(await screen.findByText(/ocra reviewed this head/)).toBeTruthy();
+    expect(await screen.findByText(/Reviewed this head/)).toBeTruthy();
     expect(reviewed).toHaveBeenCalledOnce();
     cleanup();
     const before = vi.fn();
     render(<ReviewNowBox pull={pull} head={HEAD} onReviewed={before} />);
-    expect(await screen.findByText(/ocra reviewed this head/)).toBeTruthy();
+    expect(await screen.findByText(/Reviewed this head/)).toBeTruthy();
     expect(before).not.toHaveBeenCalled();
   });
 });

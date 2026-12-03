@@ -46,11 +46,12 @@ export function ThreadsPanel(props: {
             .join(" · ")}
         </span>
       </div>
-      <ul className="thread-list">
+      <ul className="thread-index">
         {threads.map((t) => (
           <ThreadItem
             key={t.id}
             t={t}
+            indexed
             picked={picked}
             blocked={picks.blocked(t)}
             toggle={picks.toggle}

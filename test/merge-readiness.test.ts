@@ -254,6 +254,27 @@ describe("merge readiness on GitHub", () => {
     ]);
   });
 
+  it("waits for a review of the head when ocra's last review is of an earlier one", async () => {
+    githubPull({ rule: null, protection: NOT_PROTECTED, decision: null });
+    const a = await signInWithGithub();
+    const data = scoped(db, await accountId());
+    const earlier = "e".repeat(40);
+    const { reviewersDropped: _, ...row } = reviewRow(
+      reviewUploadSchema.parse({
+        ...upload("run-earlier", []),
+        pullRequest: { repository: "https://github.com/octo/api", number: 7, headSha: earlier },
+      }),
+    );
+    const stored = await data.insertReview(row, [], { dailyUploads: 10, maxFindings: 10 });
+    if (stored.outcome !== "stored") throw new Error(stored.outcome);
+    const view = await readiness(a.send, "platform=github&repo=octo/api&number=7");
+    expect(byKind(view).critical_findings).toEqual([
+      "pending",
+      `Not reviewed at this head; ocra last reviewed ${earlier.slice(0, 7)}`,
+    ]);
+    expect(view.ready).not.toBe("met");
+  });
+
   it("lists nothing for a merged pull request and refuses a bad reference", async () => {
     githubPull({ state: "MERGED" });
     const a = await signInWithGithub();

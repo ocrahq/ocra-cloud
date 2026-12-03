@@ -327,7 +327,7 @@ function SettingsNav(props: { me: Me; path: string }) {
 /** A pull request as the bar names it: its repository's own name and its number. */
 function pullCrumb(path: string): string {
   const [platform, repo = "", number = ""] = matchRoute(path)?.params ?? [];
-  return `${repo.slice(repo.lastIndexOf("/") + 1)} ${pullNumber(platform as CodePlatformKind, number)}`;
+  return `${repo} ${pullNumber(platform as CodePlatformKind, number)}`;
 }
 
 /** The bar over the page: the place, and its tabs when it has more than one. */

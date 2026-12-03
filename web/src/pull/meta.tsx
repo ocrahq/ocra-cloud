@@ -5,14 +5,9 @@ import { ago, count } from "../format.js";
 import { PersonMark } from "../person-mark.js";
 
 // The line under a pull request's title: where it stands, who opened it, what it merges into
-// what, how much it changes, when it last moved, and who is asked to review it.
+// what, how much it changes, when it last moved.
 
-export function PullMeta(props: {
-  data: PullFilesView;
-  status?: ReactNode;
-  /** Last, since it is read after the rest: nothing before it moves when it comes. */
-  reviewers?: ReactNode;
-}) {
+export function PullMeta(props: { data: PullFilesView; status?: ReactNode }) {
   const { data } = props;
   const add = data.files.reduce((n, f) => n + f.additions, 0);
   const del = data.files.reduce((n, f) => n + f.deletions, 0);
@@ -40,12 +35,11 @@ export function PullMeta(props: {
           head <span className="mono">{data.head.slice(0, 7)}</span>
         </span>
       )}
-      <span className="pull-size">
+      <a className="pull-size" href="#code">
         {count(data.files.length, "file")} <span className="add-n">+{add}</span>{" "}
         <span className="del-n">−{del}</span>
-      </span>
+      </a>
       {data.updatedAt && <span>Updated {ago(data.updatedAt)}</span>}
-      {props.reviewers}
     </div>
   );
 }

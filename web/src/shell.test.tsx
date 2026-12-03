@@ -187,6 +187,6 @@ describe("the page bar", () => {
         <p>page</p>
       </Frame>,
     );
-    expect(document.querySelector(".crumb-here")?.textContent).toBe("api #7");
+    expect(document.querySelector(".crumb-here")?.textContent).toBe("octo/api #7");
   });
 });

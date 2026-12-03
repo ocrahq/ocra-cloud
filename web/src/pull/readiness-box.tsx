@@ -1,5 +1,5 @@
 import Clock from "lucide-react/icons/clock";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Status } from "@/components/status";
 import type {
   CodeOwnerGroupView,
@@ -12,7 +12,6 @@ import { api } from "../api.js";
 import { count } from "../format.js";
 import { CloseGlyph, DoneGlyph } from "../glyphs.js";
 import { useLoad } from "../ui.js";
-import { Tally } from "./tally.js";
 
 // What still stands between this pull request and its merge, one line per
 // requirement, read live as the user. A requirement the user's token cannot
@@ -101,83 +100,129 @@ export function useReadiness(
 /** What is in the way first: it is what the user came to find. */
 const ORDER: ReadinessState[] = ["unmet", "pending", "unknown", "met"];
 
-function Item(props: { item: ReadinessItem; view: PullReadinessView }) {
-  const { item: i, view } = props;
-  return (
-    <li className={i.state === "unknown" ? "readiness-unread" : undefined}>
+/**
+ * One requirement on one line: its mark, its name, and on the right what decides it.
+ * Why it is not met, and the source behind it, open in place under it.
+ */
+export function RequirementRow(props: {
+  item: ReadinessItem;
+  /** Shown in the requirement's name's place: a source that is no requirement yet. */
+  label?: string | undefined;
+  /** What decides it, at the row's end: "CI 3/3", ocra's standing. */
+  tag?: ReactNode;
+  children?: ReactNode;
+}) {
+  const { item: i } = props;
+  const why = i.state !== "met" && i.detail ? i.detail : null;
+  const line = (
+    <>
       <Mark state={i.state} />
-      <div>
-        <div>{LABEL[i.kind]}</div>
-        <div className="subtle small">{i.detail}</div>
-        {i.kind === "code_owners" && view.codeOwners.length > 0 && (
-          <Owners groups={view.codeOwners} />
-        )}
-        {i.kind === "approvals" && view.staleApprovals.length > 0 && (
-          <div className="subtle small">
-            Approved an earlier head: {view.staleApprovals.join(", ")}
-          </div>
-        )}
-      </div>
+      <span className="req-label">{props.label ?? LABEL[i.kind]}</span>
+      {props.tag && <span className="req-tag subtle small">{props.tag}</span>}
+    </>
+  );
+  const cls = `req${i.state === "unknown" ? " readiness-unread" : ""}`;
+  if (!props.children && !why) {
+    return (
+      <li className={cls} title={i.detail || undefined}>
+        <div className="req-row">
+          {line}
+          <span className="fold-room" aria-hidden="true" />
+        </div>
+      </li>
+    );
+  }
+  return (
+    <li className={cls}>
+      <details className="req-fold">
+        <summary className="req-row" title={why ? undefined : i.detail || undefined}>
+          {line}
+          <span className="fold" aria-hidden="true" />
+        </summary>
+        <div className="req-body">
+          {why && <span className="subtle small">{why}</span>}
+          {props.children}
+        </div>
+      </details>
     </li>
   );
 }
 
+function Item(props: { item: ReadinessItem; view: PullReadinessView }) {
+  const { item: i, view } = props;
+  const owners = i.kind === "code_owners" && view.codeOwners.length > 0;
+  const stale = i.kind === "approvals" && view.staleApprovals.length > 0;
+  return (
+    <RequirementRow item={i}>
+      {owners || stale ? (
+        <>
+          {owners && <Owners groups={view.codeOwners} />}
+          {stale && (
+            <div className="subtle small">
+              Approved an earlier head: {view.staleApprovals.join(", ")}
+            </div>
+          )}
+        </>
+      ) : undefined}
+    </RequirementRow>
+  );
+}
+
+/** A requirement's source, drawn as its row: CI for required checks, ocra for critical findings. */
+export type Sources = Partial<Record<ReadinessKind, (item: ReadinessItem) => ReactNode>>;
+
 export function ReadinessBox(props: {
   view: PullReadinessView | undefined;
+  sources?: Sources;
+  /** Rows after the requirements: a source that decides none yet. */
+  extra?: ReactNode;
+  /** The merge, right under the list it follows from. */
+  action?: ReactNode;
   /** What the user can do about it here: updating a branch that fell behind. */
   children?: ReactNode;
 }) {
   const data = props.view;
   if (!data?.ready) return null;
   const items = ORDER.flatMap((state) => data.items.filter((i) => i.state === state));
-  const open = items.filter((i) => i.state !== "met");
-  const met = items.filter((i) => i.state === "met");
-  const unread = data.items.filter((i) => i.state === "unknown").length;
+  const met = items.filter((i) => i.state === "met").length;
+  const rows = (
+    <ul className="req-list">
+      {items.map((i) => {
+        const source = props.sources?.[i.kind];
+        return source ? (
+          <Fragment key={i.kind}>{source(i)}</Fragment>
+        ) : (
+          <Item key={i.kind} item={i} view={data} />
+        );
+      })}
+      {props.extra}
+    </ul>
+  );
   return (
     <section className="card card-pad stack" aria-label="Merge readiness">
       <div className="row-gap checks-head">
         <h2 className="card-title grow">Merge readiness</h2>
-        {/* The page's head carries the standing; here it is said only when the head is silent. */}
         {data.ready === "unknown" ? (
           <Status tone="quiet">Nothing in the way</Status>
         ) : (
           <span className="subtle small">
-            {met.length} of {data.items.length} met
+            {met} of {data.items.length} met
           </span>
         )}
       </div>
-      <Tally
-        label={`${met.length} of ${data.items.length} met`}
-        parts={[
-          { tone: "ok", n: met.length },
-          { tone: "err", n: items.filter((i) => i.state === "unmet").length },
-          {
-            tone: "wait",
-            n: items.filter((i) => i.state === "pending" || i.state === "unknown").length,
-          },
-        ]}
-      />
-      {open.length > 0 && (
-        <ul className="check-results">
-          {open.map((i) => (
-            <Item key={i.kind} item={i} view={data} />
-          ))}
-        </ul>
-      )}
-      {met.length > 0 && (
+      {data.ready === "met" && props.action}
+      {data.ready === "met" ? (
         <details className="readiness-met">
           <summary className="subtle small">
             <span className="fold" aria-hidden="true" />
-            {open.length === 0 ? `All ${met.length} met` : `${met.length} met`}
-            {unread > 0 && `, ${unread} not readable with your sign-in`}
+            All {met} requirements met
           </summary>
-          <ul className="check-results">
-            {met.map((i) => (
-              <Item key={i.kind} item={i} view={data} />
-            ))}
-          </ul>
+          {rows}
         </details>
+      ) : (
+        rows
       )}
+      {data.ready !== "met" && props.action}
       {props.children}
       {data.otherRules.length > 0 && (
         <span className="subtle small">

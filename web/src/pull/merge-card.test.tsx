@@ -12,7 +12,7 @@ const HEAD = "a".repeat(40);
 const pull = { platform: "github" as const, repo: "octo/api", number: 7 };
 const data = { head: HEAD, mergeMethods: ["squash", "rebase"] } as unknown as PullFilesView;
 
-function show(standing: { ready: boolean; unmet: boolean }) {
+function show(standing: { ready: boolean; unmet: boolean; far?: boolean }) {
   const sent: { url: string; body: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -23,7 +23,15 @@ function show(standing: { ready: boolean; unmet: boolean }) {
     }),
   );
   render(
-    <MergeCard data={data} pull={pull} {...standing} conflicts={false} onDone={() => undefined} />,
+    <MergeCard
+      data={data}
+      pull={pull}
+      ready={standing.ready}
+      unmet={standing.unmet}
+      conflicts={false}
+      far={standing.far ?? false}
+      onDone={() => undefined}
+    />,
   );
   return sent;
 }
@@ -35,24 +43,24 @@ const pick = async (role: string, name: string) => {
 };
 
 describe("the merge card", () => {
-  it("offers one button: merge when ready while something is in the way, its method under it, with merging now in its menu", async () => {
+  it("offers one button: merge when ready while something is in the way, with merging now in its menu", async () => {
     show({ ready: false, unmet: true });
     expect(await screen.findByRole("button", { name: "Merge when ready" })).toBeTruthy();
-    expect(button("Squash and merge")).toBeNull();
-    expect(screen.getByText("Squash and merge")).toBeTruthy();
+    expect(button("Merge")).toBeNull();
     await pick("menuitem", "Merge now instead");
-    expect(button("Squash and merge")).toBeTruthy();
+    expect(button("Merge")).toBeTruthy();
     expect(button("Merge when ready")).toBeNull();
   });
 
-  it("merges now, in green and named by its method alone, once nothing is in the way, by the method picked in the menu", async () => {
+  it("merges now in green once nothing is in the way, its method under it, by the method picked in the menu", async () => {
     const sent = show({ ready: true, unmet: false });
-    expect(button("Squash and merge")?.className).toContain("bg-(--go)");
-    expect(screen.getAllByText("Squash and merge")).toHaveLength(1);
+    expect(button("Merge")?.className).toContain("bg-(--go)");
+    expect(screen.getByText("Squash and merge")).toBeTruthy();
     expect(button("Merge when ready")).toBeNull();
     await pick("menuitemradio", "Rebase and merge");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-    fireEvent.click(await screen.findByRole("button", { name: "Rebase and merge" }));
+    expect(await screen.findByText("Rebase and merge", { selector: ".merge-method" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Merge" }));
     await act(
       async () =>
         void fireEvent.click(screen.getByRole("button", { name: "Confirm: rebase and merge" })),
@@ -62,8 +70,15 @@ describe("the merge card", () => {
     ]);
   });
 
+  it("leaves arming the merge out while more than one step stands before it", async () => {
+    show({ ready: false, unmet: true, far: true });
+    await act(async () => {});
+    expect(button("Merge when ready")).toBeNull();
+    expect(button("Merge")).toBeNull();
+  });
+
   it("merges now without green while its readiness cannot say", () => {
     show({ ready: false, unmet: false });
-    expect(button("Squash and merge")?.className).not.toContain("bg-(--go)");
+    expect(button("Merge")?.className).not.toContain("bg-(--go)");
   });
 });

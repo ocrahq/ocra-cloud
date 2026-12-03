@@ -115,7 +115,9 @@ describe("the review threads panel", () => {
     cleanup();
     await show("github", [thread("R", "src/a.ts", { resolved: true })]);
     expect(screen.getByText("1 resolved")).toBeTruthy();
-    expect(screen.getByText("1 comment")).toBeTruthy();
+    expect(document.querySelector(".thread-row.is-resolved details")?.hasAttribute("open")).toBe(
+      false,
+    );
     expect(screen.queryByRole("button", { name: /^Commit/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Reopen" })).toBeTruthy();
   });
@@ -143,7 +145,7 @@ describe("the review threads panel", () => {
 
   it("shows a reply the moment Mod+Enter sends it, and gives the words back if refused", async () => {
     const sent = await writes([thread("A", "src/a.ts")]);
-    fireEvent.click(screen.getByRole("button", { name: "Reply" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reply…" }));
     const box = screen.getByRole("textbox", { name: "Reply" });
     fireEvent.change(box, { target: { value: "Fixed in the next commit" } });
     fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
@@ -159,11 +161,11 @@ describe("the review threads panel", () => {
 
   it("keeps an unsent reply when Escape closes the box", async () => {
     await writes([thread("A", "src/a.ts")]);
-    fireEvent.click(screen.getByRole("button", { name: "Reply" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reply…" }));
     const box = screen.getByRole("textbox", { name: "Reply" });
     fireEvent.change(box, { target: { value: "Half a thought" } });
     fireEvent.keyDown(box, { key: "Escape" });
-    fireEvent.click(screen.getByRole("button", { name: "Continue reply" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue reply…" }));
     expect((screen.getByRole("textbox", { name: "Reply" }) as HTMLTextAreaElement).value).toBe(
       "Half a thought",
     );

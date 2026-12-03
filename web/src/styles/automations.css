@@ -35,7 +35,7 @@
   padding: 12px 0 0;
 }
 .rule-actions .label {
-  font-weight: 600;
+  font-weight: 500;
   font-size: var(--text-md);
 }
 .rule-action {

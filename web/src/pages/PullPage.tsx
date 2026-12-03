@@ -7,6 +7,7 @@ import type {
   PullActionOutcome,
   PullDescriptionDraftView,
   PullFilesView,
+  ReadinessItem,
 } from "../../../src/shared/index.js";
 import { api } from "../api.js";
 import { useRead } from "../cache.js";
@@ -15,14 +16,13 @@ import { ResolveConflicts } from "../fixes/resolve-conflicts.js";
 import { useFixesRead } from "../fixes/use-fixes.js";
 import { useBeside } from "../inbox/queue.js";
 import { usePageCommands } from "../page-commands.js";
-import { PlatformMark } from "../platform-mark.js";
 import { pullNumber } from "../platform-names.js";
 import { PullBatch } from "../pull/batch.js";
 import { SinceBar, sinceFiles, useSince } from "../pull/changes-since.js";
 import { ChecksBox } from "../pull/checks-box.js";
 import { CiBox } from "../pull/ci-box.js";
 import { useClearance } from "../pull/clearance.js";
-import { MERGE_ID, pullCommands } from "../pull/commands.js";
+import { pullCommands } from "../pull/commands.js";
 import { CompactBar } from "../pull/compact-bar.js";
 import { commentsByFile, conversationOf, jumpOf } from "../pull/conversation.js";
 import { ConversationColumn, useConversationOpen } from "../pull/conversation-column.js";
@@ -40,24 +40,22 @@ import { treeOrder } from "../pull/file-tree.js";
 import { NoFileShown } from "../pull/file-view-menu.js";
 import { useFileViews, useSameList } from "../pull/file-views.js";
 import { usePullFindings } from "../pull/findings.js";
-import { GenerateBox } from "../pull/generate-box.js";
+import { GenerateStatus, useGenerate } from "../pull/generate-box.js";
 import { useHeadMoved } from "../pull/head-moved.js";
-import { JumpToCode } from "../pull/jump-to-code.js";
 import { LabelsBox } from "../pull/labels-box.js";
 import { usePullLive } from "../pull/live.js";
-import { MergeCard } from "../pull/merge-card.js";
 import { MergeStep } from "../pull/merge-now.js";
+import { MergeSlot } from "../pull/merge-slot.js";
 import { PullMeta } from "../pull/meta.js";
 import { PullMoreMenu } from "../pull/more-menu.js";
 import { OcraCommands } from "../pull/ocra-commands.js";
-import { OcraReviewBox } from "../pull/ocra-review-box.js";
+import { OcraReviewBox, UNGATED } from "../pull/ocra-review-box.js";
 import { PullFailed, PullLoading } from "../pull/opening.js";
 import { DONE, type Done, OUTCOME } from "../pull/outcome.js";
 import { PullPageNotes } from "../pull/page-notes.js";
 import { pullPath } from "../pull/path.js";
 import { PeopleCard, usePullPeople } from "../pull/people.js";
 import { AskOcraButton, AskOcraDrawer } from "../pull/pull-chat.js";
-import { QueueBox } from "../pull/queue-box.js";
 import { ReadinessBox, useReadiness } from "../pull/readiness-box.js";
 import { ReviewBox } from "../pull/review-box.js";
 import { ReviewNowBox } from "../pull/review-now-box.js";
@@ -154,6 +152,8 @@ export function PullPage(props: {
   );
   const readDescription = description.reload;
   const { ship } = useShip(props.runner === true);
+  const live = data !== undefined && data.state !== "merged" && data.state !== "closed";
+  const generate = useGenerate(ref, head, props.runner === true && live);
   const reviewed = useCallback(() => {
     readDescription();
     readFindings();
@@ -256,53 +256,81 @@ export function PullPage(props: {
     queues ? queue.data?.entry === null : data.mergeMethods.length > 0,
   );
   const status = (
-    <PullStatus state={data.state} view={readiness} queued={queue.data?.entry?.state ?? null} />
+    <PullStatus
+      state={data.state}
+      view={readiness}
+      queued={queue.data?.entry?.state ?? null}
+      awaiting={!own}
+    />
   );
   const reviewers = <ReviewerStack view={people.data} />;
+  // One filled button on the page: the head's next step, or the merge beside what it waits on.
+  const reviewStep =
+    data.verdicts.length > 0 &&
+    (pending.length > 0 || data.state === "merged" || (step === "review" && !settled && !own));
   const actions = (
     <>
       <AskOcraButton onOpen={() => setAsking(true)} />
-      {data.verdicts.length > 0 && (
-        <Button
-          variant={step === "review" && !settled && !own ? "default" : "outline"}
-          onClick={() => setReviewing(true)}
-        >
+      {reviewStep && (
+        <Button onClick={() => setReviewing(true)}>
           Review changes
           {pending.length > 0 && <span className="num">{pending.length}</span>}
         </Button>
       )}
-      {!settled && (
-        <MarkReady pull={ref} primary={step === "ready"} onDone={(o) => done("Draft", o)} />
+      {!settled && step === "ready" && (
+        <MarkReady pull={ref} primary onDone={(o) => done("Draft", o)} />
       )}
-      {!settled && step === "merge" && <MergeStep queues={queues} />}
+      {!settled && step === "merge" && queues && <MergeStep queues />}
       {data.state !== "merged" && (
         <PullMoreMenu
           pull={ref}
           title={data.title}
           state={data.state === "closed" ? "closed" : "open"}
+          url={data.url}
+          onReview={data.verdicts.length > 0 && !reviewStep ? () => setReviewing(true) : undefined}
+          generate={props.runner && !settled ? generate : undefined}
           onDone={done}
         />
       )}
     </>
   );
+  const gated = !settled && Boolean(readiness?.ready);
+  const readsOcra = readiness?.items.some((i) => i.kind === "critical_findings") === true;
+  const ocra = (row?: ReadinessItem, label?: string) => (
+    <OcraReviewBox
+      review={description.data?.review}
+      open={findings.length}
+      earlier={<EarlierFindings findings={earlier} />}
+      row={row}
+      label={label}
+    >
+      {props.runner && !settled ? (
+        <>
+          <ReviewNowBox pull={ref} head={data.head} onReviewed={reviewed} />
+          <OcraCommands pull={ref} />
+        </>
+      ) : undefined}
+    </OcraReviewBox>
+  );
+  const merge = !settled && (
+    <MergeSlot
+      data={data}
+      pull={ref}
+      readiness={readiness}
+      queue={queue}
+      step={step}
+      onDone={done}
+      onLeft={refresh}
+    />
+  );
   return (
     <PullBatch pull={ref} head={data.head} onCommitted={committed}>
-      <p className="pull-where">
-        <PlatformMark platform={platform} size={14} />
-        {data.url ? (
-          <a href={data.url} target="_blank" rel="noopener noreferrer">
-            {where}
-          </a>
-        ) : (
-          where
-        )}
-      </p>
       <header className="pull-head" ref={setHeadEl}>
         <div className="pull-head-row">
           <h1>{title}</h1>
           <div className="pull-actions">{actions}</div>
         </div>
-        <PullMeta data={data} status={status} reviewers={reviewers} />
+        <PullMeta data={data} status={status} />
       </header>
       <CompactBar
         head={headEl}
@@ -340,53 +368,31 @@ export function PullPage(props: {
         </div>
         <aside className="pull-rail" aria-label="Status">
           <div className="pull-ship">
-            {!settled && (
-              <ReadinessBox view={readiness}>
+            {gated ? (
+              <ReadinessBox
+                view={readiness}
+                sources={{
+                  critical_findings: (i) => ocra(i),
+                  required_checks: (i) => <CiBox pull={ref} head={data.head} row={i} />,
+                  premerge_checks: (i) => <ChecksBox pull={ref} head={data.head} row={i} />,
+                }}
+                extra={!readsOcra && ocra(UNGATED, "ocra review")}
+                action={merge}
+              >
                 {readiness?.canUpdateBranch && (
                   <UpdateBranch pull={ref} head={data.head} onChanged={refresh} />
                 )}
                 {conflicts(readiness) && <ResolveConflicts pull={ref} onChanged={refresh} />}
               </ReadinessBox>
-            )}
-            <div id={MERGE_ID} className="pull-merge">
-              {settled ? null : queue.data?.enabled ? (
-                <QueueBox
-                  view={queue.data}
-                  pull={ref}
-                  head={data.head}
-                  primary={step === "merge"}
-                  unmet={readiness?.ready === "unmet"}
-                  onDone={(o) => done("Merge queue", o)}
-                  reload={queue.reload}
-                  onLeft={refresh}
-                />
-              ) : (
-                !queue.loading &&
-                data.mergeMethods.length > 0 && (
-                  <MergeCard
-                    data={data}
-                    pull={ref}
-                    ready={step === "merge"}
-                    unmet={readiness?.ready === "unmet"}
-                    conflicts={conflicts(readiness)}
-                    onDone={(o) => done("Merge", o)}
-                  />
-                )
-              )}
-            </div>
-          </div>
-          <OcraReviewBox
-            review={description.data?.review}
-            open={findings.length}
-            earlier={<EarlierFindings findings={earlier} />}
-          >
-            {props.runner && !settled ? (
+            ) : (
               <>
-                <ReviewNowBox pull={ref} head={data.head} onReviewed={reviewed} />
-                <OcraCommands pull={ref} />
+                {ocra()}
+                <CiBox pull={ref} head={data.head} />
+                <ChecksBox pull={ref} head={data.head} />
+                {merge}
               </>
-            ) : undefined}
-          </OcraReviewBox>
+            )}
+          </div>
           {props.runner && ship && (
             <ShipBox
               pull={ref}
@@ -395,8 +401,6 @@ export function PullPage(props: {
               rev={liveRev}
             />
           )}
-          <CiBox pull={ref} head={data.head} />
-          <ChecksBox pull={ref} head={data.head} />
           <PeopleCard
             pull={ref}
             read={people}
@@ -405,10 +409,10 @@ export function PullPage(props: {
           />
           <ReviewersPanel pull={ref} rev={peopleRev} onChanged={() => setPeopleRev((n) => n + 1)} />
           <LabelsBox pull={ref} onDone={(o) => done("Labels", o)} />
-          {props.runner && !settled && <GenerateBox pull={ref} head={data.head} />}
+          {props.runner && !settled && <GenerateStatus generate={generate} />}
         </aside>
       </div>
-      <div className={`pull-frame${convo.open ? " has-convo" : ""}`} ref={code}>
+      <div id="code" className={`pull-frame${convo.open ? " has-convo" : ""}`} ref={code}>
         <aside className="pull-side">
           <FileList files={listed} shown={shown} isViewed={isViewed} views={fileViews} />
         </aside>
@@ -468,7 +472,6 @@ export function PullPage(props: {
         </div>
         <ConversationColumn items={items} open={convo.open} onToggle={convo.toggle} onJump={goTo} />
       </div>
-      <JumpToCode target={code} />
       <ReviewBox
         data={data}
         pull={ref}

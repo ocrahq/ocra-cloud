@@ -12,25 +12,38 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  margin-bottom: 16px;
-  padding: var(--gutter);
-  border-radius: var(--r-ctl);
-  background: var(--raised);
-  box-shadow: var(--shadow);
+  padding-bottom: 16px;
 }
 .pull-ship:not(:has(section)) {
   display: none;
 }
+/* The status is a card of its own, on the description's keyline: what it is (left) and what it waits on (here) read apart. */
+.pull-rail {
+  padding: var(--gutter);
+  border-radius: var(--r-sheet);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
 .pull-rail > .card {
-  padding: 16px var(--gutter);
+  padding: 16px 0;
   box-shadow: 0 -0.5px 0 var(--hair);
 }
-.pull-rail > :is(.card:first-child, .pull-ship + .card) {
+.pull-rail > .card:last-child {
+  padding-bottom: 0;
+}
+.pull-rail > .card:first-child {
   box-shadow: none;
 }
-.pull-ship > * + .pull-merge > .card {
-  padding-top: 12px;
-  box-shadow: 0 -0.5px 0 var(--hair);
+/* A section head is a control's height, as the description's is: the two columns start on one line. */
+.pull-rail .checks-head {
+  min-height: var(--ctl-h-lg);
+}
+.pull-rail > :first-child {
+  margin-top: 0;
+}
+.pull-rail > .pull-ship:first-child > :first-child,
+.pull-rail > .card:first-child {
+  padding-top: 0;
 }
 .merge-split {
   display: flex;
@@ -63,6 +76,7 @@
 /* Reviewers and assignees: a login, where they stand, and a way to take them off. */
 .people-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -82,8 +96,7 @@
   white-space: nowrap;
 }
 .people-part {
-  padding-top: 12px;
-  border-top: 0.5px solid var(--hair);
+  padding-top: 0;
 }
 .people-found {
   display: grid;
@@ -118,4 +131,140 @@
   justify-items: start;
   padding-top: 12px;
   border-top: 0.5px solid var(--hair);
+}
+/* A section's title that opens what it sums up. */
+.title-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: inherit;
+  text-decoration: none;
+}
+.title-link svg {
+  color: var(--t3);
+  transition: translate var(--d-fast) var(--e-std);
+}
+.title-link:hover svg {
+  color: var(--t1);
+  translate: 2px 0;
+}
+/* Properties: a name, its value beside it, the way to change it at the end. */
+.pull-rail .pull-props,
+.pull-rail .pull-props .people-part {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) auto;
+  column-gap: 8px;
+  row-gap: 4px;
+  align-items: center;
+}
+.pull-props .checks-head {
+  display: contents;
+}
+.pull-props .checks-head > * {
+  min-height: var(--ctl-h-lg);
+  display: flex;
+  align-items: center;
+}
+.pull-props > *:not(.checks-head, .people-list, .label-list),
+.pull-props .people-part > *:not(.checks-head, .people-list) {
+  grid-column: 1 / -1;
+}
+.pull-props :is(.people-list, .label-list) {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+}
+.pull-rail .pull-props .people-part {
+  grid-column: 1 / -1;
+}
+.pull-props .card-title {
+  color: var(--t2);
+  font-weight: 400;
+}
+/* A property's value starts on one line under the others, as a list of properties reads. */
+.pull-props .checks-head > .card-title {
+  flex: 0 0 80px;
+}
+.pull-props .checks-head > .subtle {
+  flex: 1;
+}
+.pull-rail > .pull-props:has(+ .pull-props) {
+  padding-bottom: 4px;
+}
+/* Beside a description, the card's top meets the description's card, not its heading. */
+@media (min-width: 1101px) {
+  .pull-overview:has(.pull-about > .pull-part:first-child) > .pull-rail {
+    margin-top: calc(var(--ctl-h-lg) + 8px);
+  }
+}
+/* Merge readiness is the one list: a requirement a line, its source at the line's end, opening in place. */
+.req-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+.req-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ctl-h);
+  min-width: 0;
+}
+.req-row > .check-mark {
+  flex: none;
+  margin-top: 0;
+}
+.req-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.req-tag {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+summary.req-row {
+  cursor: pointer;
+  border-radius: var(--r-ctl);
+}
+summary.req-row > .fold {
+  order: 2;
+}
+/* A row with nothing to open keeps the chevron's room, so every tag ends on one edge. */
+.req-row > .fold-room {
+  flex: none;
+  width: 8px;
+}
+.req-body {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px calc(16px + 2px + 8px);
+  min-width: 0;
+}
+.req.readiness-unread .req-label {
+  color: var(--t3);
+}
+.pull-props .people-list {
+  min-width: 0;
+}
+/* An empty property is the way to fill it. */
+.add-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--t3);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.add-btn:hover {
+  color: var(--t1);
+}
+/* Who and what labels it: one block of properties, no rule between them. */
+.pull-rail > .pull-props + .pull-props {
+  padding-top: 0;
+  box-shadow: none;
 }
