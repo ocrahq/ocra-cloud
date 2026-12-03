@@ -2,6 +2,7 @@ import FolderGit2 from "lucide-react/icons/folder-git-2";
 import X from "lucide-react/icons/x";
 import { Fragment, useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
+import { Button } from "@/components/ui/button";
 import {
   type AutoReviewRepoView,
   type CodePlatformKind,
@@ -10,11 +11,11 @@ import {
 } from "../../../src/shared/index.js";
 import { api } from "../api.js";
 import { AccessToken } from "../auto-review/access-token.js";
-import { type Added, AddRepo, type ListedRepos, listedOn } from "../auto-review/add-repo.js";
+import { type Added, AddRepos } from "../auto-review/add-repos.js";
 import { AutoEnroll, GroupEnroll } from "../auto-review/auto-enroll.js";
 import { AutomaticSwitch } from "../auto-review/automatic-switch.js";
-import { BulkEnroll } from "../auto-review/bulk-enroll.js";
 import { DepthMenu } from "../auto-review/depth-menu.js";
+import { type Enrolled, EnrollResults } from "../auto-review/enroll-results.js";
 import { Hook } from "../auto-review/hook-card.js";
 import { jobError, pausedWhy } from "../auto-review/job-error.js";
 import { LimitReachedNotice } from "../auto-review/limit-reached.js";
@@ -25,11 +26,13 @@ import { RepoWebhook } from "../auto-review/repo-webhook.js";
 import { RunnerStatus } from "../auto-review/runner-status.js";
 import { useRead } from "../cache.js";
 import { ago } from "../format.js";
+import { AddGlyph } from "../glyphs.js";
 import { IconButton } from "../icon-button.js";
 import { RepoChecks } from "../merge-checks/repo-checks.js";
 import { PlatformMark } from "../platform-mark.js";
 import { platformOn } from "../platform-names.js";
 import { pullPath } from "../pull/path.js";
+import { type ListedRepos, listedOn } from "../repo-picker.js";
 import { ReviewTargetsCard } from "../review-targets/targets-card.js";
 import { Link } from "../router.js";
 import { type RowAction, RowMenu } from "../row-menu.js";
@@ -59,7 +62,10 @@ const STATE: Record<Job["state"], { label: string; tone: StatusTone }> = {
 export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
   const { data, error, reload } = useRead<Repos>("/auto-review/repos");
   const listed = useRead<ListedRepos>("/platforms/repos").data;
-  const [added, setAdded] = useState<Added | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<Added[]>([]);
+  const [enrolled, setEnrolled] = useState<Enrolled[] | null>(null);
+  const full = (data?.repos.length ?? 0) >= 100;
   // Ship mode adds each repository's level and its Ship options in place of Classic's Fixes.
   const { ship } = useShip(true);
   const columns = ship ? 6 : 5;
@@ -75,7 +81,7 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
   );
   const drop = async (id: string) => {
     if ((await remove.run(id)) === undefined) return;
-    if (added?.repo.id === id) setAdded(null);
+    setAdded((a) => a.filter((x) => x.repo.id !== id));
     reload();
   };
   return (
@@ -83,11 +89,45 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
       <PageHead
         title="Auto review"
         sub="This server reviews pull requests in these repositories as the ocra bot: any one when you ask on its page, and each one as it opens or gains commits once you switch Automatic on, which starts off. Their findings are kept here, to read on each pull request; Settings, Account & privacy turns that off."
+        actions={
+          <Button
+            onClick={() => setAdding(true)}
+            disabled={full}
+            title={full ? "An account reviews at most 100 repositories" : undefined}
+          >
+            <AddGlyph size={14} /> Add repositories
+          </Button>
+        }
       />
       <RunnerStatus />
       <LimitReachedNotice />
       <NoKeyNotice />
-      {added && <Hook added={added} onDone={() => setAdded(null)} />}
+      {adding && (
+        <AddRepos
+          platforms={props.platforms}
+          enrolled={data?.repos ?? []}
+          onClose={() => setAdding(false)}
+          onEnrolled={(results) => {
+            setEnrolled(results);
+            reload();
+          }}
+          onTyped={(a) => {
+            // The App already sends this repository's events: nothing is left to do on GitHub.
+            if (!(a.repo.platform === "github" && listedOn(listed, a.repo))) {
+              setAdded((all) => [...all, a]);
+            }
+            reload();
+          }}
+        />
+      )}
+      {enrolled && <EnrollResults results={enrolled} onDone={() => setEnrolled(null)} />}
+      {added.map((a) => (
+        <Hook
+          key={a.repo.id}
+          added={a}
+          onDone={() => setAdded((all) => all.filter((x) => x !== a))}
+        />
+      ))}
       {remove.error !== null && <ActionError what="remove it" error={remove.error} />}
       {error && !data ? (
         <LoadError what="your repositories" error={error} retry={reload} />
@@ -95,9 +135,12 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
         <Loading what="repositories" />
       ) : data.repos.length === 0 ? (
         <div className="card">
-          <EmptyState icon={FolderGit2} title="No repositories yet">
-            Add one below. ocra reviews its pull requests when you ask, or each one as it opens once
-            you switch Automatic on.
+          <EmptyState
+            icon={FolderGit2}
+            title="No repositories yet"
+            action={<Button onClick={() => setAdding(true)}>Add repositories</Button>}
+          >
+            ocra reviews their pull requests when you ask, or each one as it opens.
           </EmptyState>
         </div>
       ) : (
@@ -203,39 +246,8 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
         </div>
       )}
       <div className="section">
-        <AddRepo
-          platforms={props.platforms}
-          full={(data?.repos.length ?? 0) >= 100}
-          listed={listed}
-          enrolled={data?.repos ?? []}
-          onAdded={(a) => {
-            // The App already sends this repository's events: nothing is left to do on GitHub.
-            setAdded(a.repo.platform === "github" && listedOn(listed, a.repo) ? null : a);
-            reload();
-          }}
-        />
-        {props.platforms.includes("github") && (
-          <>
-            <BulkEnroll
-              platform="github"
-              listed={listed}
-              enrolled={data?.repos ?? []}
-              onAdded={reload}
-            />
-            <AutoEnroll />
-          </>
-        )}
-        {props.platforms.includes("gitlab") && (
-          <>
-            <BulkEnroll
-              platform="gitlab"
-              listed={listed}
-              enrolled={data?.repos ?? []}
-              onAdded={reload}
-            />
-            <GroupEnroll />
-          </>
-        )}
+        {props.platforms.includes("github") && <AutoEnroll />}
+        {props.platforms.includes("gitlab") && <GroupEnroll />}
       </div>
       <ReviewTargetsCard />
     </>

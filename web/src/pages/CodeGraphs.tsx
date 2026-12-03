@@ -7,23 +7,18 @@ import { api, why } from "../api.js";
 import { useCached } from "../cache.js";
 import { graphPath } from "../code-graph/place.js";
 import { ago, bytes, count } from "../format.js";
-import { PlatformSelect, platformOn } from "../platform-names.js";
+import { AddGlyph } from "../glyphs.js";
+import { platformOn } from "../platform-names.js";
+import { type RepoPick, RepoPicker } from "../repo-picker.js";
 import { Link } from "../router.js";
 import { RowMenu } from "../row-menu.js";
 import { StackTable } from "../stack-table.js";
 import { useToast } from "../toast.js";
-import {
-  ActionError,
-  EmptyState,
-  LoadError,
-  Loading,
-  PageHead,
-  useAction,
-  usePoll,
-} from "../ui.js";
+import { EmptyState, LoadError, Loading, PageHead, useAction, usePoll } from "../ui.js";
 
 type Repos = { repos: GraphRepoView[] };
 type Added = { repo: GraphRepoView; webhook: { url: string; secret?: string } };
+type Hook = { fullName: string; url: string; secret?: string };
 type Rebuilt = { queued: boolean; repo: GraphRepoView };
 
 const POLL_MS = 4000;
@@ -45,11 +40,19 @@ const building = (r: GraphRepoView) =>
   r.latest?.state === "queued" || r.latest?.state === "running";
 
 export function CodeGraphs(props: { policy: GraphPolicy; platforms: readonly CodePlatformKind[] }) {
+  const [adding, setAdding] = useState(false);
   return (
     <>
       <PageHead
         title="Code graphs"
         sub="A map of each repository's symbols and where they are used, kept for its default branch and updated on every push. Reviews read it to follow a change to its callers. Names and line numbers only, never code."
+        actions={
+          props.policy !== "off" && (
+            <Button onClick={() => setAdding(true)}>
+              <AddGlyph size={14} /> Add repositories
+            </Button>
+          )
+        }
       />
       {props.policy === "off" ? (
         <div className="section card">
@@ -59,7 +62,13 @@ export function CodeGraphs(props: { policy: GraphPolicy; platforms: readonly Cod
           </EmptyState>
         </div>
       ) : (
-        <GraphRepos policy={props.policy} platforms={props.platforms} />
+        <GraphRepos
+          policy={props.policy}
+          platforms={props.platforms}
+          adding={adding}
+          startAdding={() => setAdding(true)}
+          stopAdding={() => setAdding(false)}
+        />
       )}
     </>
   );
@@ -68,11 +77,14 @@ export function CodeGraphs(props: { policy: GraphPolicy; platforms: readonly Cod
 function GraphRepos(props: {
   policy: Exclude<GraphPolicy, "off">;
   platforms: readonly CodePlatformKind[];
+  adding: boolean;
+  startAdding: () => void;
+  stopAdding: () => void;
 }) {
   const { data, error, reload, change } = useCached("/graphs/repos", () =>
     api<Repos>("/graphs/repos"),
   );
-  const [webhook, setWebhook] = useState<Added["webhook"] | null>(null);
+  const [hooks, setHooks] = useState<Hook[]>([]);
   const active = data?.repos.some(building) ?? false;
   usePoll(active, reload, POLL_MS);
 
@@ -85,23 +97,33 @@ function GraphRepos(props: {
 
   return (
     <>
-      <AddRepo
-        platforms={props.platforms}
-        policy={props.policy}
-        added={(answer) => {
-          put(answer.repo);
-          setWebhook(answer.webhook);
-        }}
-      />
-      {webhook && <WebhookNote webhook={webhook} close={() => setWebhook(null)} />}
+      {props.adding && (
+        <AddGraphs
+          platforms={props.platforms}
+          policy={props.policy}
+          taken={data?.repos ?? []}
+          onClose={props.stopAdding}
+          added={(answer) => {
+            put(answer.repo);
+            const { webhook } = answer;
+            if (webhook.secret)
+              setHooks((h) => [...h, { fullName: answer.repo.fullName, ...webhook }]);
+          }}
+        />
+      )}
+      {hooks.length > 0 && <WebhookNote hooks={hooks} close={() => setHooks([])} />}
       {error && !data ? (
         <LoadError what="your code graphs" error={error} retry={reload} />
       ) : !data ? (
         <Loading what="code graphs" />
       ) : data.repos.length === 0 ? (
         <div className="section card">
-          <EmptyState icon={Network} title="No code graphs yet">
-            Add a repository above. Its first graph builds from the default branch's head.
+          <EmptyState
+            icon={Network}
+            title="No code graphs yet"
+            action={<Button onClick={props.startAdding}>Add repositories</Button>}
+          >
+            A repository's first graph builds from its default branch.
           </EmptyState>
         </div>
       ) : (
@@ -131,84 +153,79 @@ function GraphRepos(props: {
   );
 }
 
-function AddRepo(props: {
+function AddGraphs(props: {
   policy: Exclude<GraphPolicy, "off">;
   platforms: readonly CodePlatformKind[];
+  taken: readonly GraphRepoView[];
+  onClose: () => void;
   added: (a: Added) => void;
 }) {
-  const [platform, setPlatform] = useState<CodePlatformKind>(props.platforms[0] ?? "github");
-  const [fullName, setFullName] = useState("");
   const [consent, setConsent] = useState(false);
-  const add = useAction(() =>
-    api<Added>("/graphs/repos", {
-      method: "POST",
-      body: JSON.stringify({
-        platform,
-        fullName: fullName.trim(),
-        ...(props.policy === "opt-in" ? { consent } : {}),
-      }),
-    }),
-  );
-  const ready = fullName.trim() !== "" && (props.policy === "keep" || consent);
+  const add = useAction(async (picks: RepoPick[]) => {
+    // One after another, so a failure says which repository it stopped at.
+    for (const { platform, fullName } of picks) {
+      props.added(
+        await api<Added>("/graphs/repos", {
+          method: "POST",
+          body: JSON.stringify({
+            platform,
+            fullName,
+            ...(props.policy === "opt-in" ? { consent } : {}),
+          }),
+        }),
+      );
+    }
+    return true;
+  });
   return (
-    <form
-      className="card card-pad graph-add"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const answer = await add.run();
-        if (!answer) return;
-        props.added(answer);
-        setFullName("");
-        setConsent(false);
+    <RepoPicker
+      platforms={props.platforms}
+      taken={props.taken}
+      busy={add.busy}
+      error={add.error ? `Could not add it: ${why(add.error)}.` : null}
+      ready={props.policy === "keep" || consent}
+      options={
+        props.policy === "opt-in" && (
+          <label className="check small">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
+            I own these repositories and agree that the server keeps their code graphs.
+          </label>
+        )
+      }
+      onClose={props.onClose}
+      onAdd={async (picks) => {
+        if (await add.run(picks)) props.onClose();
       }}
-    >
-      <PlatformSelect platforms={props.platforms} value={platform} onChange={setPlatform} />
-      <input
-        type="text"
-        className="input grow"
-        aria-label="Repository"
-        placeholder={platform === "github" ? "owner/repository" : "group/project"}
-        maxLength={400}
-        value={fullName}
-        onChange={(e) => setFullName(e.target.value)}
-      />
-      <Button type="submit" size="sm" disabled={!ready || add.busy}>
-        {add.busy ? "Adding…" : "Add repository"}
-      </Button>
-      {props.policy === "opt-in" && (
-        <label className="small graph-consent">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{" "}
-          I own this repository and agree that the server keeps its code graph.
-        </label>
-      )}
-      {add.error ? <ActionError what="add the repository" error={add.error} /> : null}
-    </form>
+    />
   );
 }
 
-function WebhookNote(props: { webhook: Added["webhook"]; close: () => void }) {
-  const { url, secret } = props.webhook;
+function WebhookNote(props: { hooks: Hook[]; close: () => void }) {
   return (
-    <div className="section card card-pad" role="status">
-      <div className="strong">
-        {secret ? "Add this webhook to the GitLab project" : "Graph queued"}
-      </div>
-      <p className="muted small">
-        {secret
-          ? "Under Settings, Webhooks, for push events. The secret token is shown only now."
-          : "The ocra Cloud app's webhook sends GitHub pushes here; no setup is needed."}
+    <div className="section card card-pad stack" role="status">
+      <div className="strong">Add a webhook to each GitLab project</div>
+      <p className="muted small m-0">
+        Under Settings, Webhooks, for push events. Each secret token is shown only now.
       </p>
-      {secret && (
-        <dl className="graph-hook mono small">
+      {props.hooks.map((h) => (
+        <dl key={h.fullName} className="graph-hook mono small">
+          <dt>Project</dt>
+          <dd>{h.fullName}</dd>
           <dt>URL</dt>
-          <dd>{url}</dd>
+          <dd>{h.url}</dd>
           <dt>Secret token</dt>
-          <dd>{secret}</dd>
+          <dd>{h.secret}</dd>
         </dl>
-      )}
-      <Button type="button" variant="outline" size="sm" onClick={props.close}>
-        Done
-      </Button>
+      ))}
+      <div>
+        <Button type="button" variant="outline" size="sm" onClick={props.close}>
+          Done
+        </Button>
+      </div>
     </div>
   );
 }
