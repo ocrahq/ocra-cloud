@@ -1,5 +1,6 @@
 import Plus from "lucide-react/icons/plus";
 import X from "lucide-react/icons/x";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { parseModelId } from "../../../src/shared/index.js";
 import type { ProviderInfo } from "../api.js";
@@ -45,7 +46,10 @@ export function EffortSelect(props: {
   );
 }
 
-/** A fallback chain: each model one picker, with the X that removes it beside it. */
+/**
+ * A fallback chain as rows of one card: each model's place in the order, its
+ * picker and the X that removes it, then a row that adds the next fallback.
+ */
 export function ChainEditor(props: {
   chain: Chain;
   usable: ProviderInfo[];
@@ -57,46 +61,62 @@ export function ChainEditor(props: {
     props.onChange(rows.map((m, j) => (j === i ? value : m)));
   return (
     <div className="chain">
-      {rows.map((m, i) => {
-        const what = i === 0 ? "Model" : `Fallback ${i}`;
-        return (
+      {rows.map((m, i) => (
+        <ChainRow
           // biome-ignore lint/suspicious/noArrayIndexKey: a row is a position in the fallback chain
-          <div key={i} className="chain-row">
-            <span className="chain-place quiet-label">{i === 0 ? "Model" : "Fallback"}</span>
-            <div className="chain-pick">
-              <ModelField
-                value={m}
-                usable={props.usable}
-                info={props.info}
-                label={what}
-                onChange={(v) => setAt(i, v)}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="chain-remove"
-                aria-label={`Remove ${what.toLowerCase()}`}
-                onClick={() => props.onChange(rows.filter((_, j) => j !== i))}
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </div>
-          </div>
-        );
-      })}
-      <div className="chain-add">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={rows.length >= 4}
-          onClick={() => props.onChange([...rows, ""])}
-        >
-          <Plus aria-hidden="true" />
+          key={i}
+          at={i}
+          value={m}
+          usable={props.usable}
+          info={props.info}
+          onChange={(v) => setAt(i, v)}
+          onRemove={() => props.onChange(rows.filter((_, j) => j !== i))}
+        />
+      ))}
+      {rows.length < 4 && (
+        <button type="button" className="chain-add" onClick={() => props.onChange([...rows, ""])}>
+          <Plus size={16} aria-hidden="true" />
           {rows.length ? "Add fallback" : "Add model"}
-        </Button>
-      </div>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** A chain's row: its place, its picker (whose list spans the row) and its X. */
+function ChainRow(props: {
+  at: number;
+  value: string;
+  usable: ProviderInfo[];
+  info: Record<string, ModelInfo[]>;
+  onChange: (value: string) => void;
+  onRemove: () => void;
+}) {
+  const row = useRef<HTMLDivElement>(null);
+  const what = props.at === 0 ? "Model" : `Fallback ${props.at}`;
+  return (
+    <div ref={row} className="chain-row">
+      <span className="chain-n" title={props.at === 0 ? "First choice" : what}>
+        {props.at + 1}
+      </span>
+      <ModelField
+        value={props.value}
+        usable={props.usable}
+        info={props.info}
+        label={what}
+        anchor={row}
+        onChange={props.onChange}
+      />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        className="chain-remove"
+        aria-label={`Remove ${what.toLowerCase()}`}
+        onClick={props.onRemove}
+      >
+        <X aria-hidden="true" />
+      </Button>
     </div>
   );
 }

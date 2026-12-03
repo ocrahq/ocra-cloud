@@ -3,7 +3,7 @@ import Check from "lucide-react/icons/check";
 import ChevronsUpDown from "lucide-react/icons/chevrons-up-down";
 import CornerDownLeft from "lucide-react/icons/corner-down-left";
 import Search from "lucide-react/icons/search";
-import { type KeyboardEvent, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useMemo, useRef, useState } from "react";
 import { formatModelId, parseModelId } from "../../../src/shared/index.js";
 import type { ProviderInfo } from "../api.js";
 import { ProviderLogo } from "../provider-logo.js";
@@ -23,6 +23,8 @@ export function ModelField(props: {
   usable: ProviderInfo[];
   info: Record<string, ModelInfo[]>;
   label: string;
+  /** What the list opens under and spans, when wider than the field (a chain's row). */
+  anchor?: RefObject<HTMLElement | null>;
   onChange: (value: string) => void;
 }) {
   const picked = parseModelId(props.value);
@@ -90,7 +92,13 @@ export function ModelField(props: {
         <ChevronsUpDown className="model-field-chevron" size={14} aria-hidden="true" />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner className="z-50" side="bottom" align="start" sideOffset={4}>
+        <Popover.Positioner
+          className="z-50"
+          side="bottom"
+          align="start"
+          sideOffset={4}
+          anchor={props.anchor}
+        >
           <Popover.Popup
             className="model-pop"
             aria-label={`Choose the ${props.label.toLowerCase()}`}
