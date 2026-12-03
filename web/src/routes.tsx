@@ -142,7 +142,7 @@ const ROUTES: readonly Route[] = [
   {
     path: "/repositories",
     place: "repositories",
-    tab: "Repositories",
+    tab: "Overview",
     group: "Manage",
     page: (me) => <Repositories me={me} />,
   },
