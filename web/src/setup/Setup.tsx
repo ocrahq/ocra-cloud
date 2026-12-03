@@ -57,12 +57,12 @@ export function Setup() {
         <Loading what="the settings" />
       ) : (
         <div className="setup-layout">
-          <nav className="settings-nav setup-nav" aria-label="Setup steps">
+          <nav className="side-nav setup-nav" aria-label="Setup steps">
             {STEPS.map((s) => (
               <button
                 key={s.id}
                 type="button"
-                className={`settings-link${s.id === step ? " on" : ""}`}
+                className={`side-link${s.id === step ? " on" : ""}`}
                 aria-current={s.id === step ? "step" : undefined}
                 onClick={() => setStep(s.id)}
               >

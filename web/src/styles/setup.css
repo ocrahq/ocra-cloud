@@ -10,7 +10,7 @@
   padding: 0;
   top: 16px;
 }
-.setup-nav .settings-link {
+.setup-nav .side-link {
   border: 0;
   background: none;
   font: inherit;
@@ -18,7 +18,7 @@
   text-align: left;
   cursor: pointer;
 }
-.setup-nav .settings-link.on {
+.setup-nav .side-link.on {
   background: var(--fill2);
 }
 .setup-main {
