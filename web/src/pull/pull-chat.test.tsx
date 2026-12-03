@@ -33,7 +33,7 @@ function Head() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <AskOcraButton onOpen={() => setOpen(true)} />
+      <AskOcraButton open={open} onToggle={() => setOpen((on) => !on)} />
       {open && (
         <AskOcraDrawer pull={pull} findings={[]} files={[]} onClose={() => setOpen(false)} />
       )}
@@ -114,7 +114,9 @@ describe("Ask ocra on a pull request", () => {
     render(<Head />);
     const button = screen.getByRole("button", { name: "Ask ocra" });
     expect(button.getAttribute("aria-keyshortcuts")).toBe("q");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
     const panel = screen.getByRole("complementary", { name: "Ask ocra" });
     expect(screen.queryByRole("dialog")).toBeNull();
     const field = await screen.findByLabelText("Question about this pull request");

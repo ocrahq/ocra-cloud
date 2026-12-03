@@ -319,3 +319,7 @@
   height: auto;
   opacity: 1;
 }
+/* Ask ocra stays pressed while its panel is docked beside the page. */
+.ask-ocra[aria-expanded="true"] {
+  background: var(--fill);
+}

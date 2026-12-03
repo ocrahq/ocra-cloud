@@ -270,7 +270,7 @@ export function PullPage(props: {
     (pending.length > 0 || data.state === "merged" || (step === "review" && !settled && !own));
   const actions = (
     <>
-      <AskOcraButton onOpen={() => setAsking(true)} />
+      <AskOcraButton open={asking} onToggle={() => setAsking((on) => !on)} />
       {reviewStep && (
         <Button onClick={() => setReviewing(true)}>
           Review changes
