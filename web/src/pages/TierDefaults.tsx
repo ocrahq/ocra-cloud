@@ -127,10 +127,15 @@ function TierDialog(props: {
         </>
       }
     >
-      <p className="subtle m-0">
-        {hint}. Fallbacks run, in order, when the model before them fails.
-      </p>
-      <ChainEditor chain={chain} usable={props.usable} info={props.info} onChange={setChain} />
+      <section className="tier-section">
+        <div className="tier-section-head">
+          <h3>Models</h3>
+          <span className="subtle small">
+            {hint}. Each fallback runs when the one above it fails.
+          </span>
+        </div>
+        <ChainEditor chain={chain} usable={props.usable} info={props.info} onChange={setChain} />
+      </section>
       <TierEffort value={effort} levels={props.effortsOf(chain[0])} onChange={setEffort} />
     </Dialog>
   );
@@ -147,23 +152,24 @@ function TierEffort(props: {
       ? [...props.levels, props.value]
       : props.levels;
   return (
-    <div className="chain-row">
-      <span className="chain-place quiet-label">Effort</span>
+    <section className="tier-section">
+      <div className="tier-section-head">
+        <h3>Effort</h3>
+        <span className="subtle small">How long the first model may reason before it answers.</span>
+      </div>
       {levels.length === 0 ? (
-        <span className="subtle small">This model takes no effort level.</span>
+        <p className="tier-effort-none subtle small">This model takes no effort level.</p>
       ) : (
-        <div>
-          <Seg
-            label="Reasoning effort"
-            value={props.value ?? ""}
-            options={[
-              { value: "", label: "Default" },
-              ...levels.map((l) => ({ value: l, label: l[0]?.toUpperCase() + l.slice(1) })),
-            ]}
-            onChange={(v) => props.onChange((v || undefined) as Effort | undefined)}
-          />
-        </div>
+        <Seg
+          label="Reasoning effort"
+          value={props.value ?? ""}
+          options={[
+            { value: "", label: "Default" },
+            ...levels.map((l) => ({ value: l, label: l[0]?.toUpperCase() + l.slice(1) })),
+          ]}
+          onChange={(v) => props.onChange((v || undefined) as Effort | undefined)}
+        />
       )}
-    </div>
+    </section>
   );
 }

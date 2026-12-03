@@ -182,3 +182,12 @@
   border-radius: var(--r-tag);
   background: transparent;
 }
+/* In a chain's row the card is the field: the picker is flat on it. */
+.chain .model-field {
+  height: var(--ctl-h-lg);
+  background: transparent;
+  box-shadow: none;
+}
+.chain .model-field:hover {
+  background: var(--fill);
+}
