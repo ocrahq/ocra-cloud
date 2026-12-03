@@ -229,6 +229,7 @@
 }
 .dialog-foot {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   padding: 12px 24px 16px;
@@ -269,40 +270,67 @@ body:has(> .dock) .frame {
     padding-right: 8px;
   }
 }
-/* A choice of verdict: one row each, what it means beside its name, the picked one on a fill. */
+/* A choice of verdict, drawn as Ask ocra's suggested questions: rows of one card with a line icon, the picked one on a fill with a check at its end. */
 .verdicts {
-  display: grid;
-  gap: 4px;
   margin: 0;
-  padding: 0;
+  min-width: 0;
   border: 0;
 }
 .verdict {
-  display: grid;
-  grid-template-columns: 16px auto minmax(0, 1fr);
+  position: relative;
+  display: flex;
   align-items: center;
-  column-gap: 12px;
+  gap: 12px;
   min-height: 40px;
   padding: 0 12px;
   border-radius: var(--r-ctl);
+  color: var(--t2);
   cursor: pointer;
   transition: background-color var(--d-fast) var(--e-std);
 }
-.verdict:hover {
-  background: var(--fill);
+.verdict + .verdict::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-top: 0.5px solid var(--hair);
 }
+.verdict:hover,
 .verdict.is-picked {
   background: var(--fill);
-  box-shadow: inset 0 0 0 0.5px var(--hair2);
+  color: var(--t1);
 }
-.verdict input {
-  margin: 0;
-  accent-color: var(--fg);
+.verdict > .lucide {
+  flex: none;
+  color: var(--t3);
 }
 .verdict-label {
-  font-weight: 500;
+  flex: none;
+  color: var(--t1);
 }
-.review-note {
-  width: 100%;
-  resize: vertical;
+.verdict-means {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--t3);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.verdict > .verdict-mark {
+  color: var(--t1);
+}
+.verdict:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+/* The note, drawn as Ask ocra's composer: one raised field, what goes with it on a quiet line under the text. */
+.dialog .review-field textarea {
+  min-height: calc(48px * 2);
+}
+.review-field-foot {
+  padding: 4px 12px 8px;
+  color: var(--t3);
+  font-size: var(--text-sm);
 }

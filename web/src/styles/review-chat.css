@@ -36,8 +36,9 @@
   line-height: 20px;
 }
 
-/* Suggested questions: rows of one card, set apart by hairlines. */
-.chat-starters {
+/* Suggested questions, and a review's verdicts: rows of one card, set apart by hairlines. */
+.chat-starters,
+.verdicts {
   display: grid;
   margin: 0;
   padding: 4px;
@@ -142,14 +143,16 @@
 
 /* The question and what sends it share one raised field: what it is about on a chip
    over the text, the model and Ask on a bar under it. */
-.chat-composer {
+.chat-composer,
+.review-field {
   display: grid;
   border-radius: var(--r-sheet);
   background: var(--field);
   box-shadow: var(--shadow);
   transition: box-shadow var(--d-fast) var(--e-std);
 }
-.chat-composer:focus-within {
+.chat-composer:focus-within,
+.review-field:focus-within {
   outline: 1px solid var(--focus);
   outline-offset: 0;
 }
@@ -161,7 +164,8 @@
   min-width: 0;
   padding: 8px 8px 0;
 }
-.chat-composer textarea {
+.chat-composer textarea,
+.review-field textarea {
   width: 100%;
   min-height: 44px;
   max-height: 240px;
@@ -175,7 +179,8 @@
   resize: none;
   field-sizing: content;
 }
-.chat-composer textarea::placeholder {
+.chat-composer textarea::placeholder,
+.review-field textarea::placeholder {
   color: var(--t4);
 }
 .chat-tools {
