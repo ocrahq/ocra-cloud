@@ -258,7 +258,7 @@ describe("a pull request's page", () => {
     expect(screen.queryByRole("button", { name: /draft|ready for review/i })).toBeNull();
     expect(screen.getByText("Merged").className).toContain("status-ok");
     fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
-    expect(screen.getByText("It is no longer open, so a review can only comment.")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Comment on this pull request" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Comment" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Verdict" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Squash and merge" })).toBeNull();

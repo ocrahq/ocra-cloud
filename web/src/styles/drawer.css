@@ -282,7 +282,7 @@ body:has(> .dock) .frame {
 .verdict {
   position: relative;
   display: grid;
-  grid-template-columns: 16px auto minmax(0, 1fr) 16px;
+  grid-template-columns: 16px minmax(0, 1fr) 16px;
   align-items: center;
   column-gap: 12px;
   min-height: 40px;
@@ -311,39 +311,15 @@ body:has(> .dock) .frame {
 .verdict-label {
   color: var(--t1);
 }
-.verdict-means {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--t3);
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .verdict > .verdict-mark {
-  grid-column: 4;
+  grid-column: 3;
   color: var(--t1);
-}
-/* On a phone what a verdict means goes under its name, whole. */
-@media (max-width: 560px) {
-  .verdict {
-    grid-template-columns: 16px minmax(0, 1fr) 16px;
-    padding-block: 8px;
-  }
-  .verdict-means {
-    grid-column: 2;
-    grid-row: 2;
-    white-space: normal;
-  }
-  .verdict > .verdict-mark {
-    grid-column: 3;
-    grid-row: 1;
-  }
 }
 .verdict:has(:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
-/* The note, drawn as Ask ocra's composer: one raised field, what goes with it on a quiet line under the text. */
+/* The note, drawn as Ask ocra's composer: one raised field, the line comments that go with it on a quiet line under the text. */
 .dialog .review-field textarea {
   min-height: calc(48px * 2);
   padding-inline: 16px;
