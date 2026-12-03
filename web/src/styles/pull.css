@@ -27,7 +27,11 @@
   gap: 16px;
   height: 100%;
   background: var(--panel);
-  box-shadow: 0 0.5px 0 var(--hair);
+  /* Its sides reach past the cards' edges, so their 1 px ring does not run up beside it. */
+  box-shadow:
+    0 0.5px 0 var(--hair),
+    -8px 0 0 var(--panel),
+    8px 0 0 var(--panel);
   pointer-events: auto;
   animation: bar-in var(--d-move) var(--e-enter);
 }

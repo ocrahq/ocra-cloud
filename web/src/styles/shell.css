@@ -151,12 +151,13 @@
   background: var(--panel);
   border-radius: var(--r-sheet) var(--r-sheet) 0 0;
   box-shadow: inset 0 -0.5px 0 var(--hair);
+  --edge: 8px;
 }
-/* The page scrolls under the bar: the ground covers the strip above it and its round corners. */
+/* The page scrolls under the bar: the ground covers the strip above it, its round corners and the panel's edge beside them. */
 .pagebar::before {
   content: "";
   position: absolute;
-  inset: -8px 0 auto;
+  inset: -8px calc(-1 * var(--edge)) auto;
   height: calc(8px + var(--r-sheet));
   pointer-events: none;
   background:
@@ -166,13 +167,13 @@
       transparent calc(var(--r-sheet) - 0.5px),
       var(--ground) var(--r-sheet)
     )
-    0 8px / var(--r-sheet) var(--r-sheet) no-repeat,
+    0 8px / calc(var(--edge) + var(--r-sheet)) var(--r-sheet) no-repeat,
     radial-gradient(
       circle at 0 100%,
       transparent calc(var(--r-sheet) - 0.5px),
       var(--ground) var(--r-sheet)
     )
-    100% 8px / var(--r-sheet) var(--r-sheet) no-repeat;
+    100% 8px / calc(var(--edge) + var(--r-sheet)) var(--r-sheet) no-repeat;
 }
 .crumb {
   color: var(--t2);
@@ -380,6 +381,7 @@
     top: 48px;
     border-radius: 0;
     flex-wrap: wrap;
+    --edge: 0px;
   }
   .panel-body.with-nav {
     flex-direction: column;
