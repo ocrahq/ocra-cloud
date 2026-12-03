@@ -96,12 +96,13 @@ export function ReviewBox(props: {
       foot={
         <>
           <span className="grow" />
-          <Button type="button" variant="ghost" onClick={props.onClose}>
+          <Button type="button" variant="destructive-outline" onClick={props.onClose}>
             Cancel
           </Button>
           <Button
             type="submit"
             variant={verdict === "approve" ? "success" : "default"}
+            loading={send.busy}
             disabled={send.busy || empty}
           >
             {only ? "Comment" : VERDICT[verdict].label}
@@ -138,6 +139,13 @@ export function ReviewBox(props: {
           placeholder={verdict === "approve" ? "Add a note (optional)" : "Write your feedback"}
           value={body}
           onChange={(e) => setBody(e.target.value)}
+          aria-keyshortcuts="Control+Enter Meta+Enter"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
         />
         <span className="review-field-foot">{hint}</span>
       </div>
