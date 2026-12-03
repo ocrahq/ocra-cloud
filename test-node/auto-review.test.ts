@@ -285,12 +285,17 @@ describe("GitLab's merge request hook", () => {
     const res = await enroll(auth, { platform: "gitlab", fullName: "group/api", automatic: true });
     const { webhook } = (await res.json()) as { webhook: { url: string; secret: string } };
     expect(webhook.url).toBe(`${ORIGIN}/api/auto-review/webhooks/gitlab`);
-    const hook = (attributes: Record<string, unknown>, token = webhook.secret) =>
+    const hook = (
+      attributes: Record<string, unknown>,
+      token = webhook.secret,
+      changes?: Record<string, unknown>,
+    ) =>
       s.call("/api/auto-review/webhooks/gitlab", {
         method: "POST",
         headers: { "x-gitlab-event": "Merge Request Hook", "x-gitlab-token": token },
         json: {
           object_attributes: { iid: 3, last_commit: { id: C1 }, ...attributes },
+          changes,
           project: { id: 21, path_with_namespace: "group/api" },
         },
       });
@@ -313,9 +318,16 @@ describe("GitLab's merge request hook", () => {
         await hook({ action: "open", work_in_progress: true, last_commit: { id: C3 } })
       ).json(),
     ).toEqual({ queued: 0 });
+    const ready = () =>
+      hook({ action: "update", draft: false, last_commit: { id: C3 } }, webhook.secret, {
+        draft: { previous: true, current: false },
+      });
+    expect(await (await ready()).json()).toEqual({ queued: 1 });
+    expect(await (await ready()).json()).toEqual({ queued: 0 });
     expect((await jobs()).map((j) => [j.number, j.head, j.state])).toEqual([
       [3, C1, "superseded"],
-      [3, C2, "queued"],
+      [3, C2, "superseded"],
+      [3, C3, "queued"],
     ]);
   });
 

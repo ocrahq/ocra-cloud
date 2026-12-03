@@ -3,6 +3,7 @@ import type { Db } from "../db/client.js";
 import type { FlowEvent } from "../db/pull-flows.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
 import { type Row, scoped } from "../db/scoped.js";
+import { gitlabDraftChange, leftDraft } from "../platforms/gitlab-draft.js";
 import { isBot } from "../platforms/reviewers.js";
 import { parseTime } from "../time.js";
 import type { ReviewedPull } from "./paths.js";
@@ -148,9 +149,7 @@ const gitlabEvent = z.object({
   user: gitlabUser.optional(),
   changes: z
     .object({
-      draft: z
-        .object({ previous: z.boolean().nullish(), current: z.boolean().nullish() })
-        .optional(),
+      draft: gitlabDraftChange,
       reviewers: z
         .object({
           previous: z.array(z.unknown()).nullish(),
@@ -190,9 +189,7 @@ export async function recordGitlabFlow(
     openedAt: opened,
     seenAt: now,
     ...(a.action === "open" && !draft ? { readyAt: opened ?? now } : {}),
-    ...(changes?.draft?.previous === true && changes.draft.current === false
-      ? { readyAt: now }
-      : {}),
+    ...(leftDraft(changes?.draft) ? { readyAt: now } : {}),
     ...(a.action === "reopen" ? { reopenedAt: now } : {}),
     ...(asked ? { firstReviewRequestedAt: now } : {}),
   };
