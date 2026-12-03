@@ -1,4 +1,4 @@
-import { providerMark } from "./provider-marks.js";
+import { modelMark, providerMark } from "./provider-marks.js";
 import { useProviders } from "./ui.js";
 
 /**
@@ -6,9 +6,15 @@ import { useProviders } from "./ui.js";
  * them and in ink where its mark is black; a name the gateway does not list
  * gets its first two letters.
  */
-export function ProviderLogo(props: { name: string; label: string; size?: number }) {
+export function ProviderLogo(props: {
+  name: string;
+  label: string;
+  size?: number;
+  /** A model it serves, drawn with the model family's own mark where there is one. */
+  model?: string;
+}) {
   const size = props.size ?? 32;
-  const mark = providerMark(props.name);
+  const mark = props.model ? modelMark(props.model, props.name) : providerMark(props.name);
   const inner = size * 0.56;
   return (
     <span className="prov-logo" style={{ width: size, height: size, fontSize: size * 0.4 }}>

@@ -19,6 +19,7 @@
 @import "./styles/page-error.css";
 @import "./styles/pages/overview.css";
 @import "./styles/pages/agents.css";
+@import "./styles/pages/model-field.css";
 @import "./styles/pages/account.css";
 @import "./styles/pages/review.css";
 @import "./styles/pages/settings.css";

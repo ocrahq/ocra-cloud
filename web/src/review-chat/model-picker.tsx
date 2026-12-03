@@ -40,10 +40,10 @@ export function modelTitle(id: string): string {
 
 function ModelMark(props: { id: string }) {
   const providers = useProviders();
-  const provider = parseModelId(props.id)?.provider;
-  if (!provider) return null;
-  const label = providers?.find((p) => p.name === provider)?.label ?? provider;
-  return <ProviderLogo name={provider} label={label} size={18} />;
+  const parsed = parseModelId(props.id);
+  if (!parsed?.provider) return null;
+  const label = providers?.find((p) => p.name === parsed.provider)?.label ?? parsed.provider;
+  return <ProviderLogo name={parsed.provider} label={label} model={parsed.model} size={18} />;
 }
 
 /** The model a question goes to: its provider's mark and its name, a menu of the others when there are some. */

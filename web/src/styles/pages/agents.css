@@ -29,13 +29,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tier-dialog-effort {
-  display: grid;
-  grid-template-columns: 64px auto;
-  justify-content: start;
-  align-items: center;
-  gap: 12px;
-}
 .agent-inherit {
   display: flex;
   align-items: center;
@@ -58,58 +51,21 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-/* A model in a chain: its place, then one field holding the provider, the id and the X that removes it. */
+/* A model in a chain: its place, then its picker with the X that removes it beside it. */
 .chain-row {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
-.chain-field {
+.chain-pick {
   display: flex;
   align-items: center;
-  height: var(--ctl-h);
+  gap: 4px;
   min-width: 0;
-  border-radius: var(--r-ctl);
-  background: var(--field);
-  box-shadow: var(--field-edge);
 }
-.chain-field:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.chain-field :is(select, input) {
-  height: 100%;
-  min-width: 0;
-  border: 0;
-  background-color: transparent;
-  color: var(--fg);
-  font: inherit;
-  font-size: var(--text-base);
-  outline: none;
-}
-.chain-provider {
+.chain-pick .chain-remove {
   flex: none;
-  max-width: 40%;
-  appearance: none;
-  padding: 0 24px 0 var(--ctl-pad);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--t3) 50%),
-    linear-gradient(135deg, var(--t3) 50%, transparent 50%);
-  background-position:
-    right 12px top 50%,
-    right 8px top 50%;
-  background-size: 4px 4px;
-  background-repeat: no-repeat;
-  box-shadow: inset -0.5px 0 0 var(--hair);
-}
-.chain-model {
-  flex: 1;
-  padding: 0 8px;
-}
-.chain-field .chain-remove {
-  flex: none;
-  margin-right: 4px;
   color: var(--t3);
 }
 .chain-add {
@@ -140,8 +96,7 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  .chain-row,
-  .tier-dialog-effort {
+  .chain-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }

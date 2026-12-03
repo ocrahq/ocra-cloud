@@ -26,14 +26,7 @@ import { StackTable } from "../stack-table.js";
 import { usePageTitle } from "../title.js";
 import { reviewerLabel } from "../trace/model.js";
 import { EmptyState, PageHead, Seg, useLoad, useProviders } from "../ui.js";
-import {
-  type Chain,
-  ChainEditor,
-  EffortSelect,
-  type ModelInfo,
-  ModelLists,
-  split,
-} from "./model-chain.js";
+import { type Chain, ChainEditor, EffortSelect, type ModelInfo, split } from "./model-chain.js";
 import { TierDefaults } from "./TierDefaults.js";
 
 // The runtime, the tier defaults and each agent's model and reasoning effort
@@ -165,6 +158,7 @@ export function Agents() {
       <TierDefaults
         tiers={TIER_IDS}
         usable={usable}
+        info={info}
         value={(t) => ({ chain: draft.models[t] ?? [], effort: tierEffort(t) })}
         effortsOf={effortsOf}
         onChange={(t, next) =>
@@ -243,6 +237,7 @@ export function Agents() {
                         <ChainEditor
                           chain={own.models}
                           usable={usable}
+                          info={info}
                           onChange={(c) => update({ models: c.length ? c : undefined })}
                         />
                       ) : (
@@ -284,7 +279,6 @@ export function Agents() {
           </table>
         </StackTable>
       </div>
-      <ModelLists usable={usable} info={info} />
       <p className="subtle small footnote">
         Plugin reviewers can be set in the repository's configuration. Effort levels shown are the
         ones the model is known to take; a level a provider refuses is dropped for that run with a

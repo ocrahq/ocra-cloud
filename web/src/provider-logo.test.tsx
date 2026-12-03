@@ -27,3 +27,14 @@ it("falls back to two letters for a name the gateway does not list", () => {
   expect(unknown.querySelector("svg")).toBeNull();
   expect(unknown.textContent).toBe("Ac");
 });
+
+it("draws a model by its family's mark whoever serves it, else by its provider's", () => {
+  const claude = render(
+    <ProviderLogo name="openrouter" label="OpenRouter" model="anthropic/claude-sonnet-5-5" />,
+  ).container.querySelector("img");
+  expect(claude?.getAttribute("src")).toBe("/marks/models/claude.svg");
+  const other = render(
+    <ProviderLogo name="deepseek" label="DeepSeek" model="house-model-2" />,
+  ).container.querySelectorAll("img");
+  expect(other[0]?.getAttribute("src")).toBe("/marks/deepseek.svg");
+});

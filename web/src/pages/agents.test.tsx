@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { forgetKeys } from "../account-keys.js";
 import { PrefsProvider } from "../prefs.js";
@@ -66,40 +66,27 @@ describe("the Agents page", () => {
     expect(asked.sort()).toEqual(PROVIDERS.map((p) => `/keys/${p.name}/models`).sort());
   });
 
-  it("gives each provider one list of models that every row shares (audit C11)", async () => {
-    const chained = {
-      ...prefs,
-      models: {
-        standard: ["ocra-openai/a", "ocra-openai/b"],
-        top: ["ocra-openai/c", "ocra-groq/d"],
-      },
-    };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: string) => {
-        const path = String(input).replace(/^\/api/, "");
-        if (path === "/providers") return Response.json({ providers: PROVIDERS });
-        if (path === "/preferences") return Response.json(chained);
-        if (path === "/keys")
-          return Response.json({ keys: PROVIDERS.map((p) => ({ provider: p.name })) });
-        return Response.json({ models: [{ id: "m1", efforts: [] }] });
-      }),
-    );
-    const { container } = render(
+  it("picks a tier's model from its provider's list, or takes an id typed in whole", async () => {
+    stubApi({ ...prefs, models: { standard: ["ocra-openai/m1"] } });
+    render(
       <PrefsProvider>
         <Agents />
       </PrefsProvider>,
     );
-    await waitFor(() => expect(container.querySelectorAll("datalist")).toHaveLength(4));
-    const ids = [...container.querySelectorAll("datalist")].map((d) => d.id);
-    expect(ids.sort()).toEqual(PROVIDERS.map((p) => `models-${p.name}`).sort());
-    for (const tier of ["standard", "top"]) {
-      fireEvent.click(screen.getByRole("button", { name: `Edit the ${tier} tier` }));
-      const fields = screen.getByRole("dialog").querySelectorAll("input[list]");
-      expect(fields).toHaveLength(2);
-      for (const input of fields) expect(ids).toContain(input.getAttribute("list"));
-      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    }
+    fireEvent.click(await screen.findByRole("button", { name: "Edit the standard tier" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Model: / }));
+    const listed = within(await screen.findByRole("listbox", { name: "Models" })).getAllByRole(
+      "option",
+    );
+    expect(listed.map((o) => o.textContent)).toEqual(["M1m1"]);
+    expect(listed[0]?.getAttribute("aria-selected")).toBe("true");
+
+    fireEvent.click(screen.getByRole("tab", { name: "groq" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Search models" }), {
+      target: { value: "my-model-7" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Use my-model-7/ }));
+    expect(screen.getByRole("button", { name: "Model: My Model 7" })).toBeTruthy();
   });
 
   it("sums each tier up on one row and edits it in a dialog", async () => {
