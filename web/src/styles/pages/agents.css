@@ -68,6 +68,15 @@
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
+.chain-tag {
+  flex: none;
+  padding: 0 8px;
+  border-radius: var(--r-tag);
+  background: var(--fill);
+  color: var(--t3);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
 .chain-row .chain-remove {
   flex: none;
   color: var(--t3);
@@ -99,13 +108,10 @@
 }
 .tier-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-.tier-section-head {
-  display: grid;
-  gap: 4px;
-}
-.tier-section-head h3 {
+.tier-section h3 {
   margin: 0;
   font-size: var(--text-base);
   font-weight: 500;
@@ -116,9 +122,6 @@
 }
 .tier-section .seg > * {
   flex: 1;
-}
-.tier-effort-none {
-  margin: 0;
 }
 /* On a phone a tier's name and Edit share a line over its models. */
 @media (max-width: 760px) {

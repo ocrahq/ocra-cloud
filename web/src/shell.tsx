@@ -25,13 +25,7 @@ import {
   type Route,
   tabOn,
 } from "./routes.js";
-import {
-  commandSections,
-  goKeys,
-  PLACES,
-  placeAs,
-  routeTitle,
-} from "./shell-places.js";
+import { commandSections, goKeys, PLACES, placeAs, routeTitle } from "./shell-places.js";
 import { ShipSetup } from "./ship/setup.js";
 import { useShip } from "./ship/state.js";
 import { ModeSwitch, ModeWave, modeClasses } from "./ship/switch.js";

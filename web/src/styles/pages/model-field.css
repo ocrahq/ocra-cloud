@@ -33,6 +33,7 @@
   background: transparent;
 }
 .model-field-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -190,4 +191,16 @@
 }
 .chain .model-field:hover {
   background: var(--fill);
+}
+/* On a phone a row's note takes the provider's place; the mark still names it. */
+@media (max-width: 760px) {
+  .chain-row:has(.chain-tag) .model-field-via {
+    display: none;
+  }
+  .chain-row .chain-tag {
+    padding: 0 4px;
+  }
+  .chain .model-field {
+    gap: 4px;
+  }
 }
