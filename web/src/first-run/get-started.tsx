@@ -9,6 +9,7 @@ import { Link } from "../router.js";
 import { anyProvider } from "../site.js";
 import { stored, useStored } from "../stored.js";
 import { useLoad, useProviders, useReloadOnReturn } from "../ui.js";
+import { SetupRing } from "./setup-ring.js";
 import { currentStep, type SetupFacts, type SetupStep, setupSteps } from "./steps.js";
 
 type Listed = { platforms: SetupFacts["platforms"] };
@@ -59,57 +60,51 @@ export function GetStarted(props: { me: Me; hideable?: boolean }) {
   });
   const now = currentStep(steps);
   if (!now || (props.hideable && hidden)) return null;
-  const done = steps.filter((s) => s.done).length;
   const hide = () => setHidden(true);
 
   return (
     <section className="section card get-started" aria-labelledby="get-started-title">
       <div className="card-head">
         <h2 id="get-started-title">Set up reviews</h2>
-        <span className="row-gap">
-          <span className="subtle small">
-            {done} of {steps.length} done
-          </span>
-          {props.hideable && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Hide setup"
-              title="Hide setup"
-              onClick={hide}
-            >
-              <X aria-hidden="true" />
-            </Button>
-          )}
-        </span>
-      </div>
-      <div className="meter get-started-meter" aria-hidden="true">
-        <span style={{ width: `${(done / steps.length) * 100}%` }} />
-      </div>
-      <ol className="steps">
-        {steps.map((s, i) => (
-          <li
-            key={s.key}
-            className={`step${s.done ? " done" : ""}${s === now ? " current" : ""}`}
-            aria-current={s === now ? "step" : undefined}
+        {props.hideable && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Hide setup"
+            title="Hide setup"
+            onClick={hide}
           >
-            <span className="step-n">{s.done ? <DoneGlyph size={14} /> : i + 1}</span>
-            <div className="grow">
-              <div className="strong">{s.title}</div>
-              {s === now && (
-                <div className="muted small">
-                  {s.key === "key"
-                    ? `Reviews run on your own key from ${anyProvider(providers?.length)}, and the provider bills you directly.`
-                    : WHY[s.key]}
-                </div>
-              )}
-            </div>
-            {s === now && s.to && s.label && <StepAction step={s} onLeave={leaving} />}
-            {s.done && <span className="sr-only">Done</span>}
-          </li>
-        ))}
-      </ol>
+            <X aria-hidden="true" />
+          </Button>
+        )}
+      </div>
+      <div className="get-started-body">
+        <SetupRing done={steps.map((s) => s.done)} />
+        <ol className="steps">
+          {steps.map((s, i) => (
+            <li
+              key={s.key}
+              className={`step${s.done ? " done" : ""}${s === now ? " current" : ""}`}
+              aria-current={s === now ? "step" : undefined}
+            >
+              <span className="step-n">{s.done ? <DoneGlyph size={14} /> : i + 1}</span>
+              <div className="grow">
+                <div className="strong">{s.title}</div>
+                {s === now && (
+                  <div className="muted small">
+                    {s.key === "key"
+                      ? `Reviews run on your own key from ${anyProvider(providers?.length)}, and the provider bills you directly.`
+                      : WHY[s.key]}
+                  </div>
+                )}
+              </div>
+              {s === now && s.to && s.label && <StepAction step={s} onLeave={leaving} />}
+              {s.done && <span className="sr-only">Done</span>}
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }

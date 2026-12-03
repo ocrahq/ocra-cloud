@@ -68,7 +68,7 @@ describe("Set up reviews", () => {
   it("offers only the step to do now, with its one action", async () => {
     serve({ repos: 2 });
     render(<GetStarted me={me} hideable />);
-    expect(await screen.findByText("2 of 5 done")).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "2 of 5 steps done" })).toBeTruthy();
     const current = screen.getByRole("listitem", { current: "step" });
     expect(current.textContent).toContain("Add a provider key");
     expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["Add a key"]);

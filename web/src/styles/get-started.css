@@ -1,4 +1,47 @@
-/* Set up reviews (first-run/get-started.tsx): the steps a new account has left. */
+/* Set up reviews (first-run/get-started.tsx): the steps a new account has left, beside a ring that lights a segment per step done. */
+.get-started-body {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  padding: 4px var(--gutter) 12px;
+}
+.setup-ring {
+  position: relative;
+  width: 112px;
+  aspect-ratio: 1;
+}
+.setup-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.setup-ring circle {
+  fill: none;
+  stroke: var(--fill2);
+  stroke-width: 9;
+  transition: stroke var(--d-settle) var(--e-std);
+}
+.setup-ring circle.on {
+  stroke: var(--green);
+}
+.setup-ring-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  grid-auto-flow: column;
+  align-items: baseline;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--t1);
+}
+.setup-ring-count span {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--t3);
+}
 .get-started .steps {
   margin: 0;
   padding: 0;
@@ -6,7 +49,8 @@
 }
 .get-started .step {
   align-items: center;
-  min-height: 48px;
+  min-height: 44px;
+  padding: 8px 0;
 }
 .get-started .step.done .strong {
   color: var(--t3);
@@ -16,17 +60,28 @@
   border-color: var(--fg);
   color: var(--fg);
 }
-.get-started-meter {
-  height: 4px;
-  margin: 0 var(--gutter) 4px;
-}
-/* A done step recedes with its title: a check on a quiet fill, so the step left to do is what stands out. */
+/* A done step recedes with its title; its check takes the ring's green. */
 .get-started .step.done .step-n {
   border-color: transparent;
   background: var(--fill2);
-  color: var(--t3);
+  color: var(--green);
 }
 @media (max-width: 560px) {
+  .get-started-body {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .setup-ring {
+    width: 64px;
+    margin-top: 8px;
+  }
+  .setup-ring circle {
+    stroke-width: 11;
+  }
+  .setup-ring-count {
+    font-size: var(--text-lg);
+  }
   /* The step's action goes under its text, on the text's keyline. */
   .get-started .step.current {
     display: grid;
@@ -41,7 +96,4 @@
 .no-key-note {
   align-items: center;
   margin-bottom: 16px;
-}
-.get-started .card-head .row-gap {
-  align-items: center;
 }
