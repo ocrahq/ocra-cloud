@@ -113,7 +113,13 @@
   color: var(--t3);
 }
 .chain-add {
-  padding-left: 76px;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+}
+.chain-add > button {
+  grid-column: 2;
+  justify-self: start;
 }
 .chain-cell .chain-row {
   grid-template-columns: minmax(0, 1fr);
@@ -121,8 +127,8 @@
 .chain-cell .chain-place {
   display: none;
 }
-.chain-cell .chain-add {
-  padding-left: 0;
+.chain-cell .chain-add > button {
+  grid-column: 1 / -1;
 }
 /* On a phone a tier's name and Edit share a line over its models; a chain's labels sit over their fields. */
 @media (max-width: 760px) {
@@ -142,7 +148,7 @@
   .chain {
     gap: 12px;
   }
-  .chain-add {
-    padding-left: 0;
+  .chain-add > button {
+    grid-column: 1 / -1;
   }
 }
