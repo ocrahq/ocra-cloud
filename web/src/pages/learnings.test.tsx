@@ -107,6 +107,35 @@ describe("the Learnings page", () => {
     expect(document.getElementById(toggle.getAttribute("aria-controls") ?? "")?.hidden).toBe(false);
   });
 
+  it("names a new learning's file from its title and keeps the rarer fields under More", async () => {
+    const sent = serve({ outcome: "done", pull: null });
+    render(<Learnings />);
+    await screen.findByText("Refunds never exceed what was captured");
+    fireEvent.click(screen.getByRole("button", { name: "New learning" }));
+    const form = screen.getByRole("form", { name: "New learning" });
+    expect(within(form).queryByLabelText("Symbols")).toBeNull();
+    const send = within(form).getByRole("button", { name: "Open pull request" });
+    fireEvent.change(within(form).getByLabelText("Title"), {
+      target: { value: "Cents, never floats" },
+    });
+    fireEvent.change(within(form).getByLabelText("What a reviewer should know"), {
+      target: { value: "Money is integer cents." },
+    });
+    expect(send.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(within(form).getByLabelText("Applies to"), { target: { value: "src/**" } });
+    fireEvent.click(within(form).getByRole("button", { name: "More" }));
+    expect(within(form).getByLabelText("File").getAttribute("placeholder")).toBe(
+      "cents-never-floats",
+    );
+    await act(async () => void fireEvent.click(send));
+    expect(sent[0]).toMatchObject({
+      body: {
+        id: "cents-never-floats",
+        learning: { paths: ["src/**"], source: { kind: "manual" } },
+      },
+    });
+  });
+
   it("sends an edit on the blob it read, and says which pull request it opened", async () => {
     const sent = serve({
       outcome: "done",
@@ -115,7 +144,7 @@ describe("the Learnings page", () => {
     render(<Learnings />);
     await screen.findByText("Refunds never exceed what was captured");
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    const form = screen.getByRole("form", { name: `Edit ${learning.title}` });
+    const form = screen.getByRole("form", { name: "Edit learning" });
     fireEvent.change(within(form).getByLabelText("Keywords"), { target: { value: "chargeback" } });
     await act(
       async () =>
