@@ -41,14 +41,14 @@ describe("a grouped place's page menu", () => {
     expect(screen.getByRole("group", { name: "Models & spend" })).toBeTruthy();
   });
 
-  it("names a place's own page, which a wide bar names only by the place", async () => {
+  it("names a place's first page by its own name, not the place's", async () => {
     render(
       <Frame me={me} route={matchRoute("/repositories")?.route} path="/repositories">
         <p>page</p>
       </Frame>,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Repositories: go to another Repositories page" }),
+      screen.getByRole("button", { name: "Overview: go to another Repositories page" }),
     );
     expect(await screen.findByRole("menuitem", { name: "Code graphs" })).toBeTruthy();
   });

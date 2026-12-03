@@ -8,13 +8,13 @@ import Cpu from "lucide-react/icons/cpu";
 import FileCog from "lucide-react/icons/file-cog";
 import Flag from "lucide-react/icons/flag";
 import Folder from "lucide-react/icons/folder";
-import FolderGit2 from "lucide-react/icons/folder-git-2";
 import GitPullRequest from "lucide-react/icons/git-pull-request";
 import History from "lucide-react/icons/history";
 import Inbox from "lucide-react/icons/inbox";
 import KeyRound from "lucide-react/icons/key-round";
 import KeySquare from "lucide-react/icons/key-square";
 import Keyboard from "lucide-react/icons/keyboard";
+import LayoutGrid from "lucide-react/icons/layout-grid";
 import Lightbulb from "lucide-react/icons/lightbulb";
 import ListChecks from "lucide-react/icons/list-checks";
 import LogOut from "lucide-react/icons/log-out";
@@ -68,7 +68,7 @@ export function routeTitle(route: Route | undefined, ship: boolean): string | un
 }
 
 export const PAGE_ICONS: Record<string, LucideIcon> = {
-  "/repositories": FolderGit2,
+  "/repositories": LayoutGrid,
   "/auto-review": Zap,
   "/review-config": FileCog,
   "/release-notes": Newspaper,
