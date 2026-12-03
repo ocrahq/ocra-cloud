@@ -101,33 +101,71 @@
 .people-part {
   padding-top: 0;
 }
-.people-found {
+/* Adding someone: a search under the property's row, edge to edge, its matches under it. */
+.people-picker {
+  width: var(--anchor-width);
+}
+.people-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--ctl-h-lg);
+  padding: 0 12px;
+  color: var(--t3);
+}
+.people-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-base);
+  outline: none;
+}
+.people-search input::placeholder {
+  color: var(--t4);
+}
+.people-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.people-found:not([hidden]) {
   display: grid;
   gap: 2px;
-  margin: 6px 0 0;
-  padding: 0;
+  max-height: min(280px, var(--available-height));
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border-top: 0.5px solid var(--hair);
   list-style: none;
 }
 .people-option {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: var(--ctl-h-lg);
+  min-height: var(--ctl-h);
   padding: 0 8px;
   border: 0;
   border-radius: var(--r-tab);
   background: none;
   color: inherit;
   font: inherit;
+  font-size: var(--text-sm);
   text-align: left;
   cursor: pointer;
 }
-.people-option:hover {
-  background: var(--tint);
+.people-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--t3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.people-picker .input {
-  width: 100%;
+.people-note {
+  padding: 6px 8px;
+  color: var(--t3);
+  font-size: var(--text-sm);
 }
 /* Inside merge readiness: what the user can do about a branch that fell behind. */
 .update-branch {

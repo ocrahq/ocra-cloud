@@ -1,6 +1,6 @@
 import Plus from "lucide-react/icons/plus";
 import X from "lucide-react/icons/x";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
 import type {
   CodePlatformKind,
@@ -89,6 +89,10 @@ export function PeopleCard(props: {
   const repoQuery = new URLSearchParams({ platform, repo }).toString();
   const { data, reload } = props.read;
   const [adding, setAdding] = useState<List | null>(null);
+  const titles = {
+    reviewers: useRef<HTMLHeadingElement>(null),
+    assignees: useRef<HTMLHeadingElement>(null),
+  };
   const [said, setSaid] = useState<PullActionOutcome | null>(null);
   const write = useAction((list: List, change: Pick<PullPeopleRequest, "add" | "remove">) =>
     api<{ outcome: PullActionOutcome }>(`/pulls/people/${list}`, {
@@ -105,32 +109,41 @@ export function PeopleCard(props: {
     reload();
     if (list === "reviewers") props.onChanged?.();
   };
-  const head = (list: List, title: string, none: string | false) => (
-    <div className="row-gap checks-head">
-      <h2 className="card-title grow">{title}</h2>
-      {none && props.editable && adding !== list ? (
-        <button type="button" className="add-btn" onClick={() => setAdding(list)}>
-          {`Add ${NOUN[list]}`}
-        </button>
-      ) : (
-        none && <span className="subtle small">{none}</span>
-      )}
-      {!none && props.editable && adding !== list && (
-        <IconButton label={`Add ${NOUN[list]}`} icon={Plus} onClick={() => setAdding(list)} />
-      )}
-    </div>
-  );
-  const picker = (list: List, taken: readonly string[]) =>
-    adding === list && (
-      <PeoplePicker
-        repoQuery={repoQuery}
-        label={`Add ${NOUN[list]}`}
-        taken={taken}
-        onPick={(login) => change(list, [login], [])}
-        onClose={() => setAdding(null)}
-      />
+  const taken: Record<List, readonly string[]> = {
+    reviewers: [...data.reviewers.map((r) => r.login), ...(data.author ? [data.author] : [])],
+    assignees: data.assignees,
+  };
+  const head = (list: List, title: string, none: string | false) => {
+    const label = `Add ${NOUN[list]}`;
+    const trigger = none ? (
+      <button type="button" className="add-btn">
+        {label}
+      </button>
+    ) : (
+      <IconButton label={label} icon={Plus} />
     );
-  const reviewers = data.reviewers.map((r) => r.login);
+    return (
+      <div className="row-gap checks-head">
+        <h2 ref={titles[list]} className="card-title grow">
+          {title}
+        </h2>
+        {props.editable ? (
+          <PeoplePicker
+            open={adding === list}
+            onOpenChange={(open) => setAdding(open ? list : null)}
+            trigger={trigger}
+            title={titles[list]}
+            repoQuery={repoQuery}
+            label={label}
+            taken={taken[list]}
+            onPick={(login) => change(list, [login], [])}
+          />
+        ) : (
+          none && <span className="subtle small">{none}</span>
+        )}
+      </div>
+    );
+  };
   return (
     <section
       id={REVIEWERS_ID}
@@ -143,7 +156,6 @@ export function PeopleCard(props: {
         "Reviewers",
         data.reviewers.length + data.teams.length === 0 && "No one asked",
       )}
-      {picker("reviewers", data.author ? [...reviewers, data.author] : reviewers)}
       {data.reviewers.length + data.teams.length > 0 && (
         <ul className="people-list">
           {data.reviewers.map((r) => (
@@ -174,7 +186,6 @@ export function PeopleCard(props: {
       )}
       <div className="people-part stack">
         {head("assignees", "Assignees", data.assignees.length === 0 && "No one assigned")}
-        {picker("assignees", data.assignees)}
         {data.assignees.length > 0 && (
           <ul className="people-list">
             {data.assignees.map((login) => (
