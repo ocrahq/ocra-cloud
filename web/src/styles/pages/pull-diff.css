@@ -439,7 +439,7 @@
     display: none;
   }
 }
-@media (max-width: 900px) {
+@container page (max-width: 772px) {
   .pull-frame {
     grid-template-columns: minmax(0, 1fr);
   }

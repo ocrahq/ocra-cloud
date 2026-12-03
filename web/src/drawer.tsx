@@ -11,12 +11,12 @@ const focusables = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>
  * Takes focus into the panel when it opens (its first field, else the panel),
  * keeps Tab inside it, and gives focus back to what had it when it closes.
  */
-function useFocusInside(panel: RefObject<HTMLElement | null>): void {
+export function useFocusInside(panel: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const root = panel.current;
     if (!root) return;
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const body = root.querySelector<HTMLElement>(".drawer-body");
+    const body = root.querySelector<HTMLElement>(".drawer-body, .dialog-body");
     const first = body ? focusables(body)[0] : undefined;
     (first ?? root).focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {

@@ -478,6 +478,7 @@ export function PullPage(props: {
         pending={pending}
         wholeDiff={narrowed === null}
         own={own}
+        settled={settled}
         open={reviewing}
         onClose={() => setReviewing(false)}
         onDone={(o) => done("Review", o)}

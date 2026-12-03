@@ -104,7 +104,7 @@ describe("Ask ocra on a pull request", () => {
     ]);
   });
 
-  it("opens from the head's button in a drawer, puts the keys in its field, and closes on Escape back to the button", async () => {
+  it("opens from the head's button in a panel beside the page, puts the keys in its field, and closes on Escape back to the button", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -115,12 +115,13 @@ describe("Ask ocra on a pull request", () => {
     const button = screen.getByRole("button", { name: "Ask ocra" });
     expect(button.getAttribute("aria-keyshortcuts")).toBe("q");
     fireEvent.click(button);
-    const drawer = screen.getByRole("dialog", { name: "Ask ocra" });
+    const panel = screen.getByRole("complementary", { name: "Ask ocra" });
+    expect(screen.queryByRole("dialog")).toBeNull();
     const field = await screen.findByLabelText("Question about this pull request");
-    expect(drawer.contains(field)).toBe(true);
+    expect(panel.contains(field)).toBe(true);
     await waitFor(() => expect(document.activeElement).toBe(field));
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Ask ocra" })).toBeNull();
     expect(document.activeElement).toBe(button);
   });
 });
