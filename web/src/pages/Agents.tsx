@@ -1,7 +1,5 @@
 import KeyRound from "lucide-react/icons/key-round";
-import Plus from "lucide-react/icons/plus";
-import X from "lucide-react/icons/x";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -10,7 +8,6 @@ import {
   chatPath,
   effortLevels,
   formatModelId,
-  parseModelId,
   ROLES,
 } from "../../../src/shared/index.js";
 import { loadKeys } from "../account-keys.js";
@@ -29,22 +26,18 @@ import { StackTable } from "../stack-table.js";
 import { usePageTitle } from "../title.js";
 import { reviewerLabel } from "../trace/model.js";
 import { EmptyState, PageHead, Seg, useLoad, useProviders } from "../ui.js";
+import {
+  type Chain,
+  ChainEditor,
+  EffortSelect,
+  type ModelInfo,
+  ModelLists,
+  split,
+} from "./model-chain.js";
+import { TierDefaults } from "./TierDefaults.js";
 
 // The runtime, the tier defaults and each agent's model and reasoning effort
 // (ADR-0025). The CLI layers these under a repository's own configuration.
-
-type Chain = string[];
-type ModelInfo = { id: string; efforts: Effort[] };
-
-const TIER_TEXT: Record<Tier, { label: string; hint: string }> = {
-  standard: { label: "Standard", hint: "Reviews the code" },
-  light: { label: "Light", hint: "Docs, AGENTS.md and helper work" },
-  top: { label: "Top", hint: "The judge" },
-};
-const TIERS = TIER_IDS.map((id) => ({ id, ...TIER_TEXT[id] }));
-
-// A row's model; the editor writes only ocra-<provider>/<model> names.
-const split = (m: string) => parseModelId(m) ?? { provider: "", model: m };
 
 /**
  * The models of each provider with a key, asked for once per provider: each
@@ -169,41 +162,19 @@ export function Agents() {
         )}
       </div>
 
-      <div className="section card">
-        <div className="card-head">
-          <h2>Tier defaults</h2>
-          <span className="subtle small">
-            Every agent uses its tier unless set below. Later models are fallbacks.
-          </span>
-        </div>
-        {TIERS.map((t) => (
-          <div className="list-row row-top" key={t.id}>
-            <div className="tier-label">
-              <div className="strong">{t.label}</div>
-              <div className="subtle small">{t.hint}</div>
-            </div>
-            <div className="grow">
-              <ChainEditor
-                chain={draft.models[t.id] ?? []}
-                usable={usable}
-                onChange={(chain) =>
-                  set((prev) => ({ ...prev, models: { ...prev.models, [t.id]: chain } }))
-                }
-              />
-            </div>
-            <div className="tier-effort">
-              <span className="quiet-label tier-effort-label">Effort</span>
-              <EffortSelect
-                value={tierEffort(t.id)}
-                levels={effortsOf(draft.models[t.id]?.[0])}
-                onChange={(e) =>
-                  setAgents((prev) => ({ ...prev, effort: { ...prev.effort, [t.id]: e } }))
-                }
-              />
-            </div>
-          </div>
-        ))}
-      </div>
+      <TierDefaults
+        tiers={TIER_IDS}
+        usable={usable}
+        value={(t) => ({ chain: draft.models[t] ?? [], effort: tierEffort(t) })}
+        effortsOf={effortsOf}
+        onChange={(t, next) =>
+          set((prev) => ({
+            ...prev,
+            models: { ...prev.models, [t]: next.chain },
+            agents: { ...prev.agents, effort: { ...prev.agents.effort, [t]: next.effort } },
+          }))
+        }
+      />
 
       <div className="section card">
         <div className="card-head">
@@ -334,122 +305,4 @@ function messagesOnly(p: Prefs, usable: ProviderInfo[]): string[] {
   return usable
     .filter((u) => chosen.has(u.name) && chatPath(u.paths)?.wire === "anthropic")
     .map((u) => u.label);
-}
-
-function EffortSelect(props: {
-  value: Effort | undefined;
-  inherit?: Effort | undefined;
-  levels: Effort[];
-  onChange: (e: Effort | undefined) => void;
-}) {
-  const levels =
-    props.value && !props.levels.includes(props.value)
-      ? [...props.levels, props.value]
-      : props.levels;
-  if (levels.length === 0) {
-    return <span className="subtle small">No effort levels</span>;
-  }
-  return (
-    <select
-      className="input"
-      aria-label="Reasoning effort"
-      value={props.value ?? ""}
-      onChange={(e) => props.onChange((e.target.value || undefined) as Effort | undefined)}
-    >
-      <option value="">{props.inherit ? `Tier (${props.inherit})` : "Default"}</option>
-      {levels.map((l) => (
-        <option key={l} value={l}>
-          {l}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-/** The datalist a model field of this provider suggests from (ModelLists). */
-const modelListId = (provider: string) => `models-${provider}`;
-
-/**
- * One list of model ids per usable provider, for every row to share: a list
- * per row repeated ids and up to 2,000 options a row. Memoized, so typing in
- * a row does not render them again.
- */
-const ModelLists = memo(function ModelLists(props: {
-  usable: ProviderInfo[];
-  info: Record<string, ModelInfo[]>;
-}) {
-  return (
-    <>
-      {props.usable.map((p) => (
-        <datalist key={p.name} id={modelListId(p.name)}>
-          {(props.info[p.name] ?? []).map((x) => (
-            <option key={x.id} value={x.id} />
-          ))}
-        </datalist>
-      ))}
-    </>
-  );
-});
-
-function ChainEditor(props: {
-  chain: Chain;
-  usable: ProviderInfo[];
-  onChange: (chain: Chain) => void;
-}) {
-  const rows = props.chain.length ? props.chain : [];
-  const setAt = (i: number, value: string) =>
-    props.onChange(rows.map((m, j) => (j === i ? value : m)));
-  return (
-    <div className="chain">
-      {rows.map((m, i) => {
-        const { provider, model } = split(m);
-        return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a row is a position in the fallback chain; keying by the model id would remount it on every keystroke
-          <div key={`${i}-${provider}`} className="chain-row">
-            <select
-              className="input"
-              aria-label="Provider"
-              value={provider}
-              onChange={(e) => setAt(i, formatModelId(e.target.value))}
-            >
-              {props.usable.map((p) => (
-                <option key={p.name} value={p.name}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-            <input
-              className="input mono chain-model"
-              aria-label="Model"
-              list={modelListId(provider)}
-              placeholder="Model id"
-              value={model}
-              onChange={(e) => setAt(i, formatModelId(provider, e.target.value))}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={i === 0 ? "Remove model" : "Remove fallback"}
-              onClick={() => props.onChange(rows.filter((_, j) => j !== i))}
-            >
-              <X aria-hidden="true" />
-            </Button>
-          </div>
-        );
-      })}
-      <div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={rows.length >= 4}
-          onClick={() => props.onChange([...rows, formatModelId(props.usable[0]?.name ?? "")])}
-        >
-          <Plus aria-hidden="true" />
-          {rows.length ? "Fallback" : "Model"}
-        </Button>
-      </div>
-    </div>
-  );
 }

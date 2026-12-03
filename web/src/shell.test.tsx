@@ -18,39 +18,39 @@ const me: Me = {
   platforms: ["github", "gitlab"],
 };
 
-type Box = { scrollWidth: number; clientWidth: number; offsetLeft: number; offsetWidth: number };
-function layout(box: Box) {
-  const proto = HTMLElement.prototype;
-  vi.spyOn(proto, "scrollWidth", "get").mockReturnValue(box.scrollWidth);
-  vi.spyOn(proto, "clientWidth", "get").mockReturnValue(box.clientWidth);
-  vi.spyOn(proto, "offsetLeft", "get").mockReturnValue(box.offsetLeft);
-  vi.spyOn(proto, "offsetWidth", "get").mockReturnValue(box.offsetWidth);
-}
-
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
-describe("settings nav", () => {
-  it("scrolls a phone's row of settings to centre the open page", () => {
-    layout({ scrollWidth: 1286, clientWidth: 390, offsetLeft: 900, offsetWidth: 120 });
+describe("a grouped place's page menu", () => {
+  it("lists the place's pages by group from the bar's page name, the open one marked", async () => {
     render(
       <Frame me={me} route={matchRoute("/sessions")?.route} path="/sessions">
         <p>page</p>
       </Frame>,
     );
-    expect(screen.getByRole("navigation", { name: "Settings" }).scrollLeft).toBe(765);
+    fireEvent.click(
+      screen.getByRole("button", { name: "CLI & sessions: go to another Settings page" }),
+    );
+    const open = await screen.findByRole("menuitem", { name: "CLI & sessions" });
+    expect(open.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("menuitem", { name: "Audit log" }).getAttribute("aria-current")).toBe(
+      null,
+    );
+    expect(screen.getByRole("group", { name: "Models & spend" })).toBeTruthy();
   });
 
-  it("leaves the nav alone when it fits", () => {
-    layout({ scrollWidth: 232, clientWidth: 232, offsetLeft: 0, offsetWidth: 200 });
+  it("names a place's own page, which a wide bar names only by the place", async () => {
     render(
-      <Frame me={me} route={matchRoute("/sessions")?.route} path="/sessions">
+      <Frame me={me} route={matchRoute("/repositories")?.route} path="/repositories">
         <p>page</p>
       </Frame>,
     );
-    expect(screen.getByRole("navigation", { name: "Settings" }).scrollLeft).toBe(0);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Repositories: go to another Repositories page" }),
+    );
+    expect(await screen.findByRole("menuitem", { name: "Code graphs" })).toBeTruthy();
   });
 });
 

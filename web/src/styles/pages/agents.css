@@ -6,20 +6,35 @@
   flex-wrap: wrap;
   align-items: center;
 }
-.tier-label {
-  width: 150px;
+/* A tier: its name, what it runs, its effort, Edit; one line on any width
+   but a phone's, where the name sits over the rest. */
+.tier-row {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
 }
-/* A tier's effort: a select or a line of text, on the first model's line either way. */
-.tier-effort {
-  flex: none;
-  min-height: var(--ctl-h);
+.tier-models {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
 }
-.tier-effort-label {
+.tier-model {
+  font-weight: 500;
   white-space: nowrap;
+}
+.tier-quiet {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tier-dialog-effort {
+  display: grid;
+  grid-template-columns: 64px auto;
+  justify-content: start;
+  align-items: center;
+  gap: 12px;
 }
 .agent-inherit {
   display: flex;
@@ -30,17 +45,6 @@
 .list-row.row-top > .grow {
   flex: 1 1 0;
   min-width: 0;
-}
-/* On a phone a tier's name sits over its models, which then have the row. */
-@media (max-width: 760px) {
-  .tier-label,
-  .tier-effort {
-    width: 100%;
-  }
-  .tier-effort {
-    justify-content: flex-start;
-    min-height: 0;
-  }
 }
 /* An agent turned off fades, but its switch stays legible. */
 .agent-off td:not(:nth-child(2)) {
@@ -54,15 +58,91 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
+/* A model in a chain: its place, then one field holding the provider, the id and the X that removes it. */
 .chain-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.chain-field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  height: var(--ctl-h);
+  min-width: 0;
+  border-radius: var(--r-ctl);
+  background: var(--field);
+  box-shadow: var(--field-edge);
 }
-.chain-row select {
+.chain-field:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.chain-field :is(select, input) {
+  height: 100%;
+  min-width: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-base);
+  outline: none;
+}
+.chain-provider {
   flex: none;
   max-width: 40%;
+  appearance: none;
+  padding: 0 24px 0 var(--ctl-pad);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--t3) 50%),
+    linear-gradient(135deg, var(--t3) 50%, transparent 50%);
+  background-position:
+    right 12px top 50%,
+    right 8px top 50%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  box-shadow: inset -0.5px 0 0 var(--hair);
 }
 .chain-model {
   flex: 1;
+  padding: 0 8px;
+}
+.chain-field .chain-remove {
+  flex: none;
+  margin-right: 4px;
+  color: var(--t3);
+}
+.chain-add {
+  padding-left: 76px;
+}
+.chain-cell .chain-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+.chain-cell .chain-place {
+  display: none;
+}
+.chain-cell .chain-add {
+  padding-left: 0;
+}
+/* On a phone a tier's name and Edit share a line over its models; a chain's labels sit over their fields. */
+@media (max-width: 760px) {
+  .tier-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+  }
+  .tier-models {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .chain-row,
+  .tier-dialog-effort {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .chain {
+    gap: 12px;
+  }
+  .chain-add {
+    padding-left: 0;
+  }
 }
