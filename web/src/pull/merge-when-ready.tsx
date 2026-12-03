@@ -60,6 +60,8 @@ export function MergeWhenReady(props: {
   arm?: boolean;
   /** The menu's items after its own: the methods, and merging now instead. */
   options?: ReactNode;
+  /** A small button that leaves the next step to the page's head. */
+  compact?: boolean;
 }) {
   const q = new URLSearchParams({ ...props.pull, number: String(props.pull.number) });
   const { data, reload } = useLoad(
@@ -102,12 +104,19 @@ export function MergeWhenReady(props: {
       )}
       {intent?.reason && <span className="subtle small">{REASON[intent.reason]}</span>}
       {live ? (
-        <Button type="button" variant="outline" loading={write.busy} onClick={() => send("DELETE")}>
+        <Button
+          type="button"
+          variant="outline"
+          size={props.compact ? "sm" : "default"}
+          loading={write.busy}
+          onClick={() => send("DELETE")}
+        >
           Cancel merge when ready
         </Button>
       ) : (
         props.arm !== false && (
           <MergeSplit
+            size={props.compact ? "sm" : undefined}
             options={
               <>
                 <MenuCheckboxItem checked={keep} closeOnClick={false} onCheckedChange={setKeep}>
@@ -121,7 +130,8 @@ export function MergeWhenReady(props: {
             <Button
               type="button"
               variant="outline"
-              className="grow"
+              size={props.compact ? "sm" : "default"}
+              className={props.compact ? undefined : "grow"}
               loading={write.busy}
               onClick={() => send("POST")}
             >

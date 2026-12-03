@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Status } from "@/components/status";
-import { Button } from "@/components/ui/button";
 import type {
   AutoReviewRepoView,
   CommentCommand,
@@ -68,17 +67,13 @@ function Commands(props: { repo: AutoReviewRepoView; number: number }) {
   return (
     <div className="stack">
       {pausable && (
-        <div className="row-gap checks-head">
-          <span className="subtle small grow" role="status">
-            {paused && <Status tone="warn">Paused</Status>}{" "}
-            {paused
-              ? "ocra does not review new commits here until it is resumed."
-              : "ocra reviews new commits here as they arrive."}
-          </span>
-          <Button type="button" variant="outline" size="sm" loading={change.busy} onClick={flip}>
+        <span className="subtle small" role="status">
+          {paused && <Status tone="warn">Paused</Status>}{" "}
+          {paused ? "New commits wait until it resumes. " : "Reviews new commits as they arrive. "}
+          <button type="button" className="text-btn" disabled={change.busy} onClick={flip}>
             {paused ? "Resume" : "Pause"}
-          </Button>
-        </div>
+          </button>
+        </span>
       )}
       {change.error !== null && (
         <p className="error small m-0" role="alert">

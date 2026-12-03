@@ -44,18 +44,18 @@ it("lists each requirement with its state, and hides when the pull request is cl
   // The page's head says where it stands; the card counts.
   expect(await screen.findByText("1 of 3 met")).toBeTruthy();
   expect(screen.queryByText("Not ready")).toBeNull();
-  expect(screen.getByText("1 of 2 required approvals")).toBeTruthy();
-  expect(screen.getByRole("img", { name: "Not met" })).toBeTruthy();
-  expect(screen.getByRole("img", { name: "Cannot be read" })).toBeTruthy();
-  expect(screen.getByText("1 met, 1 not readable with your sign-in")).toBeTruthy();
-  // What is in the way leads; what is met folds under its count.
+  // One line a requirement, what is in the way first; why it is not met opens in place.
   expect(screen.getAllByRole("img").map((m) => m.getAttribute("aria-label"))).toEqual([
-    "1 of 3 met",
     "Not met",
     "Cannot be read",
     "Met",
   ]);
-  expect(screen.getByText("No unresolved threads").closest("details")?.open).toBe(false);
+  const why = screen.getByText("1 of 2 required approvals");
+  expect(why.closest("details")?.open).toBe(false);
+  expect(screen.getByText("Approvals").closest("summary")).toBeTruthy();
+  expect(screen.getByText("Threads").closest("li")?.getAttribute("title")).toBe(
+    "No unresolved threads",
+  );
   cleanup();
   vi.stubGlobal(
     "fetch",
@@ -140,6 +140,7 @@ it("folds what is met even when nothing is in the way, and says all of it is", a
     canUpdateBranch: false,
   });
   render(<Box />);
-  expect(await screen.findByText("All 2 met")).toBeTruthy();
-  expect(screen.getByText("Approved").closest("details")?.open).toBe(false);
+  expect(await screen.findByText("All 2 requirements met")).toBeTruthy();
+  expect(screen.getByText("Approvals").closest("details.readiness-met")).toBeTruthy();
+  expect(screen.getByText("Approvals").closest("details")?.open).toBe(false);
 });

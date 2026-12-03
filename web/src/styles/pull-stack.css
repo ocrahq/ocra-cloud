@@ -45,7 +45,7 @@
 }
 .pull-stack-link[aria-current="page"] {
   background: var(--fill2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .pull-stack-title {
   flex: 1;
@@ -221,7 +221,7 @@
   gap: 6px;
   align-items: center;
   min-height: 40px;
-  padding: 6px 8px 6px 12px;
+  padding: 6px 8px 6px var(--gutter);
   background: var(--fill);
   box-shadow: inset 0 -0.5px 0 var(--hair2);
 }
@@ -242,7 +242,7 @@
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: 12px;
-  padding: 12px;
+  padding: 12px var(--gutter);
 }
 .thread-comment + .thread-comment {
   box-shadow: inset 0 0.5px 0 var(--hair);
@@ -251,7 +251,7 @@
   display: grid;
   place-items: center;
   color: var(--t2);
-  font-weight: 600;
+  font-weight: 500;
 }
 .thread-said {
   display: grid;
@@ -260,17 +260,91 @@
   padding-top: 4px;
 }
 .thread-foot {
-  padding: 8px 12px 12px 48px;
+  padding: 4px var(--gutter) var(--gutter) calc(var(--gutter) + 24px + 12px);
+}
+/* The way to reply reads as the box it opens: one quiet line, not another button. */
+.thread-reply-field {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 320px;
+  height: var(--ctl-h);
+  padding: 0 var(--ctl-pad);
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--field);
+  box-shadow: var(--field-edge);
+  color: var(--t3);
+  font: inherit;
+  line-height: 20px;
+  text-align: left;
+  cursor: text;
+}
+.thread-reply-field:hover {
+  color: var(--t2);
 }
 /* A reply on its way: in place at once, quiet until the platform has it. */
 .thread-comment.is-sending {
   opacity: 0.6;
 }
+/* Above the diff the threads are an index: a line each, opening in place; the diff holds them in full. */
+.thread-index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--r-sheet);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.thread-row {
+  position: relative;
+}
+.thread-row + .thread-row {
+  box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.thread-row summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 calc(64px + 32px) 0 var(--gutter);
+  cursor: pointer;
+}
+.thread-row summary > .thread-where {
+  flex: 0 1 auto;
+  max-width: 45%;
+}
+.thread-gist {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t2);
+}
+.thread-row.is-resolved .thread-gist {
+  color: var(--t3);
+}
+.thread-resolve {
+  margin-left: auto;
+}
+.thread-row > .thread-resolve {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+}
+.thread-row-body {
+  box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.thread-row-body > .thread-comment:first-child {
+  padding-top: 12px;
+}
 .thread-card.is-resolved .thread-head {
   box-shadow: none;
 }
 .thread-folded {
-  padding: 8px 12px;
+  padding: 8px var(--gutter);
   box-shadow: inset 0 0.5px 0 var(--hair2);
 }
 .thread-folded .thread-comment {
@@ -290,7 +364,10 @@
 .thread-finding-title {
   color: var(--t1);
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: 500;
+}
+.thread-finding-title :is(b, strong) {
+  font-weight: inherit;
 }
 .thread-finding-notes {
   display: flex;
@@ -391,4 +468,19 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+}
+@media (max-width: 760px) {
+  .thread-row summary {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 8px;
+  }
+  .thread-row summary > .thread-where {
+    max-width: calc(100% - 24px);
+  }
+  .thread-gist {
+    flex-basis: 100%;
+    padding-left: calc(16px + 6px);
+    white-space: normal;
+  }
 }

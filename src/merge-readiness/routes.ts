@@ -50,7 +50,7 @@ pullReadiness.get("/readiness", requireSession(["web"]), perMinute("platform"), 
   const identity = identityOf(platform, repo);
   const critical =
     identity && (await openCritical(c.var.data, { prRepository: identity, prNumber: number }));
-  const items = critical ? [...platformItems, criticalItem(critical)] : platformItems;
+  const items = critical ? [...platformItems, criticalItem(critical, facts.head)] : platformItems;
   return c.json({
     ...base,
     ready: worstOf(items.map((i) => i.state)),

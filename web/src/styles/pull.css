@@ -1,24 +1,10 @@
 /* A pull request's page: a head that stays in view with its standing and next
    step, then what it is (stack, description, threads) beside what it waits
    on (the status rail), then the code. */
-.content:has(> :is(.pull-where, .pull-failed-title)) {
+.content:has(> :is(.pull-head, .pull-failed-title)) {
   max-width: 1360px;
   /* The page's one right-hand column: the status rail, then the conversation beside the code. */
   --pull-side: 296px;
-}
-.pull-where {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 12px;
-  color: var(--t3);
-}
-.pull-where a {
-  text-decoration: none;
-}
-.pull-where a:hover {
-  color: var(--t1);
-  text-decoration: underline;
 }
 .pull-head {
   display: grid;
@@ -52,7 +38,7 @@
   color: var(--t1);
   font-size: var(--text-md);
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -95,8 +81,7 @@
   margin-bottom: 24px;
   font-size: var(--text-3xl);
   line-height: 32px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-weight: 500;
 }
 .pull-head-row {
   display: flex;
@@ -108,8 +93,7 @@
   min-width: 0;
   font-size: var(--text-3xl);
   line-height: 32px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .pull-actions {
@@ -137,7 +121,12 @@
   align-items: center;
   gap: 8px;
   color: var(--t1);
-  font-weight: 500;
+}
+/* One size on the meta line: the standing reads in its colour, not a smaller, bolder word. */
+.pull-meta .status {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 400;
 }
 .person-mark {
   flex: none;
@@ -147,7 +136,7 @@
   background: var(--fill2);
   color: var(--t2);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
   object-fit: cover;
 }
@@ -172,7 +161,12 @@
   white-space: nowrap;
 }
 .pull-size {
+  color: inherit;
   font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.pull-size:hover {
+  color: var(--t1);
 }
 /* The reviewers on the head's line: up to three marks, each cut clear of the one
    before it so the gap shows whatever is behind, a ring in a verdict's tone,
@@ -284,11 +278,13 @@
 .pull-main:has(> .diff-search) .diff-head-row {
   top: calc(var(--pull-clear, 72px) - 12px + var(--ctl-h) + 8px);
 }
+/* Its chevron hangs in the margin, so the section's title sits on the page's edge. */
 .pull-part-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: var(--ctl-h-lg);
+  margin-left: -16px;
   cursor: pointer;
   list-style: none;
 }
@@ -297,7 +293,7 @@
 }
 .pull-description {
   margin-top: 8px;
-  padding: 24px;
+  padding: var(--gutter);
   border-radius: var(--r-sheet);
   background: var(--raised);
   box-shadow: var(--shadow);
@@ -353,16 +349,6 @@
   font-size: var(--text-sm);
   color: var(--t2);
 }
-.jump-to-code {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  z-index: 6;
-  translate: -50% 0;
-  border-radius: var(--r-ctl);
-  box-shadow: var(--float);
-  animation: jump-in var(--d-move) var(--e-enter);
-}
 .batch-bar {
   position: fixed;
   left: 50%;
@@ -389,14 +375,6 @@
   padding: 0;
   list-style: none;
 }
-/* The bar takes the window's foot while a choice is open. */
-:root:has(.batch-bar) .jump-to-code {
-  display: none;
-}
-/* Out of the way while someone writes: it would sit over a reply box at the window's foot. */
-:root:has(textarea:focus) .jump-to-code {
-  display: none;
-}
 @keyframes jump-in {
   from {
     opacity: 0;
@@ -418,11 +396,6 @@
   }
   .pull-rail {
     order: -1;
-    padding: 0 0 24px;
-    box-shadow: 0 0.5px 0 var(--hair);
-  }
-  .pull-rail > .card {
-    padding-inline: 0;
   }
 }
 @media (max-width: 760px) {
@@ -433,12 +406,29 @@
   .pull-head-row {
     flex-direction: column;
   }
+  /* No margin to hang it in: the chevron follows the title. */
+  .pull-part-head {
+    margin-left: 0;
+  }
+  .pull-part-head > .fold {
+    order: 1;
+  }
+  .pull-part-head > .card-title {
+    flex-grow: 0;
+  }
+  .pull-part-head > button {
+    order: 2;
+    margin-left: auto;
+  }
   .pull-actions {
     flex-wrap: wrap;
   }
+  /* Ask ocra is quiet: its words, not its padding, sit on the title's edge. */
+  .pull-actions > :first-child {
+    margin-left: calc(-1 * var(--ctl-pad));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jump-to-code,
   .pull-bar {
     animation: none;
   }
@@ -563,4 +553,32 @@
   .diff-language {
     display: none;
   }
+}
+/* Secondary controls of a section or card: present on touch, shown on hover or focus elsewhere. */
+@media (hover: hover) {
+  .on-hover {
+    opacity: 0;
+    transition: opacity var(--d-fast) var(--e-std);
+  }
+  :is(section, details, li):is(:hover, :focus-within) .on-hover,
+  .on-hover:is(:focus-visible, [data-popup-open]) {
+    opacity: 1;
+  }
+}
+/* An inline action inside a sentence: words, not a button's box. */
+.text-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--t2);
+  font: inherit;
+  line-height: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--hair2);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.text-btn:hover {
+  color: var(--t1);
+  text-decoration-color: currentColor;
 }

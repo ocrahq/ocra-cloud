@@ -38,6 +38,7 @@ function badges(
   state: PullState | null,
   view: PullReadinessView | undefined,
   queued: QueueState | null,
+  awaiting: boolean,
 ): Badge[] {
   if (state === "merged") return [{ text: "Merged", tone: "ok", icon: GitMerge }];
   if (state === "closed") return [{ text: "Closed", tone: "quiet", icon: GitPullRequestClosed }];
@@ -54,6 +55,8 @@ function badges(
   if (draft || conflicted || !view?.ready) return shown;
   if (view.ready === "met") return [{ text: "Ready to merge", tone: "ok", icon: GitMerge }];
   // Quiet here: the readiness card marks each requirement that is not met.
+  if (view.ready === "unmet" && awaiting && unmet(view, "approvals"))
+    return [{ text: "Awaiting your review", tone: "quiet", icon: CircleDashed }];
   if (view.ready === "unmet") return [{ text: "Not ready", tone: "quiet", icon: CircleDashed }];
   return view.ready === "pending" ? [{ text: "Waiting", tone: "quiet", icon: Clock }] : [];
 }
@@ -63,10 +66,12 @@ export function PullStatus(props: {
   view: PullReadinessView | undefined;
   /** Where it stands in the merge queue; null when it is in none. */
   queued: QueueState | null;
+  /** Whether the user is someone its approval waits on: anyone's but its author's. */
+  awaiting?: boolean;
 }) {
   return (
     <>
-      {badges(props.state, props.view, props.queued).map((b) => (
+      {badges(props.state, props.view, props.queued, props.awaiting === true).map((b) => (
         <Status key={b.text} tone={b.tone} icon={b.icon}>
           {b.text}
         </Status>

@@ -23,7 +23,7 @@ const merge = (conflicts: boolean) => {
       onDone={() => undefined}
     />,
   );
-  return screen.getByRole("button", { name: "Create a merge commit" }) as HTMLButtonElement;
+  return screen.getByRole("button", { name: "Merge" }) as HTMLButtonElement;
 };
 
 it("holds merge now while the pull request conflicts with its base, and says where to resolve it", () => {

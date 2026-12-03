@@ -35,6 +35,8 @@ export function MergeNow(props: {
   conflicts: boolean;
   /** The menu's items beside the button: how it merges. */
   options?: ReactNode;
+  /** A quiet, small button: the rail's, while the head holds the next step. */
+  compact?: boolean;
   onDone: (o: PullActionOutcome) => void;
 }) {
   const label = methodLabels(props.pull.platform);
@@ -42,11 +44,12 @@ export function MergeNow(props: {
   const button = (
     <Button
       variant={props.primary ? "success" : "outline"}
-      className="grow"
+      size={props.compact ? "sm" : "default"}
+      className={props.compact ? undefined : "grow"}
       disabled={props.conflicts}
       onClick={() => setAsking(true)}
     >
-      {label[props.method]}
+      Merge
     </Button>
   );
   const merge = useAction(() =>
@@ -72,9 +75,18 @@ export function MergeNow(props: {
           </Button>
         </div>
       ) : props.options ? (
-        <MergeSplit options={props.options}>{button}</MergeSplit>
+        <MergeSplit
+          options={props.options}
+          variant={props.primary ? "success" : "outline"}
+          size={props.compact ? "sm" : undefined}
+        >
+          {button}
+        </MergeSplit>
       ) : (
         button
+      )}
+      {!asking && !props.compact && (
+        <span className="subtle small merge-method">{label[props.method]}</span>
       )}
       {props.conflicts && !asking && (
         <p className="subtle small m-0">

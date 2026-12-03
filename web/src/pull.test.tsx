@@ -153,9 +153,9 @@ describe("a pull request's page", () => {
     expect(
       await screen.findByRole("heading", { name: "Cap refunds at the order total" }),
     ).toBeTruthy();
-    expect(screen.getByRole("link", { name: "octo/api #7" }).getAttribute("href")).toBe(
-      "https://github.com/octo/api/pull/7",
-    );
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    const open = await screen.findByRole("menuitem", { name: "Open on GitHub" });
+    expect(open.getAttribute("href")).toBe("https://github.com/octo/api/pull/7");
     expect(screen.getByText(/ada/)).toBeTruthy();
     await waitFor(() =>
       expect(document.title).toBe("#7 Cap refunds at the order total · ocra Cloud"),
@@ -265,12 +265,14 @@ describe("a pull request's page", () => {
 
   it("names a rebase the way each platform does", async () => {
     show(undefined, { ...files, mergeMethods: ["rebase"] });
-    const merge = async () => within(await screen.findByRole("region", { name: "Merge" }));
-    expect((await merge()).getByText("Rebase and merge")).toBeTruthy();
+    const method = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Merge options" }));
+      return (await screen.findByRole("menuitemradio")).textContent;
+    };
+    expect(await method()).toBe("Rebase and merge");
     cleanup();
     show(undefined, { ...files, mergeMethods: ["rebase"] }, "gitlab");
-    expect((await merge()).getByText("Fast-forward merge")).toBeTruthy();
-    expect(screen.queryByText("Rebase and merge")).toBeNull();
+    expect(await method()).toBe("Fast-forward merge");
   });
 
   it("writes a suggestion on a new line into the review", async () => {
@@ -337,7 +339,7 @@ describe("a pull request's page", () => {
   it("replies in a thread as the user, and closes the box once it is sent", async () => {
     const sent = show();
     const panel = await screen.findByRole("region", { name: "Review threads" });
-    fireEvent.click(within(panel).getByRole("button", { name: "Reply" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Reply…" }));
     const send = within(panel).getByRole("button", { name: "Send reply" });
     expect((send as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(panel).getByLabelText("Reply"), {
@@ -376,7 +378,7 @@ describe("a pull request's page", () => {
     const ready = head.getByRole("button", { name: "Mark ready for review" });
     const primary = (b: HTMLElement) => b.className.includes("bg-primary");
     expect(primary(ready)).toBe(true);
-    expect(primary(head.getByRole("button", { name: "Review changes" }))).toBe(false);
+    expect(head.queryByRole("button", { name: "Review changes" })).toBeNull();
     await act(async () => void fireEvent.click(ready));
     expect(sent).toEqual([
       {
@@ -407,7 +409,7 @@ describe("a pull request's page", () => {
 
   it("merges only once confirmed, and says when the pull request moved", async () => {
     const sent = show();
-    fireEvent.click(await screen.findByRole("button", { name: "Squash and merge" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Merge" }));
     expect(sent).toEqual([]);
     await act(
       async () =>
@@ -453,7 +455,8 @@ describe("a pull request's page", () => {
         <PullPage platform="github" repo="octo/api" number="7" runner />
       </ToastProvider>,
     );
-    const generate = await screen.findByRole("button", { name: "Generate unit tests" });
+    fireEvent.click(await screen.findByRole("button", { name: "More actions" }));
+    const generate = await screen.findByRole("menuitem", { name: "Generate unit tests" });
     await act(async () => void fireEvent.click(generate));
     expect(sent).toEqual([
       {
@@ -462,9 +465,11 @@ describe("a pull request's page", () => {
       },
     ]);
     expect(await screen.findByText("Tests for this head: queued.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    const again = await screen.findByRole("menuitem", { name: "Generate unit tests" });
     expect(
-      (screen.getByRole("button", { name: "Generate unit tests" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      again.getAttribute("aria-disabled") ?? again.getAttribute("data-disabled"),
+    ).not.toBeNull();
   });
 
   it("queues the head it read in place of a merge on a branch with a queue", async () => {

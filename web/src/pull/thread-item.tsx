@@ -66,7 +66,7 @@ function Comment(props: ItemProps & { c: ReviewThreadView["comments"][number] })
   const said = readComment(c.body);
   return (
     <div
-      className={`thread-comment small${isSending(c.id) ? " is-sending" : ""}`}
+      className={`thread-comment${isSending(c.id) ? " is-sending" : ""}`}
       aria-busy={isSending(c.id) || undefined}
     >
       <span className="avatar thread-avatar" aria-hidden="true">
@@ -79,8 +79,8 @@ function Comment(props: ItemProps & { c: ReviewThreadView["comments"][number] })
       <div className="thread-said">
         <div>
           <span className="strong">{c.author ?? (isSending(c.id) ? "You" : "Someone")}</span>
-          {c.createdAt && <span className="subtle"> {ago(c.createdAt)}</span>}
-          {isSending(c.id) && <span className="subtle"> sending…</span>}
+          {c.createdAt && <span className="subtle small"> {ago(c.createdAt)}</span>}
+          {isSending(c.id) && <span className="subtle small"> sending…</span>}
         </div>
         <ThreadBody said={said} />
         {c.suggestions.map((s) => (
@@ -112,9 +112,9 @@ function Reply(props: { send: (body: string) => Promise<boolean> }) {
   if (!open) {
     return (
       <div className="thread-foot">
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-          {body.trim() ? "Continue reply" : "Reply"}
-        </Button>
+        <button type="button" className="thread-reply-field" onClick={() => setOpen(true)}>
+          {body.trim() ? "Continue reply…" : "Reply…"}
+        </button>
       </div>
     );
   }
@@ -171,46 +171,86 @@ function Reply(props: { send: (body: string) => Promise<boolean> }) {
   );
 }
 
+function Where(props: { t: ReviewThreadView }) {
+  const { dir, name } = splitPath(props.t.path);
+  return (
+    <span className="thread-where mono small" title={props.t.path}>
+      <FileTypeIcon name={name} />
+      <span className="thread-path">
+        <span className="subtle">{dir}</span>
+        {name}
+        {props.t.line !== null && <span className="subtle">:{props.t.line}</span>}
+      </span>
+    </span>
+  );
+}
+
+/** A thread's first comment in one line: ocra's finding title, else its first words. */
+function gist(t: ReviewThreadView): string {
+  const first = t.comments[0];
+  if (!first) return "";
+  const said = readComment(first.body);
+  const line = said.head?.title ?? said.text.split("\n", 1)[0] ?? "";
+  return line.replace(/\*\*|`/g, "");
+}
+
 /** One review thread: where it is, its comments and suggestions, a reply, and its resolve switch. */
 export function ThreadItem(
   props: ItemProps & {
     /** Drawn under its own line, where naming the file and line again says nothing. */
     onLine?: boolean;
+    /** One line in the index above the diff, opening in place: the diff carries it in full. */
+    indexed?: boolean;
     resolve: () => void;
     /** Sends a reply as the user; true once the platform took it. */
     reply: (body: string) => Promise<boolean>;
   },
 ) {
   const { t } = props;
-  const { dir, name } = splitPath(t.path);
+  const marks = (
+    <>
+      {t.outdated && (
+        <Status tone="quiet" icon={History}>
+          Outdated
+        </Status>
+      )}
+      {t.resolved && <Status tone="ok">Resolved</Status>}
+    </>
+  );
+  const resolve = t.canResolve && (
+    <Button variant="ghost" size="sm" className="thread-resolve" onClick={props.resolve}>
+      {t.resolved ? "Reopen" : "Resolve"}
+    </Button>
+  );
+  const body = t.resolved ? null : (
+    <>
+      <Comments {...props} />
+      <Reply send={props.reply} />
+    </>
+  );
+  if (props.indexed) {
+    return (
+      <li className={`thread-row${t.resolved ? " is-resolved" : ""}`}>
+        <details>
+          <summary>
+            <span className="fold" aria-hidden="true" />
+            <Where t={t} />
+            <span className="thread-gist">{gist(t)}</span>
+            {t.comments.length > 1 && <span className="subtle small">{t.comments.length}</span>}
+            {marks}
+          </summary>
+          <div className="thread-row-body">{body ?? <Comments {...props} />}</div>
+        </details>
+        {resolve}
+      </li>
+    );
+  }
   return (
     <li className={`thread-card${t.resolved ? " is-resolved" : ""}`}>
       <div className="thread-head">
-        {props.onLine ? (
-          <span className="thread-where subtle small">
-            {t.comments.length} {t.comments.length === 1 ? "comment" : "comments"}
-          </span>
-        ) : (
-          <span className="thread-where mono small" title={t.path}>
-            <FileTypeIcon name={name} />
-            <span className="thread-path">
-              <span className="subtle">{dir}</span>
-              {name}
-              {t.line !== null && <span className="subtle">:{t.line}</span>}
-            </span>
-          </span>
-        )}
-        {t.outdated && (
-          <Status tone="quiet" icon={History}>
-            Outdated
-          </Status>
-        )}
-        {t.resolved && <Status tone="ok">Resolved</Status>}
-        {t.canResolve && (
-          <Button variant="outline" size="sm" onClick={props.resolve}>
-            {t.resolved ? "Reopen" : "Resolve"}
-          </Button>
-        )}
+        {props.onLine ? <span className="grow" /> : <Where t={t} />}
+        {marks}
+        {resolve}
       </div>
       {t.resolved ? (
         <details className="thread-folded">
@@ -221,10 +261,7 @@ export function ThreadItem(
           <Comments {...props} />
         </details>
       ) : (
-        <>
-          <Comments {...props} />
-          <Reply send={props.reply} />
-        </>
+        body
       )}
     </li>
   );

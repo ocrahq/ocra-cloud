@@ -64,7 +64,6 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  letter-spacing: -0.01em;
 }
 .mode-hint {
   margin-left: auto;
@@ -290,7 +289,7 @@ button.rail-link {
 .ship-step-head h3 {
   margin: 0 0 4px;
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: 500;
 }
 .ship-points {
   display: grid;

@@ -71,10 +71,6 @@
 .check-mark.wait {
   color: var(--t3);
 }
-/* A requirement the sign-in cannot read is no failure: it recedes. */
-.readiness-unread > div > :first-child {
-  color: var(--t3);
-}
 .readiness-owners {
   margin: 6px 0 0;
   padding: 0;

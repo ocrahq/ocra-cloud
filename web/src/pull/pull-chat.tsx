@@ -40,7 +40,7 @@ export function AskOcraButton(props: { onOpen: () => void }) {
       <TooltipTrigger
         render={
           <Button
-            variant="outline"
+            variant="ghost"
             aria-haspopup="dialog"
             aria-keyshortcuts={ASK_KEY}
             onClick={(e) => {

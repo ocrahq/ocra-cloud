@@ -64,7 +64,7 @@ export function DescriptionBox(props: {
         {props.editable && (
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={(e) => {
               e.preventDefault();

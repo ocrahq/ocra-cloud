@@ -7,8 +7,9 @@ import type {
   PullActionOutcome,
   PullOpenness,
 } from "../../../src/shared/index.js";
-import { PULL_NOUN } from "../platform-names.js";
+import { PLATFORM_NAME, PULL_NOUN } from "../platform-names.js";
 import { usePullDraft } from "./draft-toggle.js";
+import { type Generate, GenerateItems } from "./generate-box.js";
 import { TitleDrawer, useOpenClose } from "./pull-details.js";
 
 type Pull = { platform: CodePlatformKind; repo: string; number: number };
@@ -19,6 +20,12 @@ export function PullMoreMenu(props: {
   /** The title as the page read it; null where it cannot be edited. */
   title: string | null;
   state: PullOpenness;
+  /** The pull request on its platform. */
+  url?: string | null;
+  /** Set while reviewing is not the head's step: it waits here. */
+  onReview?: (() => void) | undefined;
+  /** What ocra can write for the head, on a server that runs ocra. */
+  generate?: Generate | undefined;
   onDone: (what: "Draft" | "Title" | "State", o: PullActionOutcome) => void;
 }) {
   const { pull, onDone } = props;
@@ -32,15 +39,24 @@ export function PullMoreMenu(props: {
     <>
       <Menu>
         <MenuTrigger
-          render={<Button variant="outline" size="icon" loading={draft.busy || openness.busy} />}
+          render={<Button variant="ghost" size="icon" loading={draft.busy || openness.busy} />}
           aria-label="More actions"
         >
           <Ellipsis size={16} aria-hidden="true" />
         </MenuTrigger>
         <MenuPopup align="end">
+          {props.onReview && <MenuItem onClick={props.onReview}>Review changes</MenuItem>}
+          {props.url && (
+            <MenuItem render={<a href={props.url} target="_blank" rel="noopener noreferrer" />}>
+              Open on {PLATFORM_NAME[pull.platform]}
+            </MenuItem>
+          )}
+          {(props.onReview || props.url) && <MenuSeparator />}
           {canTitle && <MenuItem onClick={() => setTitling(true)}>Edit title</MenuItem>}
           {canDraft && <MenuItem onClick={() => void draft.flip()}>Convert to draft</MenuItem>}
-          {(canTitle || canDraft) && <MenuSeparator />}
+          {(canTitle || canDraft) && props.generate?.enrolled && <MenuSeparator />}
+          {props.generate && <GenerateItems generate={props.generate} />}
+          {(canTitle || canDraft || props.generate?.enrolled) && <MenuSeparator />}
           <MenuItem
             {...(open && { variant: "destructive" as const })}
             onClick={() => void openness.flip()}

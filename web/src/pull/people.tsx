@@ -49,11 +49,15 @@ function Person(props: {
     <li>
       <PersonMark login={props.login} />
       <span className="people-login">{props.login}</span>
-      {state && <Status tone={state.tone}>{state.text}</Status>}
+      {state && (
+        <Status tone={state.tone} title={state.text}>
+          <span className="sr-only">{state.text}</span>
+        </Status>
+      )}
       {props.onRemove && (
         <button
           type="button"
-          className="icon-btn"
+          className="icon-btn on-hover"
           aria-label={props.removeLabel}
           title={props.removeLabel}
           disabled={props.busy}
@@ -103,8 +107,14 @@ export function PeopleCard(props: {
   const head = (list: List, title: string, none: string | false) => (
     <div className="row-gap checks-head">
       <h2 className="card-title grow">{title}</h2>
-      {none && <span className="subtle small">{none}</span>}
-      {props.editable && adding !== list && (
+      {none && props.editable && adding !== list ? (
+        <button type="button" className="add-btn" onClick={() => setAdding(list)}>
+          {`Add ${NOUN[list]}`}
+        </button>
+      ) : (
+        none && <span className="subtle small">{none}</span>
+      )}
+      {!none && props.editable && adding !== list && (
         <IconButton label={`Add ${NOUN[list]}`} icon={Plus} onClick={() => setAdding(list)} />
       )}
     </div>
@@ -123,7 +133,7 @@ export function PeopleCard(props: {
   return (
     <section
       id={REVIEWERS_ID}
-      className="card card-pad stack"
+      className="card card-pad stack pull-props"
       aria-label="Reviewers and assignees"
       tabIndex={-1}
     >

@@ -45,12 +45,40 @@ export function LabelsBox(props: { pull: Pull; onDone: (o: PullActionOutcome) =>
     props.onDone(r.outcome);
     if (r.outcome === "done") reload();
   };
+  const choices = (
+    <MenuPopup align="end" className="label-menu">
+      {data.available.map((l) => (
+        <MenuCheckboxItem
+          key={l.name}
+          checked={data.applied.includes(l.name)}
+          disabled={edit.busy}
+          closeOnClick={false}
+          onCheckedChange={(on) => toggle(l.name, on)}
+        >
+          <span className="label-item" title={l.description ?? undefined}>
+            <Dot color={l.color} />
+            {l.name}
+          </span>
+        </MenuCheckboxItem>
+      ))}
+    </MenuPopup>
+  );
   return (
-    <section className="card card-pad stack" aria-label="Labels">
+    <section className="card card-pad stack pull-props" aria-label="Labels">
       <div className="row-gap checks-head">
         <h2 className="card-title grow">Labels</h2>
-        {applied.length === 0 && <span className="subtle small">None yet</span>}
-        {data.available.length > 0 && (
+        {applied.length === 0 && data.available.length === 0 && (
+          <span className="subtle small">None yet</span>
+        )}
+        {applied.length === 0 && data.available.length > 0 && (
+          <Menu>
+            <MenuTrigger render={<button type="button" className="add-btn" />}>
+              Add label
+            </MenuTrigger>
+            {choices}
+          </Menu>
+        )}
+        {applied.length > 0 && data.available.length > 0 && (
           <Menu>
             <Tooltip>
               <TooltipTrigger
@@ -71,22 +99,7 @@ export function LabelsBox(props: { pull: Pull; onDone: (o: PullActionOutcome) =>
               </TooltipTrigger>
               <TooltipPopup>Edit labels</TooltipPopup>
             </Tooltip>
-            <MenuPopup align="end" className="label-menu">
-              {data.available.map((l) => (
-                <MenuCheckboxItem
-                  key={l.name}
-                  checked={data.applied.includes(l.name)}
-                  disabled={edit.busy}
-                  closeOnClick={false}
-                  onCheckedChange={(on) => toggle(l.name, on)}
-                >
-                  <span className="label-item" title={l.description ?? undefined}>
-                    <Dot color={l.color} />
-                    {l.name}
-                  </span>
-                </MenuCheckboxItem>
-              ))}
-            </MenuPopup>
+            {choices}
           </Menu>
         )}
       </div>

@@ -90,9 +90,9 @@ it("shows an open thread under the line it is on, with its reply and resolve", a
   const said = await screen.findByText("Use the refunded amount here.");
   const row = said.closest("tr");
   expect(row?.previousElementSibling?.textContent).toContain("if (amount > left) {");
-  expect(within(row as HTMLElement).getByRole("button", { name: "Reply" })).toBeTruthy();
+  expect(within(row as HTMLElement).getByRole("button", { name: "Reply…" })).toBeTruthy();
   expect(within(row as HTMLElement).getByRole("button", { name: "Resolve" })).toBeTruthy();
-  expect(within(row as HTMLElement).getByText("1 comment")).toBeTruthy();
+  expect(within(row as HTMLElement).queryByText("1 comment")).toBeNull();
   expect(within(row as HTMLElement).queryByText(":53")).toBeNull();
 });
 
