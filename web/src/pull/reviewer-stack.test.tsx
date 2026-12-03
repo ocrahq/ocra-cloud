@@ -14,6 +14,7 @@ const view = (reviewers: PullReviewer[], teams: PullPeopleView["teams"] = []): P
   reviewers,
   teams,
   assignees: [],
+  avatars: {},
   truncated: false,
 });
 

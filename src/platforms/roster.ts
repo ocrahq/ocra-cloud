@@ -5,6 +5,7 @@ import type {
   PullTeamReviewer,
   ReviewerState,
 } from "../shared/index.js";
+import { avatarOf } from "./changes.js";
 
 // Who a pull request asks for a review and is assigned to, and the
 // repository's people one can ask, read and changed as the signed-in user.
@@ -16,6 +17,8 @@ type PullRosterRead = {
   reviewers: PullReviewer[];
   teams: PullTeamReviewer[];
   assignees: string[];
+  /** Pictures the console may load, by login in lower case. */
+  avatars: Record<string, string>;
   truncated: boolean;
 };
 
@@ -46,6 +49,16 @@ export interface PullRoster {
     number: number,
     edit: PeopleEdit,
   ): Promise<PullActionOutcome | null>;
+}
+
+/** The pictures of these users the console may load, by login in lower case. */
+export function avatarsOf(users: readonly { login: string; avatar_url?: string }[]) {
+  const out: Record<string, string> = {};
+  for (const u of users) {
+    const url = avatarOf(u.avatar_url);
+    if (url) out[u.login.toLowerCase()] = url;
+  }
+  return out;
 }
 
 /** Logins compared as the platforms compare them, without case. */

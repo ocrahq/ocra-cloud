@@ -93,6 +93,7 @@ export function gitlabRoster(origin: string): PullRoster {
         reviewers: reviewerStates(asked, answered, author),
         teams: [],
         assignees: (mr.assignees ?? []).map((u) => u.username),
+        avatars: {},
         truncated: reviewers.length >= PER_PAGE,
       };
     },

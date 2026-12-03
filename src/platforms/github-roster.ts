@@ -4,14 +4,21 @@ import { githubHeaders, githubRepoPath } from "./github-changes.js";
 import type { GithubHost } from "./github-host.js";
 import { platformCall, platformSend } from "./http.js";
 import { isBotLogin } from "./reviewers.js";
-import { byLogin, type PullRoster, reviewerStates, sameLogin, startsWith } from "./roster.js";
+import {
+  avatarsOf,
+  byLogin,
+  type PullRoster,
+  reviewerStates,
+  sameLogin,
+  startsWith,
+} from "./roster.js";
 
 // GitHub's requested reviewers and assignees. Its people one can ask are
 // those it lets be assigned (the assignees endpoint, readable with read
 // access, unlike the collaborators list), read a page at a time through the
 // answer cache, so a search typed letter by letter costs GitHub's 304s.
 
-type User = { login: string; type?: string };
+type User = { login: string; type?: string; avatar_url?: string };
 type Pull = {
   user: User | null;
   requested_reviewers?: User[];
@@ -70,6 +77,11 @@ export function githubRoster(
         ),
         teams: (found.requested_teams ?? []).map((t) => ({ slug: t.slug, name: t.name })),
         assignees: (found.assignees ?? []).map((u) => u.login),
+        avatars: avatarsOf([
+          ...(found.requested_reviewers ?? []),
+          ...(found.assignees ?? []),
+          ...reviews.flatMap((r) => (r.user ? [r.user] : [])),
+        ]),
         // One page is read: a full one may not be all.
         truncated: reviews.length >= PER_PAGE,
       };

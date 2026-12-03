@@ -1,7 +1,11 @@
 // Who a line is about, at a glance: their picture where the platform gave
 // one the console may load, their initial otherwise.
 
-export function PersonMark(props: { login: string; avatar?: string | null; size?: number }) {
+export function PersonMark(props: {
+  login: string;
+  avatar?: string | null | undefined;
+  size?: number;
+}) {
   const size = props.size ?? 20;
   if (props.avatar)
     return <img className="person-mark" src={props.avatar} alt="" width={size} height={size} />;

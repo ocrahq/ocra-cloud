@@ -63,6 +63,7 @@ pullPeople.get("/people", requireSession(["web"]), perMinute("platform"), async 
     reviewers: read.reviewers.map((r) => ({ login: r.login, state: r.state })),
     teams: read.teams.map((t) => ({ slug: t.slug, name: t.name })),
     assignees: [...read.assignees],
+    avatars: { ...read.avatars },
     truncated: read.truncated,
   } satisfies PullPeopleView);
 });
