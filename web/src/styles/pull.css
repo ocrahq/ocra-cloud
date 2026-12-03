@@ -559,6 +559,45 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* With Ask ocra docked beside it the page is 420 px narrower: the diff's
+   conversation goes under it first, then the overview and the diff take
+   the one column a window that much narrower would give them. */
+@media (max-width: 1520px) {
+  .panel-body:has(.dock) .pull-frame.has-convo,
+  .panel-body:has(.dock) .pull-frame:not(.has-convo) {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+  .panel-body:has(.dock) .pull-convo {
+    grid-column: 1 / -1;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+@media (max-width: 1340px) {
+  .panel-body:has(.dock) .pull-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .panel-body:has(.dock) .pull-about {
+    display: contents;
+  }
+  .panel-body:has(.dock) .pull-about > .pull-stack-card {
+    order: -2;
+  }
+  .panel-body:has(.dock) .pull-rail {
+    order: -1;
+    padding: 0 0 24px;
+    box-shadow: 0 0.5px 0 var(--hair);
+  }
+  .panel-body:has(.dock) .pull-rail > .card {
+    padding-inline: 0;
+  }
+  .panel-body:has(.dock) .pull-frame.has-convo,
+  .panel-body:has(.dock) .pull-frame:not(.has-convo) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 560px) {
   .diff-language {
     display: none;

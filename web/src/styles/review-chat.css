@@ -281,7 +281,7 @@
 }
 /* In a drawer the box is the panel's body: the conversation scrolls inside it,
    an empty one centres what can be asked, and the question keeps the foot. */
-.drawer-body:has(> .chat-bare) {
+.sheet-body:has(> .chat-bare) {
   display: flex;
   flex-direction: column;
   padding: 16px;

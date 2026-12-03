@@ -1,5 +1,5 @@
-/* Drawer: the side panel, provider tiles and pick lists. */
-/* Drawer */
+/* Sheets: a drawer from the right and a dialog in the middle, over the page
+   under a scrim; a dock beside the page; then provider tiles and pick lists. */
 .scrim {
   position: fixed;
   inset: 0;
@@ -21,51 +21,123 @@
   box-shadow: var(--float);
   animation: slide var(--d-move) var(--e-enter);
 }
-.drawer-head {
+/* A dialog sits a little over the middle of the window, as wide as its task. */
+.dialog-place {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  padding-bottom: 10vh;
+  pointer-events: none;
+}
+.dialog {
+  width: min(560px, 100%);
+  max-height: min(720px, 100%);
+  color: var(--fg);
+  background: var(--panel);
+  border-radius: var(--r-sheet);
+  box-shadow: var(--float);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+  animation: rise var(--d-move) var(--e-enter);
+}
+/* The frame's row holds the dock beside the page. */
+.dock-slot {
+  display: contents;
+}
+/* A dock: beside the page under its bar, which makes room for it, kept in view as the page scrolls. */
+.dock {
+  position: sticky;
+  top: 56px;
+  align-self: flex-start;
+  flex: none;
+  width: 420px;
+  height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+  color: var(--fg);
+  background: var(--panel);
+  box-shadow: inset 0.5px 0 0 var(--hair);
+  border-radius: 0 0 var(--r-sheet) 0;
+  animation: slide var(--d-move) var(--e-enter);
+}
+.dock:focus,
+.dialog:focus {
+  outline: none;
+}
+@media (max-width: 900px) {
+  .dock {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 41;
+    width: min(520px, 100vw);
+    height: auto;
+    border-radius: 0;
+    box-shadow: var(--float);
+  }
+}
+.sheet-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 16px 24px;
   border-bottom: 0.5px solid var(--hair2);
 }
-.drawer-head h2 {
+.sheet-head h2 {
   font-size: var(--text-lg);
   font-weight: 600;
 }
-.drawer-body {
+.sheet-body {
   flex: 1;
   overflow-y: auto;
   padding: 24px;
 }
-.drawer-foot {
+.sheet-foot {
   padding: 12px 24px;
   border-top: 0.5px solid var(--hair2);
   display: flex;
   justify-content: flex-end;
   gap: 8px;
 }
-/* A drawer that is one form: its body scrolls between the head and the foot.
+/* A sheet that is one form: its body scrolls between the head and the foot.
    Settings rows inside stack, label over control, and lose their side padding. */
-.drawer-frame {
+.sheet-frame {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
 }
-.drawer-body .form-row {
+.sheet-body .form-row {
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 12px 0;
 }
-.drawer-body .form-row:first-child {
+.sheet-body .form-row:first-child {
   padding-top: 0;
 }
-.drawer-body .form-row .control {
+.sheet-body .form-row .control {
   justify-content: flex-start;
 }
-.drawer-foot {
+.sheet-foot {
   align-items: center;
   flex-wrap: wrap;
+}
+/* A dialog's head and body read as one: no line between them. */
+.dialog .sheet-head {
+  padding: 16px 16px 16px 24px;
+  border-bottom: 0;
+}
+.dialog .sheet-body {
+  padding: 4px 24px 16px;
+}
+.dialog .sheet-foot {
+  padding: 12px 16px 12px 24px;
 }
 .drawer-option {
   margin-top: 12px;
@@ -91,6 +163,12 @@
     opacity: 0;
   }
 }
+@keyframes rise {
+  from {
+    transform: translateY(8px) scale(0.98);
+    opacity: 0;
+  }
+}
 @keyframes fade {
   from {
     opacity: 0;
@@ -98,6 +176,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .drawer,
+  .dialog,
+  .dock,
   .scrim {
     animation: none;
   }

@@ -319,10 +319,10 @@
   font-size: var(--text-sm);
   line-height: 18px;
 }
-.drawer-body .description-text {
+.sheet-body .description-text {
   margin-top: 12px;
 }
-.drawer-body .issue-text {
+.sheet-body .issue-text {
   min-height: 44vh;
 }
 .issue-link {
@@ -349,8 +349,8 @@
   font-size: var(--text-sm);
 }
 /* A draft fills the drawer: it is read and edited as a whole. */
-.drawer-body .description-text,
-.drawer-body .issue-text {
+.sheet-body .description-text,
+.sheet-body .issue-text {
   width: 100%;
   height: auto;
   min-height: 60vh;

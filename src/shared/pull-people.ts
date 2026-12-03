@@ -37,9 +37,15 @@ export type PullPeopleView = {
   reviewers: PullReviewer[];
   teams: PullTeamReviewer[];
   assignees: string[];
+  /** Each listed person's picture the console may load, by login in lower case (`avatarFor`). */
+  avatars: Record<string, string>;
   /** True when the pull request has more reviews than one listing reads. */
   truncated: boolean;
 };
+
+/** A listed person's picture, null where the platform gave none the console may load. */
+export const avatarFor = (view: Pick<PullPeopleView, "avatars">, login: string): string | null =>
+  view.avatars[login.toLowerCase()] ?? null;
 
 export type PullCandidate = {
   login: string;

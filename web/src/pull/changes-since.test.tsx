@@ -104,9 +104,9 @@ describe("the changes since a head", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "src/refund.ts" })).toBeNull());
     expect(screen.getByRole("region", { name: "src/ledger.ts" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Comment on line/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Comment" }));
     expect(screen.getByText("Line comments are made on the whole diff.")).toBeTruthy();
-    expect(screen.queryByText(/Click a line number/)).toBeNull();
+    expect(screen.queryByText(/click its number in the diff/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await pick(/All changes/);
     expect(await screen.findByRole("region", { name: "src/refund.ts" })).toBeTruthy();

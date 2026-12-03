@@ -10,6 +10,7 @@ import {
   type ShipSettingsView,
 } from "../../../src/shared/index.js";
 import { useRead } from "../cache.js";
+import { Choices } from "../choices.js";
 import { Drawer } from "../drawer.js";
 import { PlatformMark } from "../platform-mark.js";
 import { useToast } from "../toast.js";
@@ -257,37 +258,6 @@ function Point(props: { icon: ReactNode; title: string; children: ReactNode }) {
         <div className="strong">{props.title}</div>
         <div className="subtle">{props.children}</div>
       </div>
-    </div>
-  );
-}
-
-/** One of a few choices, each a row with what it does: radio buttons, so the arrow keys move between them. */
-function Choices<T extends string>(props: {
-  label: string;
-  value: T;
-  onChange: (v: T) => void;
-  children: { value: T; name: string; says: string; tag?: string | undefined }[];
-}) {
-  return (
-    <div className="ship-choices" role="radiogroup" aria-label={props.label}>
-      {props.children.map((c) => (
-        <label key={c.value} className={`ship-choice${c.value === props.value ? " on" : ""}`}>
-          <input
-            type="radio"
-            name={props.label}
-            value={c.value}
-            checked={c.value === props.value}
-            onChange={() => props.onChange(c.value)}
-          />
-          <span className="ship-choice-text">
-            <span className="strong">
-              {c.name}
-              {c.tag && <span className="ship-choice-tag">{c.tag}</span>}
-            </span>
-            <span className="subtle">{c.says}</span>
-          </span>
-        </label>
-      ))}
     </div>
   );
 }

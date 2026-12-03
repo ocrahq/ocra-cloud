@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { forgetKeys } from "./account-keys.js";
+import { ErrorBoundary } from "./page-error.js";
 import { Keys } from "./pages/Keys.js";
 import { Memory } from "./pages/Memory.js";
 import { Overview } from "./pages/Overview.js";
@@ -11,7 +12,7 @@ import { Sessions } from "./pages/Sessions.js";
 import { PrefsProvider } from "./prefs.js";
 import { matchRoute } from "./routes.js";
 import { ToastProvider } from "./toast.js";
-import { ErrorBoundary, forgetProviders, Loading, NotFound } from "./ui.js";
+import { forgetProviders, Loading, NotFound } from "./ui.js";
 
 // Honest states: a failure says what failed and why, loading is not "empty",
 // and a bad address or a throwing page does not blank the console.

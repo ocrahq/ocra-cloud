@@ -40,6 +40,7 @@ import type { CodePlatformKind } from "../../src/shared/index.js";
 import type { Me } from "./api.js";
 import { AccountMenu, focusBackForKeys, signOut } from "./chrome.js";
 import { CommandMenu, type CommandSection } from "./command-menu.js";
+import { DockHost } from "./dock.js";
 import { EyesMark } from "./eyes.js";
 import { useHoverGlide, usePickedGlide } from "./glide.js";
 import { QueueNav } from "./inbox/queue-nav.js";
@@ -461,9 +462,11 @@ export function Frame(props: {
         <PageBar me={props.me} route={props.route} path={props.path} ship={ship.ship} />
         <div className={settings ? "panel-body with-nav" : "panel-body"}>
           {settings && <SettingsNav me={props.me} path={props.path} />}
-          <main className="content">
-            <NamedByBar.Provider value={named}>{props.children}</NamedByBar.Provider>
-          </main>
+          <DockHost>
+            <main className="content">
+              <NamedByBar.Provider value={named}>{props.children}</NamedByBar.Provider>
+            </main>
+          </DockHost>
         </div>
       </div>
       <CommandMenu sections={commandSections(props.me, showShortcuts, theme)} />

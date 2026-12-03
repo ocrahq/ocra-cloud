@@ -2,12 +2,13 @@ import Plus from "lucide-react/icons/plus";
 import X from "lucide-react/icons/x";
 import { useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
-import type {
-  CodePlatformKind,
-  PullActionOutcome,
-  PullPeopleRequest,
-  PullPeopleView,
-  ReviewerState,
+import {
+  avatarFor,
+  type CodePlatformKind,
+  type PullActionOutcome,
+  type PullPeopleRequest,
+  type PullPeopleView,
+  type ReviewerState,
 } from "../../../src/shared/index.js";
 import { api, why } from "../api.js";
 import { IconButton } from "../icon-button.js";
@@ -38,6 +39,7 @@ const NOUN: Record<List, string> = { reviewers: "reviewer", assignees: "assignee
 
 function Person(props: {
   login: string;
+  avatar: string | null;
   state?: ReviewerState;
   /** Set when the person can be taken off the list. */
   onRemove?: () => void;
@@ -47,7 +49,7 @@ function Person(props: {
   const state = props.state && REVIEWER_STATE[props.state];
   return (
     <li>
-      <PersonMark login={props.login} />
+      <PersonMark login={props.login} avatar={props.avatar} />
       <span className="people-login">{props.login}</span>
       {state && <Status tone={state.tone}>{state.text}</Status>}
       {props.onRemove && (
@@ -139,6 +141,7 @@ export function PeopleCard(props: {
             <Person
               key={r.login}
               login={r.login}
+              avatar={avatarFor(data, r.login)}
               state={r.state}
               removeLabel={`Stop asking ${r.login}`}
               busy={write.busy}
@@ -169,6 +172,7 @@ export function PeopleCard(props: {
               <Person
                 key={login}
                 login={login}
+                avatar={avatarFor(data, login)}
                 removeLabel={`Unassign ${login}`}
                 busy={write.busy}
                 {...(props.editable ? { onRemove: () => change("assignees", [], [login]) } : {})}

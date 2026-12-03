@@ -56,10 +56,10 @@ import { DONE, type Done, OUTCOME } from "../pull/outcome.js";
 import { PullPageNotes } from "../pull/page-notes.js";
 import { pullPath } from "../pull/path.js";
 import { PeopleCard, usePullPeople } from "../pull/people.js";
-import { AskOcraButton, AskOcraDrawer } from "../pull/pull-chat.js";
+import { AskOcraButton, AskOcraDock } from "../pull/pull-chat.js";
 import { QueueBox } from "../pull/queue-box.js";
 import { ReadinessBox, useReadiness } from "../pull/readiness-box.js";
-import { ReviewBox } from "../pull/review-box.js";
+import { ReviewDialog, reviewName, reviewVerdicts } from "../pull/review-dialog.js";
 import { ReviewNowBox } from "../pull/review-now-box.js";
 import { ReviewerStack } from "../pull/reviewer-stack.js";
 import { ReviewersPanel } from "../pull/reviewers.js";
@@ -192,12 +192,18 @@ export function PullPage(props: {
       ),
     ),
   );
+  // Their own pull request is not theirs to review: the head leads with no step rather than that one.
+  const own = platform === "github" && data?.author === props.githubLogin;
+  const verdicts = data ? reviewVerdicts(data, own) : [];
   usePageCommands(
     "This pull request",
     pullCommands({
       data,
       code,
-      review: () => setReviewing(true),
+      review:
+        verdicts.length > 0
+          ? { label: reviewName(verdicts), run: () => setReviewing(true) }
+          : undefined,
       ask: () => setAsking(true),
       toggleViewed: viewed.toggle,
       toggleConversation: convo.toggle,
@@ -223,8 +229,6 @@ export function PullPage(props: {
     if (outcome === "done" && (what === "Merge" || what === "Title" || what === "State")) reload();
   };
   const settled = data.state === "merged" || data.state === "closed";
-  // Their own pull request is not theirs to review: the head leads with no step rather than that one.
-  const own = platform === "github" && data.author === props.githubLogin;
   const refresh = () => {
     reload();
     setReadinessRev((n) => n + 1);
@@ -261,13 +265,13 @@ export function PullPage(props: {
   const reviewers = <ReviewerStack view={people.data} />;
   const actions = (
     <>
-      <AskOcraButton onOpen={() => setAsking(true)} />
-      {data.verdicts.length > 0 && (
+      <AskOcraButton open={asking} onOpen={() => setAsking(true)} />
+      {verdicts.length > 0 && (
         <Button
           variant={step === "review" && !settled && !own ? "default" : "outline"}
           onClick={() => setReviewing(true)}
         >
-          Review changes
+          {reviewName(verdicts)}
           {pending.length > 0 && <span className="num">{pending.length}</span>}
         </Button>
       )}
@@ -469,18 +473,18 @@ export function PullPage(props: {
         <ConversationColumn items={items} open={convo.open} onToggle={convo.toggle} onJump={goTo} />
       </div>
       <JumpToCode target={code} />
-      <ReviewBox
+      <ReviewDialog
         data={data}
         pull={ref}
+        verdicts={verdicts}
         pending={pending}
         wholeDiff={narrowed === null}
-        own={own}
         open={reviewing}
         onClose={() => setReviewing(false)}
         onDone={(o) => done("Review", o)}
       />
       {asking && (
-        <AskOcraDrawer
+        <AskOcraDock
           pull={ref}
           findings={findings}
           files={data.files.map((f) => f.path)}

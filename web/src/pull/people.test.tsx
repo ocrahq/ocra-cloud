@@ -18,6 +18,7 @@ const view: PullPeopleView = {
   ],
   teams: [{ slug: "core", name: "octo/core" }],
   assignees: ["sample-user"],
+  avatars: { lead: "https://avatars.githubusercontent.com/u/2?v=4" },
   truncated: false,
 };
 
@@ -61,6 +62,8 @@ describe("a pull request's reviewers and assignees", () => {
     expect(within(card).getByText("Asked")).toBeTruthy();
     expect(within(card).getByText("Approved")).toBeTruthy();
     expect(within(card).getByText("Team asked")).toBeTruthy();
+    const marks = [...card.querySelectorAll("img.person-mark")].map((m) => m.getAttribute("src"));
+    expect(marks).toEqual(["https://avatars.githubusercontent.com/u/2?v=4"]);
     expect(screen.queryByRole("button", { name: "Stop asking dba" })).toBeNull();
     await act(
       async () => void fireEvent.click(screen.getByRole("button", { name: "Stop asking lead" })),

@@ -311,52 +311,6 @@ button.rail-link {
   background: var(--fill2);
   color: var(--t1);
 }
-.ship-choices {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-.ship-choice {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  padding: 12px 16px;
-  border: 0.5px solid var(--hair2);
-  border-radius: var(--r-ctl);
-  cursor: pointer;
-  transition:
-    border-color var(--d-fast) var(--e-std),
-    background-color var(--d-fast) var(--e-std);
-}
-.ship-choice:hover {
-  background: var(--fill);
-}
-.ship-choice.on {
-  border-color: var(--border-strong);
-  background: var(--fill);
-}
-.ship-choice:has(:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.ship-choice input {
-  margin: 2px 0 0;
-  accent-color: var(--t1);
-}
-.ship-choice-text {
-  display: grid;
-  gap: 2px;
-}
-.ship-choice-tag {
-  margin-left: 8px;
-  padding: 0 6px;
-  border-radius: 99px;
-  background: var(--fill2);
-  color: var(--t2);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
 .ship-repos {
   border: 0.5px solid var(--hair2);
   border-radius: var(--r-ctl);
@@ -433,8 +387,7 @@ button.rail-link {
   }
   .frame.mode-moving .mode-mark,
   .frame.mode-moving .mode-mark > *,
-  .ship-meter > span,
-  .ship-choice {
+  .ship-meter > span {
     transition: none;
     animation: none;
   }

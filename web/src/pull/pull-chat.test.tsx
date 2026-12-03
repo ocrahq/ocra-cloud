@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PullChatView, PullFindingView } from "../../../src/shared/index.js";
-import { AskOcraButton, AskOcraDrawer } from "./pull-chat.js";
+import { AskOcraButton, AskOcraDock } from "./pull-chat.js";
 
 const A = "ocra-openrouter/vendor/model-a";
 const asked = {
@@ -33,10 +33,9 @@ function Head() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <AskOcraButton onOpen={() => setOpen(true)} />
-      {open && (
-        <AskOcraDrawer pull={pull} findings={[]} files={[]} onClose={() => setOpen(false)} />
-      )}
+      <AskOcraButton open={open} onOpen={() => setOpen(true)} />
+      <p>The pull request's description</p>
+      {open && <AskOcraDock pull={pull} findings={[]} files={[]} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -69,12 +68,7 @@ describe("Ask ocra on a pull request", () => {
       }),
     );
     render(
-      <AskOcraDrawer
-        pull={pull}
-        findings={[finding]}
-        files={["src/cache.ts"]}
-        onClose={() => {}}
-      />,
+      <AskOcraDock pull={pull} findings={[finding]} files={["src/cache.ts"]} onClose={() => {}} />,
     );
     fireEvent.click(
       await screen.findByRole("button", { name: "What the question is about: This pull request" }),
@@ -104,7 +98,7 @@ describe("Ask ocra on a pull request", () => {
     ]);
   });
 
-  it("opens from the head's button in a drawer, puts the keys in its field, and closes on Escape back to the button", async () => {
+  it("opens beside the page from the head's button, leaves the page usable, puts the keys in its field, and closes on Escape back to the button", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -114,13 +108,19 @@ describe("Ask ocra on a pull request", () => {
     render(<Head />);
     const button = screen.getByRole("button", { name: "Ask ocra" });
     expect(button.getAttribute("aria-keyshortcuts")).toBe("q");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(button);
-    const drawer = screen.getByRole("dialog", { name: "Ask ocra" });
-    const field = await screen.findByLabelText("Question about this pull request");
-    expect(drawer.contains(field)).toBe(true);
-    await waitFor(() => expect(document.activeElement).toBe(field));
-    fireEvent.keyDown(document, { key: "Escape" });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const dock = screen.getByRole("complementary", { name: "Ask ocra" });
+    // Beside the page, not over it: nothing waits on it, and nothing covers the page.
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.querySelector(".scrim")).toBeNull();
+    expect(screen.getByText("The pull request's description")).toBeTruthy();
+    const field = await screen.findByLabelText("Question about this pull request");
+    expect(dock.contains(field)).toBe(true);
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(screen.queryByRole("complementary", { name: "Ask ocra" })).toBeNull();
     expect(document.activeElement).toBe(button);
   });
 });

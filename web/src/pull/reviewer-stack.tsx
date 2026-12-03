@@ -1,6 +1,6 @@
 import type { StatusTone } from "@/components/status";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
-import type { PullPeopleView } from "../../../src/shared/index.js";
+import { avatarFor, type PullPeopleView } from "../../../src/shared/index.js";
 import { PersonMark } from "../person-mark.js";
 import { REVIEWER_STATE, REVIEWERS_ID } from "./people.js";
 
@@ -10,14 +10,19 @@ import { REVIEWER_STATE, REVIEWERS_ID } from "./people.js";
 
 const SHOWN = 3;
 
-type Reviewer = { name: string; state: string; tone: StatusTone };
+type Reviewer = { name: string; avatar: string | null; state: string; tone: StatusTone };
 
 const reviewersOf = (view: PullPeopleView): Reviewer[] => [
   ...view.reviewers.map((r) => {
     const { text, tone } = REVIEWER_STATE[r.state];
-    return { name: r.login, state: text, tone };
+    return { name: r.login, avatar: avatarFor(view, r.login), state: text, tone };
   }),
-  ...view.teams.map((t) => ({ name: t.name, state: "Team asked", tone: "quiet" as const })),
+  ...view.teams.map((t) => ({
+    name: t.name,
+    avatar: null,
+    state: "Team asked",
+    tone: "quiet" as const,
+  })),
 ];
 
 /** Brings the rail's reviewers into view and puts the keys there. */
@@ -47,7 +52,7 @@ export function ReviewerStack(props: { view: PullPeopleView | undefined }) {
         <span className="reviewer-marks">
           {people.slice(0, SHOWN).map((p) => (
             <span key={p.name} className={`reviewer-mark is-${p.tone}`}>
-              <PersonMark login={p.name} />
+              <PersonMark login={p.name} avatar={p.avatar} />
             </span>
           ))}
         </span>

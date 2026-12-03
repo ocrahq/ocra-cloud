@@ -58,25 +58,27 @@ const audited = async (a: Session) =>
     e.kind.startsWith("pull."),
   );
 
+const AVATARS = "https://avatars.githubusercontent.com";
+
 const githubPull = (over: Record<string, unknown> = {}) =>
   Response.json({
-    user: { login: "author", type: "User" },
-    requested_reviewers: [{ login: "lead", type: "User" }],
+    user: { login: "author", type: "User", avatar_url: `${AVATARS}/u/1?v=4` },
+    requested_reviewers: [{ login: "lead", type: "User", avatar_url: `${AVATARS}/u/2?v=4` }],
     requested_teams: [{ slug: "core", name: "Core" }],
     assignees: [{ login: "author" }],
     ...over,
   });
 
 describe("reading a pull request's people", () => {
-  it("lists GitHub's asked users and teams, each reviewer's latest verdict, and the assignees", async () => {
+  it("lists GitHub's asked users and teams, each reviewer's latest verdict, the assignees and their pictures", async () => {
     platform({
       [`GET ${REPO}/pulls/7`]: () => githubPull(),
       [`GET ${REPO}/pulls/7/reviews?per_page=100`]: () =>
         Response.json([
-          { user: { login: "dba" }, state: "APPROVED" },
+          { user: { login: "dba", avatar_url: `${AVATARS}/u/3?v=4` }, state: "APPROVED" },
           { user: { login: "dba" }, state: "COMMENTED" },
           { user: { login: "lead" }, state: "CHANGES_REQUESTED" },
-          { user: { login: "ana" }, state: "COMMENTED" },
+          { user: { login: "ana", avatar_url: "https://example.com/ana.png" }, state: "COMMENTED" },
           { user: { login: "ana" }, state: "CHANGES_REQUESTED" },
           { user: { login: "author" }, state: "COMMENTED" },
           { user: { login: "ci[bot]", type: "Bot" }, state: "APPROVED" },
@@ -95,6 +97,12 @@ describe("reading a pull request's people", () => {
       ],
       teams: [{ slug: "core", name: "Core" }],
       assignees: ["author"],
+      // Only pictures the console's content policy lets it load, by login in lower case.
+      avatars: {
+        author: `${AVATARS}/u/1?v=4`,
+        lead: `${AVATARS}/u/2?v=4`,
+        dba: `${AVATARS}/u/3?v=4`,
+      },
       truncated: false,
     } satisfies PullPeopleView);
   });

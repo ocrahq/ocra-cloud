@@ -163,8 +163,8 @@ label.field .input {
   font-weight: 400;
 }
 /* The first field starts where the drawer's padding ends. */
-.drawer-body > .field:first-child,
-.drawer-body > form > .field:first-child {
+.sheet-body > .field:first-child,
+.sheet-body > form > .field:first-child {
   margin-top: 0;
 }
 .field .hint {
@@ -334,6 +334,61 @@ textarea.input {
   resize: vertical;
   font-family: inherit;
   line-height: 1.5;
+}
+/* One of a few choices, each a row with what it does under its name (`Choices`). */
+.choices {
+  display: grid;
+  gap: 8px;
+}
+.choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 16px;
+  border: 0.5px solid var(--hair2);
+  border-radius: var(--r-ctl);
+  cursor: pointer;
+  transition:
+    border-color var(--d-fast) var(--e-std),
+    background-color var(--d-fast) var(--e-std);
+}
+.choice:hover {
+  background: var(--fill);
+}
+.choice.on {
+  border-color: var(--border-strong);
+  background: var(--fill);
+}
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.choice input {
+  margin: 2px 0 0;
+  accent-color: var(--t1);
+}
+.choice-text {
+  display: grid;
+  gap: 2px;
+}
+.choice-tag {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--fill2);
+  color: var(--t2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+/* In a drawer, what follows a choice starts a step below it. */
+.sheet-body > .choices:not(:last-child) {
+  margin-bottom: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice {
+    transition: none;
+  }
 }
 @media (max-width: 760px) {
   .form-row {

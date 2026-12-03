@@ -65,7 +65,7 @@ it("toggles on w from the page's keys", () => {
   const commands = pullCommands({
     data,
     code: { current: null },
-    review: () => undefined,
+    review: undefined,
     toggleViewed: () => undefined,
     whitespace: { hidden: false, toggle },
     beside: null,

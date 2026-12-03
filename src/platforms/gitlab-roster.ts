@@ -3,14 +3,28 @@ import { outcomeOf } from "./actions.js";
 import { gitlabHeaders, mergeRequestUrl } from "./gitlab-changes.js";
 import { platformCall, platformSend } from "./http.js";
 import { isBotLogin } from "./reviewers.js";
-import { byLogin, type PeopleEdit, type PullRoster, reviewerStates, sameLogin } from "./roster.js";
+import {
+  avatarsOf,
+  byLogin,
+  type PeopleEdit,
+  type PullRoster,
+  reviewerStates,
+  sameLogin,
+} from "./roster.js";
 
 // GitLab's reviewers and assignees, which it sets by user id and all at
 // once: the ones a merge request has are read first and kept. Its people one
 // can ask are the project's members, its groups' included, searched by
 // GitLab itself.
 
-type User = { id: number; username: string; name?: string; bot?: boolean; state?: string };
+type User = {
+  id: number;
+  username: string;
+  name?: string;
+  bot?: boolean;
+  state?: string;
+  avatar_url?: string | null;
+};
 type MergeRequest = { author: User | null; reviewers?: User[]; assignees?: User[] };
 type Reviewer = { user: User | null; state?: string };
 
@@ -93,6 +107,11 @@ export function gitlabRoster(origin: string): PullRoster {
         reviewers: reviewerStates(asked, answered, author),
         teams: [],
         assignees: (mr.assignees ?? []).map((u) => u.username),
+        avatars: avatarsOf(
+          [mr.author, ...listed.map((r) => r.user), ...(mr.assignees ?? [])].flatMap((u) =>
+            u ? [{ login: u.username, avatar: u.avatar_url }] : [],
+          ),
+        ),
         truncated: reviewers.length >= PER_PAGE,
       };
     },

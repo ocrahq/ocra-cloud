@@ -178,9 +178,11 @@ describe("a pull request's page", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add to review" }));
     fireEvent.click(screen.getByRole("button", { name: "Review changes 1" }));
-    const submit = screen.getByRole("button", { name: "Submit review" });
+    const dialog = within(screen.getByRole("dialog", { name: "Review changes" }));
+    expect(dialog.getByText("1 line comment goes with it.")).toBeTruthy();
+    const submit = dialog.getByRole("button", { name: "Submit review" });
     expect(submit.className).toContain("bg-(--go)");
-    fireEvent.click(screen.getByRole("button", { name: "Request changes" }));
+    fireEvent.click(dialog.getByRole("radio", { name: /^Request changes/ }));
     expect(submit.className).not.toContain("bg-(--go)");
     await act(
       async () => void fireEvent.click(screen.getByRole("button", { name: "Submit review" })),
@@ -200,7 +202,7 @@ describe("a pull request's page", () => {
       },
     ]);
     expect(await screen.findByText("Review sent")).toBeTruthy();
-    expect(screen.queryByRole("dialog", { name: "Your review" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Review changes" })).toBeNull();
     expect(screen.queryByText("Why log?")).toBeNull();
   });
 
@@ -243,7 +245,7 @@ describe("a pull request's page", () => {
     expect(screen.getByRole("button", { name: "Comment on line 11" })).toBeTruthy();
   });
 
-  it("offers a merged pull request a comment, and no verdict, merge, readiness or draft switch", async () => {
+  it("offers a merged pull request a comment, named so, and no verdict, merge, readiness or draft switch", async () => {
     show(
       undefined,
       { ...files, state: "merged", verdicts: ["comment"], mergeMethods: [] },
@@ -257,9 +259,12 @@ describe("a pull request's page", () => {
     expect(screen.queryByRole("region", { name: "Merge readiness" })).toBeNull();
     expect(screen.queryByRole("button", { name: /draft|ready for review/i })).toBeNull();
     expect(screen.getByText("Merged").className).toContain("status-ok");
-    fireEvent.click(screen.getByRole("button", { name: "Review changes" }));
-    expect(screen.getByRole("button", { name: "Submit review" })).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "Verdict" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review changes" })).toBeNull();
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "Comment" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Comment" }));
+    expect(dialog.getByRole("heading", { name: "Comment on this pull request" })).toBeTruthy();
+    expect(dialog.getByRole("button", { name: "Comment" })).toBeTruthy();
+    expect(dialog.queryByRole("radiogroup", { name: "Verdict" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Squash and merge" })).toBeNull();
   });
 

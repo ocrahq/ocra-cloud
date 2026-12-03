@@ -19,7 +19,7 @@ import type {
   PullChatRequest,
   PullFindingView,
 } from "../../../src/shared/index.js";
-import { Drawer } from "../drawer.js";
+import { Dock } from "../dock.js";
 import { EyesMark } from "../eyes.js";
 import { Chat } from "../review-chat/chat.js";
 import { SeverityMark } from "../severity.js";
@@ -27,24 +27,24 @@ import { KeyCaps } from "../shortcuts/keys.js";
 import { ASK_KEY } from "./commands.js";
 import { FileTypeIcon } from "./file-icon.js";
 
-// "Ask ocra" on a pull request's page, in a drawer opened from its head: about
+// "Ask ocra" on a pull request's page, docked beside it from its head: about
 // the whole pull request, one of its open findings, or one of its files.
 
 type Pull = { platform: CodePlatformKind; repo: string; number: number };
 
 type About = { pull: Pull; findings: readonly PullFindingView[]; files: readonly string[] };
 
-export function AskOcraButton(props: { onOpen: () => void }) {
+export function AskOcraButton(props: { open: boolean; onOpen: () => void }) {
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Button
             variant="outline"
-            aria-haspopup="dialog"
+            aria-expanded={props.open}
             aria-keyshortcuts={ASK_KEY}
             onClick={(e) => {
-              // Safari leaves a clicked button unfocused; the drawer gives focus back to what had it.
+              // Safari leaves a clicked button unfocused; the dock gives focus back to what had it.
               e.currentTarget.focus();
               props.onOpen();
             }}
@@ -62,11 +62,11 @@ export function AskOcraButton(props: { onOpen: () => void }) {
   );
 }
 
-export function AskOcraDrawer(props: About & { onClose: () => void }) {
+export function AskOcraDock(props: About & { onClose: () => void }) {
   return (
-    <Drawer title="Ask ocra" onClose={props.onClose}>
+    <Dock title="Ask ocra" onClose={props.onClose}>
       <PullChat pull={props.pull} findings={props.findings} files={props.files} />
-    </Drawer>
+    </Dock>
   );
 }
 

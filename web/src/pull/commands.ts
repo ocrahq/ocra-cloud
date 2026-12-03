@@ -49,7 +49,8 @@ const step = (label: string, key: string, to: string | null | undefined): PageCo
 export function pullCommands(page: {
   data: PullFilesView | undefined;
   code: RefObject<HTMLElement | null>;
-  review: () => void;
+  /** Opens the user's review, where they can give one. */
+  review: { label: string; run: () => void } | undefined;
   /** Opens Ask ocra about the pull request. */
   ask?: () => void;
   /** Ticks or unticks a file as viewed, by its path. */
@@ -81,7 +82,7 @@ export function pullCommands(page: {
     );
   };
   return [
-    ...(data.verdicts.length > 0 ? [{ label: "Review changes", key: "r", run: page.review }] : []),
+    ...(page.review ? [{ label: page.review.label, key: "r", run: page.review.run }] : []),
     ...(page.ask ? [{ label: "Ask ocra a question", key: ASK_KEY, run: page.ask }] : []),
     { label: "Jump to code", key: "c", run: () => to(code.current) },
     { label: "Next file", key: "j", run: () => to(fileBeside(code.current, 1)) },

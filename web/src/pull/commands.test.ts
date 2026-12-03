@@ -10,7 +10,7 @@ const page = (over: Partial<PullFilesView>) => ({
     ...over,
   } as PullFilesView,
   code: { current: null },
-  review: vi.fn(),
+  review: over.verdicts?.length === 0 ? undefined : { label: "Review changes", run: vi.fn() },
   toggleViewed: vi.fn(),
   beside: null,
 });
@@ -32,7 +32,7 @@ describe("a pull request's commands", () => {
     pullCommands(p)
       .find((c) => c.key === "r")
       ?.run();
-    expect(p.review).toHaveBeenCalled();
+    expect(p.review?.run).toHaveBeenCalled();
   });
 
   it("opens Ask ocra on q, where the page offers it", () => {
