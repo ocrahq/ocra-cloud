@@ -63,7 +63,7 @@ const githubPull = (over: Record<string, unknown> = {}) =>
     user: { login: "author", type: "User" },
     requested_reviewers: [{ login: "lead", type: "User" }],
     requested_teams: [{ slug: "core", name: "Core" }],
-    assignees: [{ login: "author" }],
+    assignees: [{ login: "Author", avatar_url: "https://avatars.githubusercontent.com/u/1?v=4" }],
     ...over,
   });
 
@@ -73,7 +73,10 @@ describe("reading a pull request's people", () => {
       [`GET ${REPO}/pulls/7`]: () => githubPull(),
       [`GET ${REPO}/pulls/7/reviews?per_page=100`]: () =>
         Response.json([
-          { user: { login: "dba" }, state: "APPROVED" },
+          {
+            user: { login: "dba", avatar_url: "https://evil.example/dba.png" },
+            state: "APPROVED",
+          },
           { user: { login: "dba" }, state: "COMMENTED" },
           { user: { login: "lead" }, state: "CHANGES_REQUESTED" },
           { user: { login: "ana" }, state: "COMMENTED" },
@@ -94,7 +97,8 @@ describe("reading a pull request's people", () => {
         { login: "ana", state: "changes_requested" },
       ],
       teams: [{ slug: "core", name: "Core" }],
-      assignees: ["author"],
+      assignees: ["Author"],
+      avatars: { author: "https://avatars.githubusercontent.com/u/1?v=4" },
       truncated: false,
     } satisfies PullPeopleView);
   });

@@ -47,7 +47,7 @@ export function ReviewerStack(props: { view: PullPeopleView | undefined }) {
         <span className="reviewer-marks">
           {people.slice(0, SHOWN).map((p) => (
             <span key={p.name} className={`reviewer-mark is-${p.tone}`}>
-              <PersonMark login={p.name} />
+              <PersonMark login={p.name} avatar={props.view?.avatars[p.name.toLowerCase()]} />
             </span>
           ))}
         </span>

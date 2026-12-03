@@ -38,6 +38,7 @@ const NOUN: Record<List, string> = { reviewers: "reviewer", assignees: "assignee
 
 function Person(props: {
   login: string;
+  avatar?: string | undefined;
   state?: ReviewerState;
   /** Set when the person can be taken off the list. */
   onRemove?: () => void;
@@ -47,7 +48,7 @@ function Person(props: {
   const state = props.state && REVIEWER_STATE[props.state];
   return (
     <li>
-      <PersonMark login={props.login} />
+      <PersonMark login={props.login} avatar={props.avatar} />
       <span className="people-login">{props.login}</span>
       {state && (
         <Status tone={state.tone} title={state.text}>
@@ -149,6 +150,7 @@ export function PeopleCard(props: {
             <Person
               key={r.login}
               login={r.login}
+              avatar={data.avatars[r.login.toLowerCase()]}
               state={r.state}
               removeLabel={`Stop asking ${r.login}`}
               busy={write.busy}
@@ -179,6 +181,7 @@ export function PeopleCard(props: {
               <Person
                 key={login}
                 login={login}
+                avatar={data.avatars[login.toLowerCase()]}
                 removeLabel={`Unassign ${login}`}
                 busy={write.busy}
                 {...(props.editable ? { onRemove: () => change("assignees", [], [login]) } : {})}

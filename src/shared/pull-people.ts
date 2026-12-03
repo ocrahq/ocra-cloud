@@ -37,6 +37,8 @@ export type PullPeopleView = {
   reviewers: PullReviewer[];
   teams: PullTeamReviewer[];
   assignees: string[];
+  /** Pictures the console may load, by login in lower case; a login without one shows its initial. */
+  avatars: Record<string, string>;
   /** True when the pull request has more reviews than one listing reads. */
   truncated: boolean;
 };

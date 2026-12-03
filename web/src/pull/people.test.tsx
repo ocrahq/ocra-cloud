@@ -18,6 +18,7 @@ const view: PullPeopleView = {
   ],
   teams: [{ slug: "core", name: "octo/core" }],
   assignees: ["sample-user"],
+  avatars: { "sample-user": "https://avatars.githubusercontent.com/u/1?v=4" },
   truncated: false,
 };
 
