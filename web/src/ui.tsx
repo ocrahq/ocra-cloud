@@ -2,7 +2,6 @@ import type { LucideIcon } from "lucide-react";
 import MapPinOff from "lucide-react/icons/map-pin-off";
 import TriangleAlert from "lucide-react/icons/triangle-alert";
 import {
-  Component,
   createContext,
   type ReactNode,
   useCallback,
@@ -371,36 +370,6 @@ export function NotFound() {
       </div>
     </>
   );
-}
-
-/** Keeps a page that throws from blanking the whole console. */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <>
-        <PageHead title="Something went wrong" standalone />
-        <div className="card">
-          <EmptyState
-            role="alert"
-            icon={TriangleAlert}
-            title="This page could not be shown"
-            action={
-              <Button type="button" variant="outline" onClick={() => location.reload()}>
-                Reload
-              </Button>
-            }
-          >
-            Reload to try again. The rest of the console still works.
-          </EmptyState>
-        </div>
-      </>
-    );
-  }
 }
 
 const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
