@@ -186,11 +186,13 @@
 .event-text {
   margin: 0;
 }
+/* A report reads at a larger step than the console around it: a finding's title over its prose. */
 .finding-title {
   margin: 0;
-  font-size: var(--text-base);
-  line-height: 20px;
-  font-weight: 500;
+  font-size: var(--text-lg);
+  line-height: 24px;
+  font-weight: 600;
+  text-wrap: pretty;
 }
 .code-card {
   border-radius: var(--r-ctl);
@@ -236,6 +238,11 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   overflow-wrap: anywhere;
+}
+.finding-text > .md,
+.finding-suggestion > .md {
+  font-size: var(--text-md);
+  line-height: 22px;
 }
 .finding-label {
   margin-bottom: 4px;

@@ -10,7 +10,7 @@ export function FindingText(props: {
     <div className="finding-text">
       <Markdown text={props.body} />
       {props.suggestion && (
-        <div>
+        <div className="finding-suggestion">
           <div className="quiet-label finding-label">Suggested fix</div>
           <Markdown text={props.suggestion} />
         </div>
