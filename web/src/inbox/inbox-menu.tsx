@@ -19,6 +19,8 @@ export function InboxMenu(props: {
   pick: (g: InboxGrouping) => void;
   newSection: (() => void) | undefined;
   markAllRead: (() => void) | undefined;
+  /** "Mark all read", or how many a filter lets through. */
+  markAllLabel: string;
 }) {
   return (
     <Menu>
@@ -46,7 +48,7 @@ export function InboxMenu(props: {
         <MenuSeparator />
         {props.newSection && <MenuItem onClick={props.newSection}>New section</MenuItem>}
         <MenuItem disabled={!props.markAllRead} onClick={props.markAllRead}>
-          Mark all read
+          {props.markAllLabel}
         </MenuItem>
       </MenuPopup>
     </Menu>

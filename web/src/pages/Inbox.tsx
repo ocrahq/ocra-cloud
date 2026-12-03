@@ -85,7 +85,11 @@ export function Inbox(props: { me?: Me }) {
   const cursor = useListCursor(visible.length, list, true);
   useTitleCount(useMemo(() => reviewAsked(rows), [rows]));
   const hidden = views.views.filter((v) => v.hidden);
-  const unread = useMemo(() => rows.filter((r) => r.unread), [rows]);
+  // Only what the search and repository let through: a filtered toolbar never marks rows it hides.
+  const unread = useMemo(
+    () => [...new Set(sections.flatMap((s) => s.rows))].filter((r) => r.unread),
+    [sections],
+  );
   const arrange = (change: Promise<unknown>) => {
     setFailed(null);
     change.catch(setFailed);
@@ -184,6 +188,9 @@ export function Inbox(props: { me?: Me }) {
           pick={pick}
           newSection={byStatus ? undefined : () => setEditing({ draft: BLANK })}
           markAllRead={unread.length > 0 ? () => marks.mark(unread, true) : undefined}
+          markAllLabel={
+            filtering && unread.length > 0 ? `Mark ${unread.length} read` : "Mark all read"
+          }
         />
       </div>
       {error && data ? (
@@ -222,9 +229,21 @@ export function Inbox(props: { me?: Me }) {
           <EmptyState
             icon={InboxIcon}
             title={filtering ? "No pull request matches" : "Nothing waits on you"}
+            {...(filtering && {
+              action: (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => filter({ text: "", repo: "" })}
+                >
+                  Clear filters
+                </Button>
+              ),
+            })}
           >
             {filtering
-              ? "Clear the search or the repository to see every section."
+              ? "Nothing in any section matches this search and repository."
               : "Pull requests asking your review, and your own open ones, appear here."}
           </EmptyState>
         </div>
