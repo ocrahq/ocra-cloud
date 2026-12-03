@@ -242,11 +242,12 @@ describe("Ship on a pull request", () => {
     );
     const { unmount } = render(<ShipBox pull={PULL} description="" />);
     expect(await screen.findByText("Round 2 of 3")).toBeTruthy();
+    expect(screen.getByText("Fixing round 2")).toBeTruthy();
     unmount();
     render(<ShipBox pull={PULL} description="" />);
     expect(await screen.findByText("Rounds used")).toBeTruthy();
-    expect(screen.getByText("3 of 3 rounds run")).toBeTruthy();
-    expect(screen.getByText(/fixes more only when someone asks/)).toBeTruthy();
+    expect(screen.getByText("3 of 3 rounds")).toBeTruthy();
+    expect(screen.getByText(/Fixes more only when someone asks/)).toBeTruthy();
   });
 
   it("tells what ocra did, from the first review to the merge", async () => {
@@ -265,11 +266,16 @@ describe("Ship on a pull request", () => {
     );
     render(<ShipBox pull={PULL} description="" />);
     const steps = await screen.findByRole("list", { name: "What ocra did" });
-    expect([...steps.querySelectorAll(".ship-step-text")].map((s) => s.textContent)).toEqual([
-      "Reviewed aaaaaaa, found 2 warnings",
-      "Round 1 fixed 2 findings in bbbbbbb",
-      "Reviewed bbbbbbb again, nothing left to fix",
-      "Set to merge when ready as octocat",
+    const read = (step: Element) =>
+      [".ship-step-text", ".ship-step-meta"]
+        .map((part) => step.querySelector(part)?.textContent)
+        .filter(Boolean)
+        .join(" / ");
+    expect([...steps.children].map(read)).toEqual([
+      "Reviewed aaaaaaa / 2 warnings",
+      "Fixed 2 findings in bbbbbbb",
+      "Reviewed bbbbbbb / Nothing to fix",
+      "Set to merge as octocat",
       "Merged as octocat",
     ]);
   });
@@ -289,7 +295,7 @@ describe("Ship on a pull request", () => {
     render(<ShipBox pull={PULL} description="" settled />);
     expect(await screen.findByText("Shipped")).toBeTruthy();
     expect(screen.getByRole("list", { name: "What ocra did" }).children).toHaveLength(3);
-    expect(screen.queryByText("1 of 3 rounds run")).toBeNull();
+    expect(screen.queryByText("1 of 3 rounds")).toBeNull();
   });
 
   it("says it is watching, not shipping, while nothing is being fixed", async () => {
@@ -299,7 +305,7 @@ describe("Ship on a pull request", () => {
     );
     render(<ShipBox pull={PULL} description="" />);
     expect(await screen.findByText("Watching")).toBeTruthy();
-    expect(screen.getByText(/Nothing to fix now/)).toBeTruthy();
+    expect(screen.getByText("Fixes what the review of the next commit finds.")).toBeTruthy();
     expect(screen.queryByText("Shipping")).toBeNull();
   });
 
