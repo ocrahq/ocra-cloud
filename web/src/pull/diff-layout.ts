@@ -1,4 +1,5 @@
-import { useRef, useSyncExternalStore } from "react";
+import { useRef } from "react";
+import { useMedia } from "../media.js";
 import { stored, useStored } from "../stored.js";
 import type { DiffLayout } from "./diff-rows.js";
 
@@ -10,17 +11,6 @@ const wrapKept = stored("ocra-diff-wrap");
 const whitespaceKept = stored("ocra-diff-whitespace");
 const NARROW = "(max-width: 760px)";
 
-function useNarrow(): boolean {
-  return useSyncExternalStore(
-    (changed) => {
-      const query = matchMedia(NARROW);
-      query.addEventListener("change", changed);
-      return () => query.removeEventListener("change", changed);
-    },
-    () => matchMedia(NARROW).matches,
-  );
-}
-
 /** The layout picked, the one drawn (unified on a phone), and a way to pick. */
 export function useDiffLayout() {
   const [picked, pick] = useStored<DiffLayout>(
@@ -28,7 +18,7 @@ export function useDiffLayout() {
     (raw) => (raw === "split" ? "split" : "unified"),
     (layout) => layout,
   );
-  const narrow = useNarrow();
+  const narrow = useMedia(NARROW);
   return { picked, drawn: narrow ? ("unified" as const) : picked, narrow, pick };
 }
 

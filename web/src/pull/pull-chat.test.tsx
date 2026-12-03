@@ -111,6 +111,11 @@ describe("Ask ocra on a pull request", () => {
         Response.json({ messages: [], sharing: true, model: A, models: [A], limit: 100 }),
       ),
     );
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
     render(<Head />);
     const button = screen.getByRole("button", { name: "Ask ocra" });
     expect(button.getAttribute("aria-keyshortcuts")).toBe("q");
