@@ -89,11 +89,11 @@ export function ReviewBox(props: {
       }
     >
       {!only && (
-        <fieldset className="verdicts" aria-label="Verdict">
+        <fieldset className="dialog-rows" aria-label="Verdict">
           {verdicts.map((v) => {
             const { label, icon: Icon } = VERDICT[v];
             return (
-              <label key={v} className={`verdict${verdict === v ? " is-picked" : ""}`}>
+              <label key={v} className={`dialog-row${verdict === v ? " is-picked" : ""}`}>
                 <input
                   type="radio"
                   className="sr-only"
@@ -103,8 +103,10 @@ export function ReviewBox(props: {
                   onChange={() => setVerdict(v)}
                 />
                 <Icon size={16} aria-hidden="true" />
-                <span className="verdict-label">{label}</span>
-                {verdict === v && <Check size={16} className="verdict-mark" aria-hidden="true" />}
+                <span className="dialog-row-label">{label}</span>
+                {verdict === v && (
+                  <Check size={16} className="dialog-row-mark" aria-hidden="true" />
+                )}
               </label>
             );
           })}
@@ -116,13 +118,6 @@ export function ReviewBox(props: {
           placeholder={verdict === "approve" ? "Note (optional)" : "Feedback"}
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          aria-keyshortcuts="Control+Enter Meta+Enter"
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }}
         />
         {props.pending.length > 0 && (
           <span className="review-field-foot">{count(props.pending.length, "line comment")}</span>

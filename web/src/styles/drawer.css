@@ -189,54 +189,6 @@
 .drawer:focus {
   outline: none;
 }
-/* A decision over the page: centred, as wide as a form reads, its foot holding the send. */
-.dialog {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 64px);
-  display: flex;
-  flex-direction: column;
-  color: var(--fg);
-  background: var(--panel);
-  border-radius: var(--r-sheet);
-  box-shadow: var(--float);
-  z-index: 41;
-  animation: fade var(--d-fast) var(--e-enter);
-}
-.dialog-frame {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-/* Head and foot as a drawer's, so a dialog and a docked panel read as one family. */
-.dialog-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 24px;
-  border-bottom: 0.5px solid var(--hair2);
-}
-.dialog-head h2 {
-  font-size: var(--text-lg);
-  font-weight: 500;
-}
-.dialog-body {
-  overflow-y: auto;
-  padding: 24px;
-  display: grid;
-  gap: 16px;
-}
-.dialog-foot {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 24px;
-  border-top: 0.5px solid var(--hair2);
-}
 /* A panel docked beside the page: a second sheet of the frame, the page narrowed to make room. */
 .dock {
   position: fixed;
@@ -272,60 +224,4 @@ body:has(> .dock) .frame {
   body:has(> .dock) .frame {
     padding-right: 8px;
   }
-}
-/* A choice of verdict, drawn as Ask ocra's suggested questions: rows of one card with a line icon, the picked one on a fill with a check at its end. */
-.verdicts {
-  margin: 0;
-  min-width: 0;
-  border: 0;
-}
-.verdict {
-  position: relative;
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) 16px;
-  align-items: center;
-  column-gap: 12px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: var(--r-ctl);
-  color: var(--t2);
-  cursor: pointer;
-  transition: background-color var(--d-fast) var(--e-std);
-}
-.verdict + .verdict::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  border-top: 0.5px solid var(--hair);
-}
-.verdict:hover,
-.verdict.is-picked {
-  background: var(--fill);
-  color: var(--t1);
-}
-.verdict > .lucide {
-  color: var(--t3);
-}
-.verdict-label {
-  color: var(--t1);
-}
-.verdict > .verdict-mark {
-  grid-column: 3;
-  color: var(--t1);
-}
-.verdict:has(:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-/* The note, drawn as Ask ocra's composer: one raised field, the line comments that go with it on a quiet line under the text. */
-.dialog .review-field textarea {
-  min-height: calc(48px * 2);
-  padding-inline: 16px;
-}
-.review-field-foot {
-  padding: 4px 16px 8px;
-  color: var(--t3);
-  font-size: var(--text-sm);
 }

@@ -13,6 +13,7 @@
 @import "./styles/tables.css";
 @import "./styles/forms.css";
 @import "./styles/drawer.css";
+@import "./styles/dialog.css";
 @import "./styles/page-error.css";
 @import "./styles/pages/overview.css";
 @import "./styles/pages/agents.css";
