@@ -5,6 +5,7 @@ import { reviewRepoFor } from "../db/review-jobs.js";
 import { type Row, type Scoped, scoped } from "../db/scoped.js";
 import { defer } from "../defer.js";
 import { githubCiFailure, gitlabCiFailure } from "../notify/ci-hooks.js";
+import { gitlabDraftChange, leftDraft } from "../platforms/gitlab-draft.js";
 import { isBot } from "../platforms/reviewers.js";
 import type { AutomationPullFacts, AutomationTrigger } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
@@ -184,9 +185,7 @@ const gitlabMergeRequest = z.object({
       labels: z
         .object({ previous: gitlabLabels.nullish(), current: gitlabLabels.nullish() })
         .optional(),
-      draft: z
-        .object({ previous: z.boolean().nullish(), current: z.boolean().nullish() })
-        .optional(),
+      draft: gitlabDraftChange,
     })
     .optional(),
 });
@@ -214,7 +213,7 @@ export async function gitlabPullEvents(
   if (a.action && APPROVALS.has(a.action) && user && user.id !== a.author_id) {
     events.push({ ...one, trigger: "approved", eventKey: `${key("approved")}:gitlab:${user.id}` });
   }
-  if (changes?.draft?.previous === true && changes.draft.current === false && a.last_commit) {
+  if (leftDraft(changes?.draft) && a.last_commit) {
     events.push({
       ...one,
       trigger: "ready_for_review",
