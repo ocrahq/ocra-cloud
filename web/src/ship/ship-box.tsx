@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,36 +27,15 @@ const stopped = (loop: PullMendView["loop"]) =>
 /** Whether the loop ran the rounds Ship starts on its own here. */
 const spent = (mend: PullMendView) => !!mend.ship && (mend.loop?.rounds ?? 0) >= mend.ship.rounds;
 
-const ROUNDS_USED =
-  "ocra ran the rounds the repository allows here. It fixes more only when someone asks with @ocra-cloud fix.";
-
-const WATCHING = "Nothing to fix now. ocra fixes what the review of the next commit finds.";
-
-function standing(
-  mend: PullMendView,
-  optedOut: boolean,
-): { text: string; tone: StatusTone; why?: string } {
+function standing(mend: PullMendView, optedOut: boolean): { text: string; tone: StatusTone } {
   if (turning(mend.loop)) return { text: "Fixing", tone: "run" };
   if (stopped(mend.loop)) return { text: "Stopped", tone: "quiet" };
   const ship = mend.ship;
   if (!ship || optedOut || ship.held || ship.level !== "ship") {
     return { text: ship?.level === "review" ? "Review only" : "Fixes when asked", tone: "quiet" };
   }
-  if (spent(mend)) return { text: "Rounds used", tone: "quiet", why: ROUNDS_USED };
-  return { text: "Watching", tone: "quiet", why: WATCHING };
-}
-
-/** Which round runs, or how many have, against the rounds Ship starts here. */
-function roundsLine(mend: PullMendView): string | null {
-  const loop = mend.loop;
-  const cap = mend.ship?.rounds;
-  if (!loop || !cap) return null;
-  if (turning(loop)) {
-    const round = loop.rounds + 1;
-    return round <= cap ? `Round ${round} of ${cap}` : `Round ${round}`;
-  }
-  if (loop.rounds === 0) return null;
-  return loop.rounds <= cap ? `${loop.rounds} of ${cap} rounds run` : `${loop.rounds} rounds run`;
+  if (spent(mend)) return { text: "Rounds used", tone: "quiet" };
+  return { text: "Watching", tone: "quiet" };
 }
 
 /** Why ocra goes only so far here, when something holds it back. */
@@ -69,17 +48,77 @@ function heldWhy(mend: PullMendView, optedOut: boolean): string | null {
   return null;
 }
 
+const FIX = <code>@ocra-cloud fix</code>;
+
+/** What ocra does next on the pull request, in one sentence. */
+function next(mend: PullMendView, stopping: boolean): ReactNode {
+  const loop = mend.loop;
+  if (turning(loop)) {
+    return stopping
+      ? "Commits what it already fixed, then stops."
+      : "Commits the fixes, then reviews the new commit.";
+  }
+  if (stopped(loop)) return <>Waits until someone asks with {FIX}.</>;
+  const ship = mend.ship;
+  if (ship?.level === "review") return "Reviews each new commit and leaves the fixes to people.";
+  if (ship?.level !== "ship") return <>Fixes only when someone asks with {FIX}.</>;
+  if (spent(mend)) return <>Fixes more only when someone asks with {FIX}.</>;
+  const last = ship.timeline.at(-1);
+  if (last?.kind === "merge_armed") return `Merges as ${last.by} once the pull request is ready.`;
+  return "Fixes what the review of the next commit finds.";
+}
+
+/** The rounds Ship starts on its own here, one segment each: run, running, left. */
+function Rounds(props: { mend: PullMendView; from: string }) {
+  const loop = props.mend.loop;
+  const cap = props.mend.ship?.rounds ?? 0;
+  if (!cap) return null;
+  const run = loop?.rounds ?? 0;
+  const live = turning(loop) ? run + 1 : null;
+  const label = live
+    ? live <= cap
+      ? `Round ${live} of ${cap}`
+      : `Round ${live}`
+    : run <= cap
+      ? `${run} of ${cap} rounds`
+      : `${run} rounds`;
+  return (
+    <div className="ship-rounds">
+      <span className="ship-rounds-meter" aria-hidden="true">
+        {Array.from({ length: cap }, (_, i) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: a segment is its position
+            key={i}
+            className={i < run ? "on" : i + 1 === live ? "live" : undefined}
+          />
+        ))}
+      </span>
+      <span className="ship-rounds-line">
+        <span className="ship-rounds-count">{label}</span>
+        <span className="ship-source">{props.from}</span>
+      </span>
+    </div>
+  );
+}
+
+/** Where the level comes from, for the card's foot. */
+const source = (from: string) => (from === "yours" ? "your setting" : "set by the repository");
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** A closed or merged pull request's Ship card: what ocra did, and nothing left to steer. */
 function ShipDone({ timeline }: { timeline: ShipStepView[] }) {
   if (timeline.length === 0) return null;
   const merged = timeline.some((s) => s.kind === "merged");
   return (
-    <section className="card card-pad stack" aria-label="Ship">
-      <div className="row-gap checks-head">
+    <section className="card ship-box" aria-label="Ship">
+      <div className="ship-box-head">
         <h2 className="card-title grow">Ship</h2>
         <Status tone={merged ? "ok" : "quiet"}>{merged ? "Shipped" : "Closed"}</Status>
       </div>
-      <ShipSteps steps={timeline} />
+      <div className="ship-box-body">
+        <ShipSteps steps={timeline} />
+      </div>
     </section>
   );
 }
@@ -115,8 +154,9 @@ export function ShipBox(props: {
   if (props.settled) return <ShipDone timeline={ship.timeline} />;
   const optedOut = shipOptedOut(props.description);
   const state = standing(data, optedOut);
-  const held = heldWhy(data, optedOut);
-  const rounds = roundsLine(data);
+  const running = turning(data.loop);
+  const held = running || stopped(data.loop) ? null : heldWhy(data, optedOut);
+  const active = ship.level === "ship" && !optedOut && !ship.held;
   const press = async () => {
     const answer = await stop.run();
     if (!answer) return;
@@ -124,30 +164,34 @@ export function ShipBox(props: {
     reload();
   };
   return (
-    <section className="card card-pad stack" aria-label="Ship">
-      <div className="row-gap checks-head">
+    <section className="card ship-box" aria-label="Ship">
+      <div className="ship-box-head">
         <h2 className="card-title grow">Ship</h2>
         <Status tone={state.tone}>{state.text}</Status>
       </div>
-      <span className="subtle small">
-        {LEVEL[ship.level].name}
-        {ship.from === "yours" ? ", your setting for your pull requests" : ", from the repository"}
-      </span>
-      {rounds && <span className="subtle small">{rounds}</span>}
-      <ShipSteps steps={ship.timeline} />
-      {held && <span className="subtle small">{held}</span>}
-      {state.why && <span className="subtle small">{state.why}</span>}
-      {stopped(data.loop) && !turning(data.loop) && (
-        <span className="subtle small">
-          Stopped. ocra waits until someone asks again with @ocra-cloud fix.
-        </span>
-      )}
-      {turning(data.loop) && stopping && (
-        <span className="subtle small">ocra commits what it already fixed, then stops.</span>
-      )}
-      {turning(data.loop) && !stopping && (
-        <div className="row-gap">
-          <Button type="button" variant="outline" size="sm" loading={stop.busy} onClick={press}>
+      <div className="ship-box-body">
+        {active ? (
+          <Rounds mend={data} from={capital(source(ship.from))} />
+        ) : (
+          <span className="ship-source">
+            {LEVEL[ship.level].name}, {source(ship.from)}
+          </span>
+        )}
+        <p className="ship-next">
+          {held === null && <span className="ship-next-label">Next</span>}
+          <span>{held ?? next(data, stopping)}</span>
+        </p>
+        <ShipSteps steps={ship.timeline} live={running ? (data.loop?.rounds ?? 0) + 1 : null} />
+      </div>
+      {running && !stopping && (
+        <div className="card-foot">
+          <Button
+            type="button"
+            variant="destructive-outline"
+            size="sm"
+            loading={stop.busy}
+            onClick={press}
+          >
             Stop shipping
           </Button>
         </div>

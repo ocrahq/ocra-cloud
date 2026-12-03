@@ -1,0 +1,191 @@
+/* Ship mode on a pull request: the rounds, what comes next, and what ocra did. */
+.ship-box-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px var(--gutter) 0;
+}
+.ship-box-body {
+  display: grid;
+  gap: 16px;
+  padding: 16px var(--gutter) 16px;
+}
+.ship-rounds {
+  display: grid;
+  gap: 8px;
+}
+.ship-rounds-meter {
+  display: flex;
+  gap: 2px;
+}
+.ship-rounds-meter > span {
+  flex: 1;
+  height: 3px;
+  background: var(--fill2);
+  transition: background-color var(--d-move) var(--e-std);
+}
+.ship-rounds-meter > span:first-child {
+  border-radius: 99px 0 0 99px;
+}
+.ship-rounds-meter > span:last-child {
+  border-radius: 0 99px 99px 0;
+}
+.ship-rounds-meter > span.on {
+  background: var(--t1);
+}
+.ship-rounds-meter > span.live {
+  background: var(--t3);
+  animation: ship-live 1.6s var(--e-std) infinite;
+}
+.ship-rounds-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--text-sm);
+  line-height: 16px;
+}
+.ship-rounds-count {
+  color: var(--t2);
+  font-variant-numeric: tabular-nums;
+}
+.ship-source {
+  color: var(--t3);
+  font-size: var(--text-sm);
+  line-height: 16px;
+}
+.ship-next {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding-bottom: 16px;
+  border-bottom: 0.5px solid var(--hair);
+  line-height: 20px;
+}
+.ship-next:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.ship-next-label {
+  flex: none;
+  color: var(--t3);
+}
+.ship-next code {
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+
+/* What ocra did: one row a step, each mark in the tone of what came of it, on one hairline. */
+.ship-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ship-step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 0;
+  line-height: 20px;
+}
+.ship-step::before {
+  content: "";
+  position: absolute;
+  left: 9.5px;
+  top: 26px;
+  bottom: -6px;
+  width: 1px;
+  background: var(--hair2);
+}
+.ship-step:last-child::before {
+  display: none;
+}
+.ship-node {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+.ship-node-other {
+  border-radius: 50%;
+  color: var(--t3);
+  background: var(--fill2);
+}
+.ship-node-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--t3);
+  animation: ship-ring 1.6s var(--e-std) infinite;
+}
+.ship-step-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.ship-step-body strong {
+  font-weight: 500;
+}
+.ship-sha {
+  color: var(--t3);
+  font-size: var(--text-sm);
+}
+.ship-step-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+.ship-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.ship-tag::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ship-tag-warn {
+  color: var(--amber);
+}
+.ship-tag-err {
+  color: var(--critical);
+}
+.ship-tag-quiet {
+  color: var(--t3);
+}
+.ship-tag-sep {
+  color: var(--t4);
+}
+.ship-step-at {
+  flex: none;
+  color: var(--t3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes ship-live {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes ship-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
