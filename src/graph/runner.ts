@@ -1,6 +1,7 @@
 import type { AppBindings } from "../bindings.js";
 import type { Db } from "../db/client.js";
 import { type ClaimedBuild, claimBuild } from "../db/graphs.js";
+import { JOB_ATTEMPTS } from "../db/job-recovery.js";
 import { scoped } from "../db/scoped.js";
 import { errorName, logError } from "../log.js";
 import { accessToken } from "../platforms/links.js";
@@ -41,7 +42,6 @@ const RETRIED: ReadonlySet<BuildFailure> = new Set([
 ]);
 
 export const BUILD_LEASE_MS = 30 * 60_000;
-const MAX_ATTEMPTS = 3;
 const RETRY_AFTER_MS = 5 * 60_000;
 export const MAX_BLOB_BYTES = 1_000_000;
 
@@ -53,7 +53,7 @@ export async function failBuild(
   now: Date,
   error?: string,
 ): Promise<void> {
-  const retry = RETRIED.has(reason) && build.attempts < MAX_ATTEMPTS;
+  const retry = RETRIED.has(reason) && build.attempts < JOB_ATTEMPTS;
   logError("graph_build_failed", { build: build.id, reason, retry, ...(error ? { error } : {}) });
   const retryAt = retry ? new Date(now.getTime() + RETRY_AFTER_MS * build.attempts) : null;
   await scoped(db, build.accountId).graphs.releaseBuild(

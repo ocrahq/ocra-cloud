@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNull, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { DAY } from "../time.js";
 import { changedRows, type Db, first } from "./client.js";
+import { recoverLapsed } from "./job-recovery.js";
 import { graphBuilds, graphChunks, graphRepos, pullImpacts } from "./schema.js";
 
 // The code graphs the server keeps: an account's graph repositories and
@@ -298,9 +299,7 @@ export async function claimBuild(
   const due = and(eq(b.state, "queued"), or(isNull(b.notBefore), lte(b.notBefore, now)));
   const busy = sql`EXISTS (SELECT 1 FROM ${b} r WHERE r.graph_repo_id = ${b.graphRepoId}
     AND r.state = 'running' AND r.lease_until > ${now.getTime()})`;
-  const lapsed = and(eq(b.state, "running"), lt(b.leaseUntil, now));
-  // A run that died keeps its row running until its lease lapses: queued again here.
-  if (recover) await db.update(b).set({ state: "queued", leaseUntil: null }).where(lapsed);
+  if (recover) await recoverLapsed(db, b, now);
   const waiting = await db
     .select({ graphRepoId: b.graphRepoId })
     .from(b)

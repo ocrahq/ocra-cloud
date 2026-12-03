@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { githubIdentity, upsertAccount } from "../src/db/accounts.js";
 import { claimBuild, GRAPH_HISTORY_DAYS, pruneGraphBuilds } from "../src/db/graphs.js";
+import { recoverLapsedJobs } from "../src/db/job-recovery.js";
 import * as schema from "../src/db/schema.js";
 import { type Scoped, scoped } from "../src/db/scoped.js";
 import { gunzip, gzipBase64 } from "../src/graph/gzip.js";
@@ -76,6 +77,25 @@ const run = (builder = fakeBuilder().builder, now = at(0)) =>
   runNextBuild({ db: host.db, env: bindings, platforms, builder, leaseMs: LEASE, now: () => now });
 
 describe("claiming a build", () => {
+  it.each(["claim", "cron"])("stops retrying a crashed build during %s recovery", async (mode) => {
+    await data.graphs.queueBuild(repoId, C1);
+    for (let n = 0; n < 3; n++) {
+      expect(await claimBuild(host.db, at(n * (LEASE + 1)), LEASE)).toMatchObject({
+        commit: C1,
+        attempts: n + 1,
+      });
+    }
+    const now = at(3 * (LEASE + 1));
+    if (mode === "cron") await recoverLapsedJobs(host.db, now);
+    expect(await claimBuild(host.db, now, LEASE, mode === "claim")).toBeUndefined();
+    expect(await data.findOne("graphBuilds", { commit: C1 })).toMatchObject({
+      attempts: 3,
+      state: "failed",
+      error: "lease_lapsed",
+      finishedAt: now,
+    });
+  });
+
   it("takes a repository's newest queued commit and supersedes the older ones", async () => {
     for (const c of [C1, C2, C3]) await data.graphs.queueBuild(repoId, c);
     const claimed = await claimBuild(host.db, at(0), LEASE);
