@@ -9,8 +9,6 @@ import { CloseGlyph } from "./glyphs.js";
  */
 export function Dialog(props: {
   title: string;
-  /** A line under the title on what the decision is about. */
-  note?: ReactNode;
   onClose: () => void;
   onSubmit: (e: SubmitEvent) => void;
   foot: ReactNode;
@@ -37,10 +35,7 @@ export function Dialog(props: {
       >
         <form className="dialog-frame" onSubmit={props.onSubmit} aria-label={props.title}>
           <div className="dialog-head">
-            <div className="grow">
-              <h2>{props.title}</h2>
-              {props.note && <p className="subtle small m-0">{props.note}</p>}
-            </div>
+            <h2 className="grow">{props.title}</h2>
             <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
               <CloseGlyph />
             </button>
