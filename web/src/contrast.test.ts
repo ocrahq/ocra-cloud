@@ -70,9 +70,10 @@ describe.each([
       const offCue = tone(token(css, "switch-off"), surface);
       expect(ratio(offCue, surface), `off cue on ${s}`).toBeGreaterThanOrEqual(3);
       const offTrack = mode === "dark" ? solid(css, "ground") : offCue;
-      expect(ratio(solid(css, "switch-thumb"), offTrack), `off thumb on ${s}`).toBeGreaterThanOrEqual(
-        3,
-      );
+      expect(
+        ratio(solid(css, "switch-thumb"), offTrack),
+        `off thumb on ${s}`,
+      ).toBeGreaterThanOrEqual(3);
       const onTrack = solid(css, "ink");
       expect(ratio(onTrack, surface), `on track on ${s}`).toBeGreaterThanOrEqual(3);
       expect(

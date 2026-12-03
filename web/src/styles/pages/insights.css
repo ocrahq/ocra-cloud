@@ -51,6 +51,9 @@
   height: 100%;
   border-radius: 99px;
 }
+.flow-track i.has-value {
+  min-width: 8px;
+}
 .flow-track .opened {
   background: var(--t3);
 }

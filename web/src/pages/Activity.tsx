@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Status } from "@/components/status";
 import { api, type Usage } from "../api.js";
 import { useCached } from "../cache.js";
-import { compact, num, period, time } from "../format.js";
+import { compact, count, num, period, time } from "../format.js";
 import { ProviderName } from "../provider-logo.js";
 import { daysParam } from "../router.js";
 import { StackTable } from "../stack-table.js";
@@ -43,7 +43,9 @@ function ActivityBody(props: {
 }) {
   const { usage, metric, setMetric } = props;
   const total = usage?.series.reduce((n, d) => n + d.calls, 0) ?? 0;
-  const tokens = usage?.series.reduce((n, d) => n + d.tokensIn + d.tokensOut, 0) ?? 0;
+  const tokensIn = usage?.series.reduce((n, d) => n + d.tokensIn, 0) ?? 0;
+  const tokensOut = usage?.series.reduce((n, d) => n + d.tokensOut, 0) ?? 0;
+  const tokens = tokensIn + tokensOut;
   const errors = usage?.series.reduce((n, d) => n + d.errors, 0) ?? 0;
   return (
     <>
@@ -51,10 +53,14 @@ function ActivityBody(props: {
         <div className="card stat">
           <div className="stat-label">Requests</div>
           <div className="stat-value">{usage ? num(total) : "–"}</div>
+          <div className="stat-note">{usage ? count(usage.models.length, "model") : " "}</div>
         </div>
         <div className="card stat">
           <div className="stat-label">Tokens</div>
           <div className="stat-value">{usage ? compact(tokens) : "–"}</div>
+          <div className="stat-note">
+            {usage ? `${compact(tokensIn)} in · ${compact(tokensOut)} out` : " "}
+          </div>
         </div>
         <div className="card stat">
           <div className="stat-label">Upstream errors</div>

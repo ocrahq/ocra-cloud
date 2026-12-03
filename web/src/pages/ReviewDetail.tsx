@@ -189,8 +189,10 @@ export function ReviewDetail(props: { id: string; graphs: boolean }) {
         <ReviewChat reviewId={r.id} />
         <div className="review-tabs">
           <span className="quiet-label">
-            Activity · {data.findings.length} finding{data.findings.length === 1 ? "" : "s"} in{" "}
-            {files} file{files === 1 ? "" : "s"}
+            Activity ·{" "}
+            {data.findings.length === 0
+              ? "No findings"
+              : `${data.findings.length} finding${data.findings.length === 1 ? "" : "s"} in ${files} file${files === 1 ? "" : "s"}`}
           </span>
           {present.length > 1 && (
             <Seg

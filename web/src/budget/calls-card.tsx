@@ -78,11 +78,7 @@ export function CallsCard(props: { budget: Budget; onSaved: () => void }) {
           draft={shown}
           onChange={setDraft}
         />
-        <Button
-          type="submit"
-          size="sm"
-          disabled={dailyCalls === undefined || !dirty || save.busy}
-        >
+        <Button type="submit" size="sm" disabled={dailyCalls === undefined || !dirty || save.busy}>
           Save
         </Button>
         {dailyCalls === undefined && (

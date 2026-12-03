@@ -27,6 +27,7 @@ import {
 import { Link } from "../router.js";
 import { StackTable } from "../stack-table.js";
 import { usePageTitle } from "../title.js";
+import { reviewerLabel } from "../trace/model.js";
 import { EmptyState, PageHead, Seg, useLoad, useProviders } from "../ui.js";
 
 // The runtime, the tier defaults and each agent's model and reasoning effort
@@ -191,6 +192,7 @@ export function Agents() {
               />
             </div>
             <div className="tier-effort">
+              <span className="quiet-label tier-effort-label">Effort</span>
               <EffortSelect
                 value={tierEffort(t.id)}
                 levels={effortsOf(draft.models[t.id]?.[0])}
@@ -251,7 +253,7 @@ export function Agents() {
                 return (
                   <tr key={a.id} className={enabled ? undefined : "agent-off"}>
                     <td className="text">
-                      <div className="strong">{a.id}</div>
+                      <div className="strong">{reviewerLabel(a.id)}</div>
                       <div className="subtle small">{a.hint}</div>
                     </td>
                     <td>
@@ -273,12 +275,12 @@ export function Agents() {
                           onChange={(c) => update({ models: c.length ? c : undefined })}
                         />
                       ) : (
-                        <span className="small">
+                        <div className="agent-inherit small">
                           <span className="subtle">
                             {draft.models[a.tier]?.[0]
                               ? `${split(draft.models[a.tier]?.[0] ?? "").model} · ${a.tier} tier`
                               : `${a.tier} tier (repository)`}
-                          </span>{" "}
+                          </span>
                           <Button
                             type="button"
                             variant="outline"
@@ -293,7 +295,7 @@ export function Agents() {
                           >
                             Override
                           </Button>
-                        </span>
+                        </div>
                       )}
                     </td>
                     <td>

@@ -172,7 +172,11 @@ function ImpactBody(props: { data: Impact }) {
                   <td>{r.repo}</td>
                   <td className="num">{r.enrolled ? num(r.pulls) : "–"}</td>
                   <td className="num">
-                    {r.enrolled ? share(r.reviewedPulls, r.pulls) : num(r.reviewedPulls)}
+                    {r.enrolled
+                      ? share(r.reviewedPulls, r.pulls)
+                      : data.repos.some((o) => o.enrolled)
+                        ? count(r.reviewedPulls, "PR")
+                        : num(r.reviewedPulls)}
                   </td>
                   <CountCell n={found(r)} />
                   <CountCell n={r.fixedOnRereview} className="hide-narrow" />

@@ -31,18 +31,22 @@ const H = 180;
 
 export function DayChart(props: Props) {
   const { days, series, kind, format } = props;
-  const [at, setAt] = useState<number | null>(null);
+  const [picked, setPicked] = useState<{ at: number; via: "pointer" | "key" } | null>(null);
+  const at = picked?.at ?? null;
   const n = days.length;
   const slot = W / Math.max(1, n);
   const stackTotal = (i: number) => series.reduce((s, x) => s + (x.values[i] ?? 0), 0);
+  const hasValue = (i: number) => series.some((s) => (s.values[i] ?? 0) > 0);
   const peak =
     kind === "bars"
       ? Math.max(0, ...days.map((_, i) => stackTotal(i)))
       : Math.max(0, ...series.flatMap((s) => s.values.map((v) => v ?? 0)));
-  const top = niceMax(peak);
+  // Leave headroom above the tallest value so bars and marks never clip flat against the top gridline.
+  const top = niceMax(peak > 0 ? peak * 1.12 : 0);
   const y = (v: number) => H - (v / top) * H;
   const cx = (i: number) => i * slot + slot / 2;
   const pct = at === null ? 0 : (cx(at) / W) * 100;
+  const showTip = picked !== null && (picked.via === "key" || hasValue(picked.at));
 
   const readout = (i: number) =>
     `${dayLabel(days[i] ?? "")}: ${series
@@ -51,13 +55,13 @@ export function DayChart(props: Props) {
 
   const pick = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    setAt(slotAt(e.clientX - box.left, box.width, n));
+    setPicked({ at: slotAt(e.clientX - box.left, box.width, n), via: "pointer" });
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const next = stepKey(e.key, at, n);
     if (next === null) return;
     e.preventDefault();
-    setAt(next);
+    setPicked({ at: next, via: "key" });
   };
 
   return (
@@ -78,10 +82,10 @@ export function DayChart(props: Props) {
           aria-valuetext={readout(at ?? n - 1)}
           tabIndex={0}
           onPointerMove={pick}
-          onPointerLeave={() => setAt(null)}
+          onPointerLeave={() => setPicked(null)}
           onKeyDown={key}
-          onFocus={() => setAt((a) => a ?? n - 1)}
-          onBlur={() => setAt(null)}
+          onFocus={() => setPicked((cur) => cur ?? { at: n - 1, via: "key" })}
+          onBlur={() => setPicked(null)}
         >
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
             {[0, 0.5, 1].map((f) => (
@@ -96,11 +100,11 @@ export function DayChart(props: Props) {
               />
             ))}
             {kind === "bars" ? (
-              <Bars series={series} days={days} slot={slot} at={at} y={y} />
+              <Bars series={series} days={days} slot={slot} at={showTip ? at : null} y={y} />
             ) : (
               series.map((s) => <Line key={s.name} s={s} cx={cx} y={y} />)
             )}
-            {at !== null && kind !== "bars" && (
+            {showTip && at !== null && kind !== "bars" && (
               <line
                 className="dchart-cross"
                 x1={cx(at)}
@@ -111,7 +115,8 @@ export function DayChart(props: Props) {
               />
             )}
           </svg>
-          {at !== null &&
+          {showTip &&
+            at !== null &&
             kind !== "bars" &&
             series.map((s) => {
               const v = s.values[at];
@@ -123,7 +128,7 @@ export function DayChart(props: Props) {
                 />
               );
             })}
-          {at !== null && (
+          {showTip && at !== null && (
             <div className="dchart-tip" data-side={tipSide(pct)} style={{ left: `${pct}%` }}>
               <div className="dchart-tip-day">{dayLabel(days[at] ?? "")}</div>
               {series.length > 1 && kind === "bars" && (
