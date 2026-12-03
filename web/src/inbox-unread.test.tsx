@@ -80,6 +80,13 @@ const unreadNumbers = () => [
 const click = (name: string) =>
   act(() => void fireEvent.click(screen.getAllByRole("button", { name })[0] as HTMLElement));
 
+/** Picks an item of the inbox's options menu. */
+async function inboxOption(item: string, role: "menuitem" | "menuitemradio" = "menuitem") {
+  fireEvent.click(screen.getByRole("button", { name: "Inbox options" }));
+  const option = await screen.findByRole(role, { name: item });
+  await act(async () => void fireEvent.click(option));
+}
+
 describe("the inbox's unread marks", () => {
   it("show which pull requests changed and why, and mark one read with what the list saw", async () => {
     const sent = await show();
@@ -129,9 +136,11 @@ describe("the inbox's unread marks", () => {
 
   it("mark everything read at once, and offer it only while something is unread", async () => {
     const sent = await show();
-    await click("Mark all read");
+    await inboxOption("Mark all read");
     expect(unreadNumbers()).toEqual([]);
-    expect(screen.queryByRole("button", { name: "Mark all read" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Inbox options" }));
+    const item = await screen.findByRole("menuitem", { name: "Mark all read" });
+    expect(item.getAttribute("aria-disabled")).toBe("true");
     expect((sent[0] as { pulls: { number: number }[] }).pulls.map((p) => p.number)).toEqual([1, 3]);
   });
 

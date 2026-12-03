@@ -17,6 +17,7 @@ const row = {
   repo: "h",
   name: "octo/api",
   prNumber: 12,
+  fingerprint: "fp1",
   reviewer: "correctness",
   severity: "warning",
   category: "correctness",
@@ -43,7 +44,56 @@ function pendingResponse() {
   return { promise, send };
 }
 
+/** Picks a value of one filter through the Filter menu and its submenu. */
+async function pickFilter(dimension: string, value: string) {
+  fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: new RegExp(`^${dimension}`) }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: value }));
+  await vi.waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+}
+
 describe("the findings list", () => {
+  it("lists an issue several runs reported once, and decides it for every run", async () => {
+    const decide = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/findings/decide") {
+          decide(JSON.parse(String(init?.body)));
+          return Response.json({ changed: 3, remembered: 0 });
+        }
+        return Response.json({
+          findings: [
+            row,
+            { ...row, id: "f2", reviewId: "r2", lineStart: 5, lineEnd: 5 },
+            { ...row, id: "f3", reviewId: "r3", fingerprint: "fp9" },
+            { ...row, id: "f4", fingerprint: "fp4", title: "Another issue" },
+            { ...row, id: "f5", reviewId: "r5", repoHash: "other" },
+          ],
+          next: null,
+          statuses: { open: 5, fixed: 0, dismissed: 0, addressed: 0, merged: 0 },
+        });
+      }),
+    );
+    render(
+      <ToastProvider>
+        <Findings />
+      </ToastProvider>,
+    );
+    const rows = await screen.findAllByRole("row").then((r) => r.slice(1));
+    expect(rows).toHaveLength(3);
+    const runs = screen.getByRole("button", { name: "Found in 3 runs" });
+    fireEvent.click(runs);
+    expect(runs.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("src/app.ts:5")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("checkbox", { name: `Select ${row.title}` })[0] as Element);
+    expect(screen.getByText("3 selected")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mark fixed" }));
+    await vi.waitFor(() =>
+      expect(decide).toHaveBeenCalledWith({ ids: ["f1", "f2", "f3"], status: "fixed" }),
+    );
+  });
+
   it.each(["accepted", "refused"] as const)(
     "keeps the %s decision's result on a revisit even if a pre-edit read finishes late",
     async (outcome) => {
@@ -107,7 +157,17 @@ describe("the findings list", () => {
       "fetch",
       vi.fn(async () =>
         Response.json({
-          findings: [row, { ...row, id: "f2", prNumber: null, category: "security" }],
+          findings: [
+            row,
+            {
+              ...row,
+              id: "f2",
+              fingerprint: "fp2",
+              title: "Token reaches the log",
+              prNumber: null,
+              category: "security",
+            },
+          ],
           next: null,
           statuses: { open: 2, fixed: 0, dismissed: 0 },
         }),
@@ -189,14 +249,14 @@ describe("the findings list", () => {
     );
     const [first] = await screen.findAllByRole("row").then((rows) => rows.slice(1));
     expect(first?.textContent).toContain("verified · learning retry-on-409");
-    const select = screen.getByLabelText("Rule");
-    fireEvent.change(select, { target: { value: "learning:retry-on-409" } });
+    await pickFilter("Rule", "learning retry-on-409");
     await vi.waitFor(() =>
       expect(fetch.mock.calls.map(([u]) => u)).toContain(
         "/api/findings?status=open&rule=learning%3Aretry-on-409",
       ),
     );
-    fireEvent.change(select, { target: { value: "none" } });
+    expect(screen.getByRole("button", { name: "Filter, 1 set" })).toBeTruthy();
+    await pickFilter("Rule", "No rule named");
     await vi.waitFor(() =>
       expect(fetch.mock.calls.map(([u]) => u)).toContain("/api/findings?status=open&rule=none"),
     );
@@ -219,7 +279,7 @@ describe("the findings list", () => {
     expect(await screen.findByText("No open findings")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Set up auto review" })).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "critical" } });
+    await pickFilter("Severity", "Critical");
     expect(await screen.findByText("No finding matches these filters")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await vi.waitFor(() => expect(fetch.mock.calls.at(-1)?.[0]).toBe("/api/findings?status=open"));
