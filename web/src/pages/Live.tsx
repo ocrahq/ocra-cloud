@@ -96,7 +96,10 @@ function Runs(props: {
                 <Link className="list-row" to={`/live/${r.id}`}>
                   <SourceMark source={r.source} />
                   {again ? (
-                    <span className="grow subtle small">Earlier run</span>
+                    <span className="grow subtle small row-gap">
+                      <span>Earlier run</span>
+                      {r.runId && <span className="mono">{r.runId.slice(-6)}</span>}
+                    </span>
                   ) : (
                     <span className="grow stack-tight">
                       <span className="strong">{r.title || r.target || "Review"}</span>

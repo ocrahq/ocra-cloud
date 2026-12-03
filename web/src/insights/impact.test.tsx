@@ -140,6 +140,27 @@ describe("what ocra changed on Insights", () => {
     ).toEqual(["acme/cli", "–", "3", "0", "0"]);
   });
 
+  it("labels unenrolled reviewed counts when mixed with enrolled percentages", async () => {
+    const tot = counts({ pulls: 10, reviewedPulls: 5, reviews: 6 });
+    serve(
+      impact({
+        total: tot,
+        weeks: [{ start: "2026-11-16T00:00:00.000Z", ...tot }],
+        repos: [
+          { repo: "acme/app", enrolled: true, ...counts({ pulls: 10, reviewedPulls: 3 }) },
+          { repo: "acme/cli", enrolled: false, ...counts({ pulls: 0, reviewedPulls: 2 }) },
+        ],
+        toMerge: null,
+      }),
+    );
+    render(<ImpactSection days={30} />);
+    const section = await screen.findByRole("region", { name: "What ocra changed" });
+    const appRow = (await within(section).findByText("acme/app")).closest("tr") as HTMLElement;
+    const cliRow = within(section).getByText("acme/cli").closest("tr") as HTMLElement;
+    expect(within(appRow).getAllByRole("cell")[2]?.textContent).toBe("30%");
+    expect(within(cliRow).getAllByRole("cell")[2]?.textContent).toBe("2 PRs");
+  });
+
   it("says what it counts when nothing was recorded", async () => {
     serve(impact());
     render(<ImpactSection days={7} />);

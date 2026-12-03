@@ -51,6 +51,28 @@ describe("a chart per day", () => {
     expect(tip?.textContent).toBe("Nov 232Total2Critical–Warning");
   });
 
+  it("leaves headroom above the tallest bar and hides the pointer tooltip on empty days", () => {
+    const { container } = render(
+      <DayChart
+        label="Requests per day"
+        kind="bars"
+        days={["2026-11-21", "2026-11-22"]}
+        format={String}
+        series={[{ name: "Calls", color: "var(--c1)", values: [0, 500] }]}
+      />,
+    );
+    const ticks = [...container.querySelectorAll(".dchart-ticks span")].map((s) => s.textContent);
+    expect(Number(ticks[0])).toBeGreaterThan(500);
+    const plot = screen.getByRole("slider", { name: "Requests per day" });
+    Object.defineProperty(plot, "getBoundingClientRect", {
+      value: () => ({ left: 0, width: 200, top: 0, height: 180, right: 200, bottom: 180 }),
+    });
+    fireEvent.pointerMove(plot, { clientX: 20 });
+    expect(container.querySelector(".dchart-tip")).toBeNull();
+    fireEvent.pointerMove(plot, { clientX: 150 });
+    expect(container.querySelector(".dchart-tip")?.textContent).toContain("500");
+  });
+
   it("marks each day a line has a value, over the days it has none", () => {
     const { container } = render(
       <DayChart

@@ -96,34 +96,31 @@ export function PullPage(props: {
   const number = Number(props.number);
   const ref = { platform, repo: props.repo, number };
   const query = new URLSearchParams({ platform, repo: props.repo, number: props.number });
+  const q = query.toString();
   const whitespace = useDiffWhitespace();
   const filter = whitespace.hidden ? "&whitespace=ignore" : "";
-  // A diff can be large: the last one shown is kept for this tab only.
-  const read = useRead<PullFilesView>(`/pulls/files?${query}${filter}`, { memoryOnly: true });
+  const read = useRead<PullFilesView>(`/pulls/files?${q}${filter}`, { memoryOnly: true });
   const { error, reload, stale } = read;
-  // The diff drawn, and how it was asked for: the last one stays while the other way is read.
-  const drawn = useHeld(read.data && { data: read.data, filter }, query.toString());
+  const drawn = useHeld(read.data && { data: read.data, filter }, q);
   const data = drawn?.data;
-  // Opening the page marks the pull request read as of what it read now (not the copy shown
-  // while it reads); the inbox shows it unread otherwise.
   const committed = useHeadMoved(data?.head, reload);
   const { repo } = props;
   const updatedAt = stale ? undefined : data?.updatedAt;
   const head = data?.head;
-  const since = useSince(query.toString(), filter);
-  const versions = useVersions(query.toString(), head);
+  const since = useSince(q, filter);
+  const versions = useVersions(q, head);
   const compared = since.ready;
   useEffect(() => {
     // The comparison reads the last visit's mark, so it goes first.
     if (!updatedAt || !compared) return;
-    const mark = { platform, repo, number, updatedAt, head };
-    api("/pulls/seen", { method: "POST", body: JSON.stringify(mark) }).catch(() => undefined);
+    api("/pulls/seen", {
+      method: "POST",
+      body: JSON.stringify({ platform, repo, number, updatedAt, head }),
+    }).catch(() => undefined);
   }, [platform, repo, number, updatedAt, head, compared]);
-  const { fixes, reload: readFixes } = useFixesRead(
-    head ? `/pulls/fixes?${query}&head=${head}` : null,
-  );
-  const found = usePullFindings(head ? `/pulls/findings?${query}&head=${head}` : null);
-  const earlier = useEarlierFindings(head ? `/pulls/findings/earlier?${query}&head=${head}` : null);
+  const { fixes, reload: readFixes } = useFixesRead(head ? `/pulls/fixes?${q}&head=${head}` : null);
+  const found = usePullFindings(head ? `/pulls/findings?${q}&head=${head}` : null);
+  const earlier = useEarlierFindings(head ? `/pulls/findings/earlier?${q}&head=${head}` : null);
   const readFindings = found.reload;
   const fixProposed = useCallback(() => {
     readFixes();
@@ -131,13 +128,13 @@ export function PullPage(props: {
   }, [readFixes, readFindings]);
   const decided = useDecided();
   const findings = found.findings.filter((f) => !decided.has(f.id));
-  const queue = useRead<MergeQueueView>(`/pulls/queue?${query}`);
+  const queue = useRead<MergeQueueView>(`/pulls/queue?${q}`);
   const [pending, setPending] = useState<LineComment[]>([]);
   const toast = useToast();
-  const said = (what: Done, outcome: PullActionOutcome) => {
-    if (outcome !== "done") toast(`${what}: ${OUTCOME[outcome]}`, "error");
-    else if (DONE[what]) toast(DONE[what], "success");
-  };
+  const said = (what: Done, outcome: PullActionOutcome) =>
+    outcome !== "done"
+      ? toast(`${what}: ${OUTCOME[outcome]}`, "error")
+      : DONE[what] && toast(DONE[what], "success");
   const [reviewing, setReviewing] = useState(false);
   const [peopleRev, setPeopleRev] = useState(0);
   const people = usePullPeople(ref, peopleRev);
@@ -146,19 +143,19 @@ export function PullPage(props: {
   const description = useLoad(
     () =>
       head
-        ? api<PullDescriptionDraftView>(`/pulls/description-draft?${query}`)
+        ? api<PullDescriptionDraftView>(`/pulls/description-draft?${q}`)
         : Promise.resolve(undefined),
-    [query.toString(), head],
+    [q, head],
   );
-  const readDescription = description.reload;
   const { ship } = useShip(props.runner === true);
   const live = data !== undefined && data.state !== "merged" && data.state !== "closed";
   const generate = useGenerate(ref, head, props.runner === true && live);
+  const readDesc = description.reload;
   const reviewed = useCallback(() => {
-    readDescription();
+    readDesc();
     readFindings();
     readFixes();
-  }, [readDescription, readFindings, readFixes]);
+  }, [readDesc, readFindings, readFixes]);
   const code = useRef<HTMLDivElement>(null);
   const [headEl, setHeadEl] = useState<HTMLElement | null>(null);
   const [barEl, setBarEl] = useState<HTMLElement | null>(null);
@@ -168,8 +165,8 @@ export function PullPage(props: {
   const title = data?.title ?? where;
   usePageTitle(data?.title ? `${numbered} ${data.title}` : undefined);
   useEffect(() => {
-    if (!data?.title) return;
-    rememberPull({ to: pullPath(platform, props.repo, number), title: data.title, ref: where });
+    if (data?.title)
+      rememberPull({ to: pullPath(platform, props.repo, number), title: data.title, ref: where });
   }, [data?.title, platform, props.repo, number, where]);
   const beside = useBeside(pullPath(platform, props.repo, number));
   const viewed = useViewed(ref, data, (o) => said("Viewed", o));

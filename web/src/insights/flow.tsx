@@ -70,7 +70,7 @@ export function Bar(props: { n: number; of: number; tone: string; label: string 
     <span className="flow-bar">
       <span className="flow-track">
         <i
-          className={props.tone}
+          className={props.n > 0 ? `${props.tone} has-value` : props.tone}
           style={{ width: `${props.of ? (props.n / props.of) * 100 : 0}%` }}
         />
       </span>

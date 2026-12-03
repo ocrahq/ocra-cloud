@@ -26,6 +26,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.inbox-refresh:empty {
+  display: none;
+}
 /* A long repository name is cut in the closed select rather than widening the page. */
 .inbox-tools select {
   min-width: 0;
@@ -401,18 +404,14 @@
   .pull-talk {
     width: auto;
   }
-  .pull-talk:empty {
-    display: none;
-  }
-}
-/* Where the columns would leave the title a few words, a row takes two lines: the whole title, then what it is and when. */
-@media (max-width: 760px) {
-  .pull-team-name {
-    display: none;
-  }
+  .pull-talk:empty,
   .pull-review:empty {
     display: none;
   }
+  .pull-team-name {
+    display: none;
+  }
+  /* Where single-line columns would squeeze titles to a few words, wrap each row onto two lines. */
   .pull-row {
     flex-wrap: wrap;
     gap: 4px 8px;
@@ -434,6 +433,12 @@
   }
   .pull-time {
     margin-left: auto;
+  }
+}
+@media (max-width: 760px) {
+  .inbox-refresh {
+    flex-basis: 100%;
+    order: 10;
   }
 }
 .view-group {

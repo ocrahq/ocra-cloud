@@ -12,11 +12,20 @@
 /* A tier's effort: a select or a line of text, on the first model's line either way. */
 .tier-effort {
   flex: none;
-  width: 128px;
   min-height: var(--ctl-h);
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+}
+.tier-effort-label {
+  white-space: nowrap;
+}
+.agent-inherit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 .list-row.row-top > .grow {
   flex: 1 1 0;

@@ -182,7 +182,7 @@ export function Reviews(props: {
                     <tr key={id}>
                       <td>{reviewerLabel(id)}</td>
                       <CountCell n={r.tasks} name="Tasks" />
-                      <td className="num">
+                      <td className={`num${r.failedTasks ? "" : " subtle"}`}>
                         <CellName>Failed</CellName>
                         {r.failedTasks ? <span className="error">{r.failedTasks}</span> : 0}
                       </td>
@@ -251,18 +251,9 @@ export function Reviews(props: {
                     <td>
                       <VerdictStatus verdict={r.verdict} complete={r.complete} brief />
                     </td>
-                    <td className="num">
-                      <CellName>Critical</CellName>
-                      {r.critical}
-                    </td>
-                    <td className="num">
-                      <CellName>Warning</CellName>
-                      {r.warning}
-                    </td>
-                    <td className="num">
-                      <CellName>Suggestion</CellName>
-                      {r.suggestion}
-                    </td>
+                    <CountCell n={r.critical} name="Critical" />
+                    <CountCell n={r.warning} name="Warning" />
+                    <CountCell n={r.suggestion} name="Suggestion" />
                     <td className="num" title={`${r.filesNotReviewed} not reviewed`}>
                       <CellName>Files</CellName>
                       {r.filesReviewed}
