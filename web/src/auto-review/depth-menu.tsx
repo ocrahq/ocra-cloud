@@ -1,3 +1,4 @@
+import ChevronDown from "lucide-react/icons/chevron-down";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@/components/ui/menu";
@@ -32,6 +33,7 @@ export function DepthMenu(props: { r: AutoReviewRepoView }) {
           aria-label={`Review depth of ${props.r.fullName}: ${DEPTH[depth].name}`}
         >
           {DEPTH[depth].name}
+          <ChevronDown size={14} aria-hidden="true" />
         </MenuTrigger>
         <MenuPopup align="start">
           <DepthChoices value={depth} onChange={change} />

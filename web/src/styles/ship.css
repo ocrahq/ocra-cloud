@@ -23,8 +23,8 @@
   top: -8px;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 10px;
+  width: 26px;
+  height: 11px;
   overflow: hidden;
   border-radius: 99px;
   background:
@@ -38,7 +38,7 @@
   padding: 0 0.3em;
   background: var(--aid-pad);
   color: var(--aid-ink);
-  font: 700 calc(var(--text-2xs) * 0.7) / 1 var(--font);
+  font: 700 calc(var(--text-2xs) * 0.8) / 1 var(--font);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
