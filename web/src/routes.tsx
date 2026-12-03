@@ -5,7 +5,6 @@ import { prefetch } from "./api.js";
 import { isLazyPage, lazyPage } from "./lazy-page.js";
 import { Inbox } from "./pages/Inbox.js";
 import { pullReads } from "./pull/reads.js";
-import { loadAhead } from "./stale-build.js";
 import { loadProviders } from "./ui.js";
 
 // Every page but the inbox, the first one, loads on demand: hovering a link
@@ -402,7 +401,7 @@ export function prefetchRoute(path: string, me: Me, intent: "hover" | "open"): v
 
 function loadCode(page: ReactNode): void {
   if (page && typeof page === "object" && "type" in page && isLazyPage(page.type)) {
-    loadAhead(page.type.preload);
+    page.type.preload().catch(() => {});
   }
 }
 
