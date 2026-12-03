@@ -95,6 +95,8 @@ Shared controls are coss ui (Base UI + Tailwind), copied into `web/src/component
 | On/off setting | `Switch` |
 | One of a few options, all visible | `Seg` (coss Toggle Group inside a recessed `--fill` track, picked option raised on `--raised` with `--shadow`) |
 | One of many options | native `select.input` |
+| A list's filters (Pull requests, Findings) | `FilterMenu` (`web/src/list-filter.tsx`): one ghost Filter button with a count of what is set, a submenu of values per dimension (one dimension lists its values directly), and a chip per filter set that clears it. The list's toolbar stays one line on a phone: the one main control (a find field, a status `Seg` that scrolls in its own line) and Filter; actions used now and then (group by, New section, Mark all read) go behind one `Ellipsis` menu |
+| An issue several review runs reported (Findings) | One row (`issuesOf`, `web/src/findings-repeats.tsx`: same repository and status, and the same fingerprint, or the same file and title), its newest finding shown, a quiet "Found in N runs" that folds out each earlier run; selecting the row selects every run's finding |
 | Several independent options in a form | `.check` checkboxes |
 | How something stands, anywhere (a row, a head, a card) | `Status` (`web/src/components/status.tsx`): a 14 px mark and a word in its tone (ok, warn, err, run, quiet), no fill |
 | A tag in a table or list row (a severity, a kind such as Browser or CLI) | `.badge` (`-ok`, `-warn`, `-run`, `-err`): a 20 px tag with `--r-tag` corners, smaller and squarer than any control |

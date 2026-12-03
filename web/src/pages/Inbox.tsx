@@ -12,13 +12,13 @@ import { useCollapsed } from "../inbox/collapsed.js";
 import { inboxCommands } from "../inbox/commands.js";
 import { useGrouping } from "../inbox/grouping.js";
 import { useHeldOrder } from "../inbox/hold-order.js";
+import { InboxMenu } from "../inbox/inbox-menu.js";
 import { rememberQueue } from "../inbox/queue.js";
 import { ColumnHead, PullRow } from "../inbox/row.js";
 import { SectionMenu } from "../inbox/section-menu.js";
 import {
   type Filters,
   type InboxAnswer,
-  type InboxGrouping,
   inboxSections,
   reposOf,
   reviewAsked,
@@ -31,23 +31,19 @@ import { useUnreadMarks } from "../inbox/unread.js";
 import { ViewDrawer } from "../inbox/view-drawer.js";
 import { forgetSharedView, sharedView, usePullViews, type ViewDraft } from "../inbox/views.js";
 import { useListCursor } from "../list-cursor.js";
+import { FilterMenu } from "../list-filter.js";
 import { usePageCommands } from "../page-commands.js";
 import { platformsText } from "../platform-names.js";
 import { pullPath } from "../pull/path.js";
 import { Link, navigate } from "../router.js";
 import { useShip } from "../ship/state.js";
 import { useTitleCount } from "../title.js";
-import { EmptyState, LoadError, Loading, PageHead, Seg } from "../ui.js";
+import { EmptyState, LoadError, Loading, PageHead } from "../ui.js";
 
 type Editing = { draft: ViewDraft; view?: PullView };
 const BLANK: ViewDraft = { name: "", filters: { roles: ["author"], states: ["open"] } };
 
 /** A list read a while ago may show a pull request as it was then, not as it is. */
-const GROUPINGS: { value: InboxGrouping; label: string }[] = [
-  { value: "status", label: "By status" },
-  { value: "views", label: "By section" },
-];
-
 const readBefore = (at: number | undefined) =>
   at !== undefined && Date.now() - at > 60_000
     ? `This list was read ${ago(new Date(at).toISOString())}.`
@@ -169,45 +165,26 @@ export function Inbox(props: { me?: Me }) {
           onChange={(e) => filter({ text: e.target.value })}
           onKeyDown={(e) => e.key === "Escape" && e.currentTarget.blur()}
         />
-        <label>
-          Repository{" "}
-          <select
-            className="input"
-            value={filters.repo}
-            onChange={(e) => filter({ repo: e.target.value })}
-          >
-            <option value="">All</option>
-            {reposOf(rows).map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FilterMenu
+          dimensions={[
+            {
+              key: "repo",
+              label: "Repository",
+              value: filters.repo,
+              options: reposOf(rows).map((r) => ({ value: r, label: r })),
+            },
+          ]}
+          onChange={(_, repo) => filter({ repo })}
+        />
         <span className="muted small grow inbox-refresh" role="status">
           {data && stale ? refreshing(readAt) : ""}
         </span>
-        {!byStatus && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setEditing({ draft: BLANK })}
-          >
-            New section
-          </Button>
-        )}
-        {unread.length > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => marks.mark(unread, true)}
-          >
-            Mark all read
-          </Button>
-        )}
-        <Seg label="Group the inbox" value={grouping} options={GROUPINGS} onChange={pick} />
+        <InboxMenu
+          grouping={grouping}
+          pick={pick}
+          newSection={byStatus ? undefined : () => setEditing({ draft: BLANK })}
+          markAllRead={unread.length > 0 ? () => marks.mark(unread, true) : undefined}
+        />
       </div>
       {error && data ? (
         <p className="error small row-gap inbox-old" role="alert">

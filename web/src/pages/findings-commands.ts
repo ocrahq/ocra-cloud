@@ -1,7 +1,8 @@
 import type { PageCommand } from "../page-commands.js";
 import { navigate } from "../router.js";
 
-type Row = { id: string; reviewId: string; title: string };
+/** A row of the list: one issue, with the findings of every run that reported it. */
+type Row = { ids: string[]; reviewId: string; title: string };
 
 /**
  * What the findings list does from the keyboard and the command menu. A
@@ -12,19 +13,19 @@ export function findingsCommands(list: {
   row: Row | undefined;
   selected: ReadonlySet<string>;
   move: (step: 1 | -1) => void;
-  toggle: (id: string) => void;
+  toggle: (ids: string[]) => void;
   markFixed: (ids: string[]) => void;
   dismiss: (ids: string[]) => void;
   clear: () => void;
 }): PageCommand[] {
   const { row } = list;
-  const targets = list.selected.size > 0 ? [...list.selected] : row ? [row.id] : [];
+  const targets = list.selected.size > 0 ? [...list.selected] : row ? row.ids : [];
   return [
     { label: "Next finding", key: "j", run: () => list.move(1) },
     { label: "Previous finding", key: "k", run: () => list.move(-1) },
     ...(row
       ? [
-          { label: "Select or unselect", key: "x", run: () => list.toggle(row.id) },
+          { label: "Select or unselect", key: "x", run: () => list.toggle(row.ids) },
           {
             label: "Open its review",
             key: "Enter",

@@ -113,6 +113,7 @@ describe("a finding decision shown before the server answers", () => {
     file: "a.ts",
     lineStart: 1,
     lineEnd: 1,
+    fingerprint: id,
     title: id,
     status,
     reason: null,

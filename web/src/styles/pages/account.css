@@ -112,3 +112,37 @@ td.finding-cell a {
 td.finding-cell a:hover {
   text-decoration: underline;
 }
+/* An issue several runs reported: one row, the earlier runs folded under it. */
+.finding-repeats-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--t2);
+  font-size: var(--text-sm);
+}
+.finding-repeats-toggle:hover {
+  color: var(--t1);
+}
+.finding-repeats ul {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0 0 0 8px;
+  list-style: none;
+  border-left: 1px solid var(--hair2);
+  font-size: var(--text-sm);
+}
+.finding-repeats li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding-left: 8px;
+}
+.finding-repeats li a {
+  font-weight: 400;
+  color: var(--t2);
+}

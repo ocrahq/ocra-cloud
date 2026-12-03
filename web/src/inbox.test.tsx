@@ -85,6 +85,13 @@ const defaults: PullView[] = DEFAULT_PULL_VIEWS.map((d, position) => ({
 }));
 const noViews = { views: [], defaults: DEFAULT_PULL_VIEWS };
 
+/** Picks an item of the inbox's options menu. */
+async function inboxOption(item: string, role: "menuitem" | "menuitemradio" = "menuitem") {
+  fireEvent.click(screen.getByRole("button", { name: "Inbox options" }));
+  const option = await screen.findByRole(role, { name: item });
+  await act(async () => void fireEvent.click(option));
+}
+
 describe("the inbox's sections", () => {
   const rows = rowsOf(answer);
 
@@ -291,7 +298,7 @@ describe("the inbox page", () => {
     const sent = serve();
     render(<Inbox />);
     await waitFor(() => expect(screen.getByText("Change 1")).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "New section" }));
+    await inboxOption("New section");
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Web" } });
     fireEvent.click(screen.getByLabelText("github.com/octo/web"));
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save" })));

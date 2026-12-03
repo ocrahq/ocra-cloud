@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PULL_VIEWS, type PullItem, type PullStanding } from "../../src/shared/index.js";
 import type { Me } from "./api.js";
@@ -61,6 +61,13 @@ const answer = {
   ],
 };
 
+/** Picks an item of the inbox's options menu. */
+async function inboxOption(item: string, role: "menuitem" | "menuitemradio" = "menuitem") {
+  fireEvent.click(screen.getByRole("button", { name: "Inbox options" }));
+  const option = await screen.findByRole(role, { name: item });
+  await act(async () => void fireEvent.click(option));
+}
+
 describe("the inbox grouped by status", () => {
   it("shows the groups that hold a pull request, what needs the user first", () => {
     const shown = statusSections(rowsOf(answer), { text: "", repo: "" });
@@ -114,16 +121,18 @@ describe("the inbox grouped by status", () => {
     const needs = screen.getByRole("region", { name: "Needs you" });
     expect(within(needs).getByText("Fix failed")).toBeTruthy();
     expect(within(needs).getByText("Your review")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "New section" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Inbox options" }));
+    await screen.findByRole("menuitemradio", { name: "Status" });
+    expect(screen.queryByRole("menuitem", { name: "New section" })).toBeNull();
   });
 
   it("keeps the views in Classic, and the user's pick of either in this browser", async () => {
     show("classic");
     await waitFor(() => expect(regions()).toContain("Needs my review"));
-    fireEvent.click(screen.getByRole("button", { name: "By status" }));
+    await inboxOption("Status", "menuitemradio");
     await waitFor(() => expect(regions()[0]).toBe("Needs you"));
     expect(localStorage.getItem("ocra.inbox.grouping")).toBe("status");
-    fireEvent.click(screen.getByRole("button", { name: "By section" }));
+    await inboxOption("Section", "menuitemradio");
     await waitFor(() => expect(regions()).toContain("Needs my review"));
   });
 });

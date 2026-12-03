@@ -12,11 +12,13 @@ import { api, why } from "../api.js";
 import { useCached } from "../cache.js";
 import { DISMISS_REASONS, reasonLabel } from "../dismiss-reasons.js";
 import { FindingReactions } from "../finding-reactions.js";
-import { RuleFilter, ruleName } from "../finding-rule-filter.js";
+import { ruleName } from "../finding-rule.js";
 import { FINDING_STATUS_NAME, FindingStanding } from "../finding-status.js";
 import { FindingsEmpty } from "../findings-empty.js";
+import { type Issue, idsOf, issuesOf, Repeats } from "../findings-repeats.js";
 import { ago } from "../format.js";
 import { useListCursor } from "../list-cursor.js";
+import { FilterMenu } from "../list-filter.js";
 import { usePageCommands } from "../page-commands.js";
 import { RepoPath } from "../repo-path.js";
 import { Link, searchParam } from "../router.js";
@@ -25,6 +27,7 @@ import { StackTable } from "../stack-table.js";
 import { useToast } from "../toast.js";
 import { LoadError, Loading, PageHead, Seg, useAction } from "../ui.js";
 import { findingsCommands } from "./findings-commands.js";
+import { filterDimensions } from "./findings-filters.js";
 
 // Every shared finding of the account, across its reviews: filter them,
 // mark them fixed, dismiss them with a reason (and remember them for the
@@ -39,6 +42,7 @@ type Listed = {
   name: string | null;
   /** The pull request the review was of, if any. */
   prNumber: number | null;
+  fingerprint: string;
   reviewer: string;
   severity: Severity;
   category: string | null;
@@ -59,7 +63,7 @@ type Listed = {
 type Page = { findings: Listed[]; next: string | null; statuses: Record<FindingStatus, number> };
 
 type StatusFilter = FindingStatus | "all";
-type Filters = {
+export type Filters = {
   status: StatusFilter;
   severity: Severity | "";
   verification: Verification | "none" | "";
@@ -184,14 +188,26 @@ export function Findings(props: {
     setSelected(new Set());
     cursor.reset();
   };
-  const toggle = (id: string) =>
+  const toggle = (ids: string[]) =>
     setSelected((s) => {
+      const n = new Set(s);
+      const on = ids.every((id) => n.has(id));
+      for (const id of ids) {
+        if (on) n.delete(id);
+        else n.add(id);
+      }
+      return n;
+    });
+  const allOn = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  const issues = issuesOf(rows);
+  const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
+  const showRuns = (id: string) =>
+    setShown((s) => {
       const n = new Set(s);
       if (n.has(id)) n.delete(id);
       else n.add(id);
       return n;
     });
-  const allOn = rows.length > 0 && rows.every((r) => selected.has(r.id));
 
   const apply = async (status: DecisionStatus, ids = [...selected]) => {
     if (ids.length === 0) return;
@@ -226,15 +242,18 @@ export function Findings(props: {
 
   const table = useRef<HTMLTableSectionElement>(null);
   const reasonBox = useRef<HTMLSelectElement>(null);
-  const cursor = useListCursor(rows.length, table);
+  const cursor = useListCursor(issues.length, table);
   usePageCommands(
     "These findings",
     findingsCommands({
-      row: rows[cursor.current],
+      row: issues[cursor.current] && {
+        ...(issues[cursor.current] as Issue<Listed>).latest,
+        ids: idsOf(issues[cursor.current] as Issue<Listed>),
+      },
       selected,
       move: cursor.move,
-      toggle: (id) => {
-        toggle(id);
+      toggle: (ids) => {
+        toggle(ids);
         cursor.show();
       },
       markFixed: (ids) => void apply("fixed", ids),
@@ -261,65 +280,24 @@ export function Findings(props: {
       />
       <div className="card">
         <div className="toolbar">
-          <Seg
-            label="Status"
-            value={filters.status}
-            onChange={(status) => set({ status })}
-            options={[
-              option("open"),
-              option("fixed"),
-              option("dismissed"),
-              option("addressed"),
-              option("merged"),
-              { value: "all", label: "All" },
-            ]}
-          />
-          <label>
-            Severity{" "}
-            <select
-              className="input"
-              value={filters.severity}
-              onChange={(e) => set({ severity: e.target.value as Filters["severity"] })}
-            >
-              <option value="">Any</option>
-              <option value="critical">Critical</option>
-              <option value="warning">Warning</option>
-              <option value="suggestion">Suggestion</option>
-            </select>
-          </label>
-          <label>
-            Verified{" "}
-            <select
-              className="input"
-              value={filters.verification}
-              onChange={(e) => set({ verification: e.target.value as Filters["verification"] })}
-            >
-              <option value="">Any</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="uncertain">Uncertain</option>
-              <option value="unchecked">Unchecked</option>
-              <option value="none">Not verified</option>
-            </select>
-          </label>
-          <label>
-            Repository{" "}
-            <select
-              className="input"
-              value={filters.repo}
-              onChange={(e) => set({ repo: e.target.value })}
-            >
-              <option value="">Any</option>
-              {repos.map(([hash, short]) => (
-                <option key={hash} value={hash}>
-                  {short}
-                </option>
-              ))}
-            </select>
-          </label>
-          <RuleFilter
-            value={filters.rule}
-            rules={rows.map((r) => r.rule)}
-            onChange={(rule) => set({ rule })}
+          <div className="seg-scroll">
+            <Seg
+              label="Status"
+              value={filters.status}
+              onChange={(status) => set({ status })}
+              options={[
+                option("open"),
+                option("fixed"),
+                option("dismissed"),
+                option("addressed"),
+                option("merged"),
+                { value: "all", label: "All" },
+              ]}
+            />
+          </div>
+          <FilterMenu
+            dimensions={filterDimensions(filters, rows, repos)}
+            onChange={(key, value) => set({ [key]: value } as Partial<Filters>)}
           />
         </div>
 
@@ -417,48 +395,64 @@ export function Findings(props: {
                 </tr>
               </thead>
               <tbody ref={table}>
-                {rows.map((f, i) => (
-                  <tr
-                    key={f.id}
-                    data-row={i}
-                    className={rowClass(selected.has(f.id), cursor.shown && i === cursor.current)}
-                  >
-                    <td>
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${f.title}`}
-                        checked={selected.has(f.id)}
-                        onChange={() => toggle(f.id)}
-                      />
-                    </td>
-                    <td>
-                      <SeverityBadge severity={f.severity} />
-                    </td>
-                    <td className="finding-cell">
-                      <div>
-                        <Link to={`/reviews/${f.reviewId}`}>{f.title}</Link>
-                      </div>
-                      <div className="subtle small">
-                        <span className="mono">
-                          {f.file}
-                          {lines(f)}
-                        </span>{" "}
-                        · {notes(f)}
-                      </div>
-                    </td>
-                    <td className={f.name ? undefined : "mono"}>
-                      {f.name ? <RepoPath repo={f.name} /> : f.repo}
-                      {f.prNumber !== null && <span className="subtle"> #{f.prNumber}</span>}
-                    </td>
-                    <td>
-                      <FindingStanding status={f.status} />
-                      {f.reason && <div className="muted small">{reasonLabel(f.reason)}</div>}
-                      {f.note && <div className="subtle small">{f.note}</div>}
-                      <FindingReactions up={f.thumbsUp} down={f.thumbsDown} />
-                    </td>
-                    <td className="muted">{ago(f.createdAt)}</td>
-                  </tr>
-                ))}
+                {issues.map((issue, i) => {
+                  const f = issue.latest;
+                  const ids = idsOf(issue);
+                  const on = ids.every((id) => selected.has(id));
+                  const runs = shown.has(f.id);
+                  return (
+                    <tr
+                      key={f.id}
+                      data-row={i}
+                      className={rowClass(on, cursor.shown && i === cursor.current)}
+                    >
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${f.title}`}
+                          checked={on}
+                          onChange={() => toggle(ids)}
+                        />
+                      </td>
+                      <td>
+                        <SeverityBadge severity={f.severity} />
+                      </td>
+                      <td className="finding-cell">
+                        <div>
+                          <Link to={`/reviews/${f.reviewId}`}>{f.title}</Link>
+                        </div>
+                        <div className="subtle small">
+                          <span className="mono">
+                            {f.file}
+                            {lines(f)}
+                          </span>{" "}
+                          · {notes(f)}
+                        </div>
+                        {issue.earlier.length > 0 && (
+                          <Repeats
+                            runs={issue.earlier.map((e) => ({
+                              ...e,
+                              place: `${e.file}${lines(e)}`,
+                            }))}
+                            open={runs}
+                            toggle={() => showRuns(f.id)}
+                          />
+                        )}
+                      </td>
+                      <td className={f.name ? undefined : "mono"}>
+                        {f.name ? <RepoPath repo={f.name} /> : f.repo}
+                        {f.prNumber !== null && <span className="subtle"> #{f.prNumber}</span>}
+                      </td>
+                      <td>
+                        <FindingStanding status={f.status} />
+                        {f.reason && <div className="muted small">{reasonLabel(f.reason)}</div>}
+                        {f.note && <div className="subtle small">{f.note}</div>}
+                        <FindingReactions up={f.thumbsUp} down={f.thumbsDown} />
+                      </td>
+                      <td className="muted">{ago(f.createdAt)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </StackTable>

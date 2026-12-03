@@ -6,11 +6,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px;
   margin-bottom: 8px;
 }
 .inbox-tools input[type="search"] {
-  flex: 1 1 240px;
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 360px;
 }
 .inbox-tools label {
   display: flex;
@@ -28,6 +30,9 @@
 }
 .inbox-refresh:empty {
   display: none;
+}
+.inbox-options {
+  margin-left: auto;
 }
 /* A long repository name is cut in the closed select rather than widening the page. */
 .inbox-tools select {

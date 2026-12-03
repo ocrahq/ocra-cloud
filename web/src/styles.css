@@ -12,6 +12,7 @@
 @import "./styles/cards.css";
 @import "./styles/tables.css";
 @import "./styles/forms.css";
+@import "./styles/list-filter.css";
 @import "./styles/drawer.css";
 @import "./styles/dialog.css";
 @import "./styles/page-error.css";
