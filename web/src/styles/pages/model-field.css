@@ -54,7 +54,7 @@
 }
 .model-pop {
   display: flex;
-  width: min(440px, calc(100vw - 32px));
+  width: var(--anchor-width);
   height: min(360px, var(--available-height));
   overflow: hidden;
   border-radius: var(--r-sheet);
