@@ -1,3 +1,8 @@
+import type { LucideIcon } from "lucide-react";
+import Check from "lucide-react/icons/check";
+import CircleCheck from "lucide-react/icons/circle-check";
+import FilePenLine from "lucide-react/icons/file-pen-line";
+import MessageSquare from "lucide-react/icons/message-square";
 import { type SubmitEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type {
@@ -15,10 +20,14 @@ import { useAction } from "../ui.js";
 // The user's review of the pull request: a verdict, a note and the line
 // comments made on the diff, sent together against the head the page read.
 
-const VERDICT: Record<PullVerdict, { label: string; means: string }> = {
-  comment: { label: "Comment", means: "Feedback without a verdict" },
-  approve: { label: "Approve", means: "It can merge as it is" },
-  request_changes: { label: "Request changes", means: "It needs changes before it merges" },
+const VERDICT: Record<PullVerdict, { label: string; means: string; icon: LucideIcon }> = {
+  comment: { label: "Comment", means: "Feedback without a verdict", icon: MessageSquare },
+  approve: { label: "Approve", means: "It can merge as it is", icon: CircleCheck },
+  request_changes: {
+    label: "Request changes",
+    means: "It needs changes before it merges",
+    icon: FilePenLine,
+  },
 };
 
 type Ref = { platform: CodePlatformKind; repo: string; number: number };
@@ -66,6 +75,12 @@ export function ReviewBox(props: {
   // The note typed so far is kept while the window is closed, to look at the diff again.
   if (!props.open) return null;
   const only = verdicts.length === 1;
+  const hint =
+    props.pending.length === 0
+      ? props.wholeDiff
+        ? "Click a line number in the diff to comment on a line."
+        : "Line comments are made on the whole diff."
+      : `${count(props.pending.length, "line comment")} ${props.pending.length === 1 ? "goes" : "go"} with it.`;
   return (
     <Dialog
       title={only ? "Comment on this pull request" : "Submit your review"}
@@ -80,13 +95,7 @@ export function ReviewBox(props: {
       onSubmit={submit}
       foot={
         <>
-          <span className="subtle small grow">
-            {props.pending.length === 0
-              ? props.wholeDiff
-                ? "Click a line number in the diff to comment on a line."
-                : "Line comments are made on the whole diff."
-              : `${count(props.pending.length, "line comment")} ${props.pending.length === 1 ? "goes" : "go"} with it.`}
-          </span>
+          <span className="grow" />
           <Button type="button" variant="ghost" onClick={props.onClose}>
             Cancel
           </Button>
@@ -102,29 +111,36 @@ export function ReviewBox(props: {
     >
       {!only && (
         <fieldset className="verdicts" aria-label="Verdict">
-          {verdicts.map((v) => (
-            <label key={v} className={`verdict${verdict === v ? " is-picked" : ""}`}>
-              <input
-                type="radio"
-                name="verdict"
-                value={v}
-                checked={verdict === v}
-                onChange={() => setVerdict(v)}
-              />
-              <span className="verdict-label">{VERDICT[v].label}</span>
-              <span className="subtle small">{VERDICT[v].means}</span>
-            </label>
-          ))}
+          {verdicts.map((v) => {
+            const { label, means, icon: Icon } = VERDICT[v];
+            return (
+              <label key={v} className={`verdict${verdict === v ? " is-picked" : ""}`}>
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name="verdict"
+                  value={v}
+                  checked={verdict === v}
+                  onChange={() => setVerdict(v)}
+                />
+                <Icon size={16} aria-hidden="true" />
+                <span className="verdict-label">{label}</span>
+                <span className="verdict-means">{means}</span>
+                {verdict === v && <Check size={16} className="verdict-mark" aria-hidden="true" />}
+              </label>
+            );
+          })}
         </fieldset>
       )}
-      <textarea
-        className="input review-note"
-        aria-label="Review note"
-        placeholder={verdict === "approve" ? "Add a note (optional)" : "Write your feedback"}
-        rows={5}
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-      />
+      <div className="review-field">
+        <textarea
+          aria-label="Review note"
+          placeholder={verdict === "approve" ? "Add a note (optional)" : "Write your feedback"}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+        <span className="review-field-foot">{hint}</span>
+      </div>
       {send.error !== null && (
         <p className="error m-0" role="alert">
           Could not send the review: {why(send.error)}.
