@@ -112,7 +112,8 @@ function TierDialog(props: {
     e.preventDefault();
     props.onDone({ chain, effort });
   };
-  const { label, hint } = TIER_TEXT[props.tier];
+  const { label } = TIER_TEXT[props.tier];
+  const takes = (m: string) => !effort || props.effortsOf(m).includes(effort);
   return (
     <Dialog
       title={`${label} tier`}
@@ -128,65 +129,47 @@ function TierDialog(props: {
       }
     >
       <section className="tier-section">
-        <div className="tier-section-head">
-          <h3>Models</h3>
-          <span className="subtle small">
-            {hint}. Each fallback runs when the one above it fails.
-          </span>
-        </div>
-        <ChainEditor chain={chain} usable={props.usable} info={props.info} onChange={setChain} />
+        <h3>Models</h3>
+        <ChainEditor
+          chain={chain}
+          usable={props.usable}
+          info={props.info}
+          tag={(m) => (m && !takes(m) ? `No ${effort}` : undefined)}
+          onChange={setChain}
+        />
       </section>
       <TierEffort
         value={effort}
         levels={[...new Set(chain.flatMap((m) => props.effortsOf(m)))]}
-        without={chain.filter((m) => effort && !props.effortsOf(m).includes(effort))}
         onChange={setEffort}
       />
     </Dialog>
   );
 }
 
-/** The tier's reasoning effort, sent with each model of its chain; Default leaves it to the model. */
+/** The tier's reasoning effort, sent with every model of its chain; Default leaves it to each model. */
 function TierEffort(props: {
   value: Effort | undefined;
   levels: Effort[];
-  /** The chain's models that do not take the level picked: they run at their own default. */
-  without: string[];
   onChange: (e: Effort | undefined) => void;
 }) {
   const levels =
     props.value && !props.levels.includes(props.value)
       ? [...props.levels, props.value]
       : props.levels;
+  if (levels.length === 0) return null;
   return (
     <section className="tier-section">
-      <div className="tier-section-head">
-        <h3>Effort for this tier</h3>
-        <span className="subtle small">
-          Sent with every model above, fallbacks included. A model that takes no effort level runs
-          at its own default.
-        </span>
-      </div>
-      {levels.length === 0 ? (
-        <p className="tier-effort-none subtle small">None of these models takes an effort level.</p>
-      ) : (
-        <Seg
-          label="Reasoning effort"
-          value={props.value ?? ""}
-          options={[
-            { value: "", label: "Default" },
-            ...levels.map((l) => ({ value: l, label: l[0]?.toUpperCase() + l.slice(1) })),
-          ]}
-          onChange={(v) => props.onChange((v || undefined) as Effort | undefined)}
-        />
-      )}
-      {props.value && props.without.length > 0 && (
-        <p className="tier-effort-none subtle small">
-          {props.without.map((m) => modelTitle(m)).join(", ")}{" "}
-          {props.without.length === 1 ? "takes" : "take"} no {props.value} effort and{" "}
-          {props.without.length === 1 ? "runs" : "run"} at its own default.
-        </p>
-      )}
+      <h3>Effort</h3>
+      <Seg
+        label="Reasoning effort"
+        value={props.value ?? ""}
+        options={[
+          { value: "", label: "Default" },
+          ...levels.map((l) => ({ value: l, label: l[0]?.toUpperCase() + l.slice(1) })),
+        ]}
+        onChange={(v) => props.onChange((v || undefined) as Effort | undefined)}
+      />
     </section>
   );
 }

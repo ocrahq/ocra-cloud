@@ -118,6 +118,23 @@ describe("the Agents page", () => {
     expect(screen.queryByText(/then Model B 2/)).toBeNull();
   });
 
+  it("tags the chain's models that do not take the tier's effort", async () => {
+    stubApi({
+      ...prefs,
+      models: { standard: ["ocra-openai/m1", "ocra-openai/model-b-2"] },
+      agents: { effort: { standard: "high" } },
+    });
+    render(
+      <PrefsProvider>
+        <Agents />
+      </PrefsProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Edit the standard tier" }));
+    const tags = await screen.findAllByText("No high");
+    expect(tags).toHaveLength(1);
+    expect(tags[0]?.closest(".chain-row")?.textContent).toContain("Model B 2");
+  });
+
   it("turns an agent off with its switch, and back on", async () => {
     vi.stubGlobal(
       "fetch",

@@ -54,6 +54,8 @@ export function ChainEditor(props: {
   chain: Chain;
   usable: ProviderInfo[];
   info: Record<string, ModelInfo[]>;
+  /** A short quiet note on a model's row, such as an effort it does not take. */
+  tag?: (model: string) => string | undefined;
   onChange: (chain: Chain) => void;
 }) {
   const rows = props.chain;
@@ -69,6 +71,7 @@ export function ChainEditor(props: {
           value={m}
           usable={props.usable}
           info={props.info}
+          tag={props.tag?.(m)}
           onChange={(v) => setAt(i, v)}
           onRemove={() => props.onChange(rows.filter((_, j) => j !== i))}
         />
@@ -89,6 +92,7 @@ function ChainRow(props: {
   value: string;
   usable: ProviderInfo[];
   info: Record<string, ModelInfo[]>;
+  tag: string | undefined;
   onChange: (value: string) => void;
   onRemove: () => void;
 }) {
@@ -107,6 +111,7 @@ function ChainRow(props: {
         anchor={row}
         onChange={props.onChange}
       />
+      {props.tag && <span className="chain-tag">{props.tag}</span>}
       <Button
         type="button"
         variant="ghost"
