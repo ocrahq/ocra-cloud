@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadKeys } from "./account-keys.js";
 import type { Me } from "./api.js";
 import { PrefsProvider } from "./prefs.js";
-import { matchRoute, placeHome, placeTabs, settingsGroups } from "./routes.js";
+import { matchRoute, placeGroups, placeHome, placeTabs, tabOn } from "./routes.js";
 import { useLoad } from "./ui.js";
 
 afterEach(() => {
@@ -77,15 +77,13 @@ describe("the routes", () => {
     const m = me("off");
     expect(paths(placeTabs("inbox", m))).toEqual(["/"]);
     expect(paths(placeTabs("reviews", m))).toEqual(["/reviews", "/activity", "/live"]);
-    expect(paths(placeTabs("repositories", m))).toEqual([
-      "/repositories",
-      "/learnings",
-      "/review-config",
-      "/memory",
-      "/release-notes",
+    expect(placeGroups("repositories", m).map((g) => [g.label, paths(g.routes)])).toEqual([
+      ["Manage", ["/repositories", "/review-config", "/release-notes"]],
+      ["What ocra knows", ["/learnings", "/memory"]],
     ]);
+    expect(placeGroups("reviews", m)).toEqual([]);
     expect(paths(placeTabs("insights", m))).toEqual(["/insights", "/usage"]);
-    expect(settingsGroups(m).map((g) => [g.label, paths(g.routes)])).toEqual([
+    expect(placeGroups("settings", m).map((g) => [g.label, paths(g.routes)])).toEqual([
       [
         "Review",
         ["/agents", "/review-settings", "/rules", "/automations", "/plugins", "/defaults"],
@@ -94,6 +92,13 @@ describe("the routes", () => {
       ["Account", ["/settings", "/notifications", "/sessions", "/tokens", "/audit"]],
     ]);
     expect(placeHome("settings")).toBe("/agents");
+  });
+
+  it("light the tab a detail page sits under", () => {
+    expect(tabOn("/code-graphs", "/code-graphs/g1")).toBe(true);
+    expect(tabOn("/reviews", "/reviews/r1")).toBe(true);
+    expect(tabOn("/reviews", "/review-config")).toBe(false);
+    expect(tabOn("/", "/reviews")).toBe(false);
   });
 
   it("keep old and detail paths", () => {

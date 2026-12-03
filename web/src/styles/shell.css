@@ -189,10 +189,10 @@
   rotate: 45deg;
   margin: 0 2px 0 -2px;
 }
-/* Segmented tabs: a hairline box, the open tab filled. */
+/* A place's tabs: words, the open one on a fill; no box round each, so they read as tabs, not buttons. */
 .place-tabs {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   overflow-x: auto;
 }
 .place-tab {
@@ -202,7 +202,6 @@
   height: var(--ctl-h);
   padding: 0 var(--ctl-pad);
   border-radius: var(--r-tab);
-  box-shadow: inset 0 0 0 0.5px var(--hair);
   color: var(--t2);
   text-decoration: none;
   font-weight: 500;
@@ -222,7 +221,7 @@
   display: flex;
   min-width: 0;
 }
-.settings-nav {
+.side-nav {
   position: sticky;
   top: 56px;
   align-self: flex-start;
@@ -232,10 +231,10 @@
   gap: 2px;
   padding: 12px 8px 24px;
 }
-.settings-group .quiet-label {
+.side-group .quiet-label {
   padding: 12px 8px 4px;
 }
-.settings-link {
+.side-link {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -246,10 +245,10 @@
   text-decoration: none;
   font-weight: 500;
 }
-.settings-link:hover {
+.side-link:hover {
   color: var(--t1);
 }
-.settings-link.on {
+.side-link.on {
   color: var(--t1);
   background: var(--fill2);
 }
@@ -264,14 +263,14 @@
     stroke-width var(--d-fast) var(--e-std),
     transform var(--d-move) var(--e-settle);
 }
-:is(.rail-link, .settings-link):hover .nav-icon,
-:is(.rail-link, .settings-link).on .nav-icon {
+:is(.rail-link, .side-link):hover .nav-icon,
+:is(.rail-link, .side-link).on .nav-icon {
   color: var(--t1);
 }
-:is(.rail-link, .settings-link).on .nav-icon {
+:is(.rail-link, .side-link).on .nav-icon {
   stroke-width: 2;
 }
-:is(.rail-link, .settings-link):active .nav-icon {
+:is(.rail-link, .side-link):active .nav-icon {
   transform: scale(0.88);
   transition-duration: var(--d-press);
 }
@@ -279,7 +278,7 @@
   .nav-icon {
     transition: none;
   }
-  :is(.rail-link, .settings-link):active .nav-icon {
+  :is(.rail-link, .side-link):active .nav-icon {
     transform: none;
   }
 }
@@ -385,7 +384,7 @@
   .panel-body.with-nav {
     flex-direction: column;
   }
-  .settings-nav {
+  .side-nav {
     position: relative;
     top: 0;
     align-self: stretch;
@@ -396,13 +395,13 @@
     padding: 8px 12px;
     box-shadow: inset 0 -0.5px 0 var(--hair);
   }
-  .settings-group {
+  .side-group {
     display: contents;
   }
-  .settings-group .quiet-label {
+  .side-group .quiet-label {
     display: none;
   }
-  .settings-link {
+  .side-link {
     white-space: nowrap;
   }
   .content {

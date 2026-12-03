@@ -1,22 +1,28 @@
 import type { LucideIcon } from "lucide-react";
 import Bell from "lucide-react/icons/bell";
 import BookOpen from "lucide-react/icons/book-open";
+import Brain from "lucide-react/icons/brain";
 import ChartColumn from "lucide-react/icons/chart-column";
 import Coins from "lucide-react/icons/coins";
 import Cpu from "lucide-react/icons/cpu";
 import Ellipsis from "lucide-react/icons/ellipsis";
+import FileCog from "lucide-react/icons/file-cog";
 import Flag from "lucide-react/icons/flag";
 import Folder from "lucide-react/icons/folder";
+import FolderGit2 from "lucide-react/icons/folder-git-2";
 import GitPullRequest from "lucide-react/icons/git-pull-request";
 import History from "lucide-react/icons/history";
 import Inbox from "lucide-react/icons/inbox";
 import KeyRound from "lucide-react/icons/key-round";
 import KeySquare from "lucide-react/icons/key-square";
 import Keyboard from "lucide-react/icons/keyboard";
+import Lightbulb from "lucide-react/icons/lightbulb";
 import ListChecks from "lucide-react/icons/list-checks";
 import LogOut from "lucide-react/icons/log-out";
 import Monitor from "lucide-react/icons/monitor";
 import Moon from "lucide-react/icons/moon";
+import Network from "lucide-react/icons/network";
+import Newspaper from "lucide-react/icons/newspaper";
 import Puzzle from "lucide-react/icons/puzzle";
 import ScrollText from "lucide-react/icons/scroll-text";
 import Settings from "lucide-react/icons/settings";
@@ -25,6 +31,7 @@ import SlidersHorizontal from "lucide-react/icons/sliders-horizontal";
 import Sun from "lucide-react/icons/sun";
 import Terminal from "lucide-react/icons/terminal";
 import UserRound from "lucide-react/icons/user-round";
+import Zap from "lucide-react/icons/zap";
 import {
   type ReactElement,
   type ReactNode,
@@ -49,10 +56,11 @@ import { Link } from "./router.js";
 import {
   matchRoute,
   type Place,
+  placeGroups,
   placeHome,
   placeTabs,
   type Route,
-  settingsGroups,
+  tabOn,
 } from "./routes.js";
 import { ShipSetup } from "./ship/setup.js";
 import { useShip } from "./ship/state.js";
@@ -97,7 +105,14 @@ export function routeTitle(route: Route | undefined, ship: boolean): string | un
   return placeHome(route.place) === route.path ? placeAs(route.place, ship)?.label : route.tab;
 }
 
-const SETTINGS_ICONS: Record<string, LucideIcon> = {
+const PAGE_ICONS: Record<string, LucideIcon> = {
+  "/repositories": FolderGit2,
+  "/auto-review": Zap,
+  "/review-config": FileCog,
+  "/release-notes": Newspaper,
+  "/code-graphs": Network,
+  "/learnings": Lightbulb,
+  "/memory": Brain,
   "/agents": Cpu,
   "/review-settings": SlidersHorizontal,
   "/rules": ListChecks,
@@ -286,33 +301,28 @@ function Rail(props: { me: Me; place: Place | undefined; ship: ReturnType<typeof
   );
 }
 
-function SettingsNav(props: { me: Me; path: string }) {
+/** A grouped place's pages down the side of the panel (a scrolling row on a phone). */
+function SideNav(props: { me: Me; place: Place; label: string; path: string }) {
   const nav = useRef<HTMLElement>(null);
   // On a phone the nav is one scrolling row: keep the open page's link in view.
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs again when the open page changes
   useEffect(() => {
     const el = nav.current;
-    const on = el?.querySelector<HTMLElement>(".settings-link.on");
+    const on = el?.querySelector<HTMLElement>(".side-link.on");
     if (!el || !on || el.scrollWidth <= el.clientWidth) return;
     el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
   }, [props.path]);
-  useHoverGlide(nav, ".settings-link");
+  useHoverGlide(nav, ".side-link");
   return (
-    <nav className="settings-nav glide" aria-label="Settings" ref={nav}>
-      {settingsGroups(props.me).map((g) => (
-        <div key={g.label} className="settings-group">
+    <nav className="side-nav glide" aria-label={props.label} ref={nav}>
+      {placeGroups(props.place, props.me).map((g) => (
+        <div key={g.label} className="side-group">
           <div className="quiet-label">{g.label}</div>
           {g.routes.map((r) => {
-            const Icon = SETTINGS_ICONS[r.path] ?? Settings;
-            const on = r.path === props.path;
+            const on = tabOn(r.path, props.path);
             return (
-              <Link
-                key={r.path}
-                to={r.path}
-                className={`settings-link${on ? " on" : ""}`}
-                current={on}
-              >
-                <NavIcon icon={Icon} size={16} />
+              <Link key={r.path} to={r.path} className={`side-link${on ? " on" : ""}`} current={on}>
+                <NavIcon icon={PAGE_ICONS[r.path] ?? Settings} size={16} />
                 {r.tab}
                 {r.path === "/ship" && <span className="settings-beta">Beta</span>}
               </Link>
@@ -334,7 +344,8 @@ function pullCrumb(path: string): string {
 function PageBar(props: { me: Me; route: Route | undefined; path: string; ship: boolean }) {
   const id = props.route?.place;
   const place = id ? placeAs(id, props.ship) : undefined;
-  const tabs = place ? placeTabs(place.id, props.me) : [];
+  const tabs =
+    place && !placeGroups(place.id, props.me).length ? placeTabs(place.id, props.me) : [];
   const pull = props.route?.path.startsWith("/pull/") === true;
   // In Ship mode the inbox is the place's own page, named by the place.
   const tab = props.ship && props.route?.path === "/" ? place?.label : props.route?.tab;
@@ -365,8 +376,8 @@ function PageBar(props: { me: Me; route: Route | undefined; path: string; ship: 
             <Link
               key={t.path}
               to={t.path}
-              className={`place-tab${t.path === props.path ? " on" : ""}`}
-              current={t.path === props.path}
+              className={`place-tab${tabOn(t.path, props.path) ? " on" : ""}`}
+              current={tabOn(t.path, props.path)}
             >
               {t.tab}
             </Link>
@@ -399,12 +410,12 @@ function commandSections(me: Me, showShortcuts: () => void, theme: ThemeChoice):
       label: r.tab,
       to: r.path,
       within,
-      icon: icon ?? SETTINGS_ICONS[r.path] ?? Settings,
+      icon: PAGE_ICONS[r.path] ?? icon ?? Settings,
       ...goKey(r.path),
     }));
   return [
     { value: "Go to", items: PLACES.flatMap((p) => entries(p.label, placeTabs(p.id, me), p.icon)) },
-    ...settingsGroups(me).map((g) => ({
+    ...placeGroups("settings", me).map((g) => ({
       value: `Settings: ${g.label}`,
       items: entries("Settings", g.routes),
     })),
@@ -446,9 +457,11 @@ export function Frame(props: {
   path: string;
   children: ReactNode;
 }) {
-  const settings = props.route?.place === "settings";
+  const place = props.route?.place;
+  const settings = place === "settings";
   // A place's own tab is named by the bar over it; settings pages keep their title.
   const named = props.route?.tab !== undefined && !settings;
+  const sideNav = place !== undefined && placeGroups(place, props.me).length > 0;
   const [shortcuts, setShortcuts] = useState(false);
   const showShortcuts = () => setShortcuts(true);
   const theme = useThemeChoice();
@@ -459,8 +472,15 @@ export function Frame(props: {
       <Rail me={props.me} place={props.route?.place} ship={ship} />
       <div className="panel">
         <PageBar me={props.me} route={props.route} path={props.path} ship={ship.ship} />
-        <div className={settings ? "panel-body with-nav" : "panel-body"}>
-          {settings && <SettingsNav me={props.me} path={props.path} />}
+        <div className={sideNav ? "panel-body with-nav" : "panel-body"}>
+          {sideNav && (
+            <SideNav
+              me={props.me}
+              place={place}
+              label={settings ? "Settings" : (placeAs(place, ship.ship)?.label ?? place)}
+              path={props.path}
+            />
+          )}
           <main className="content">
             <NamedByBar.Provider value={named}>{props.children}</NamedByBar.Provider>
           </main>

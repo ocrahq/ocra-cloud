@@ -43,11 +43,16 @@ const Settings = lazyPage(() => import("./pages/Settings.js"), "Settings");
 const ShipSettings = lazyPage(() => import("./pages/ShipSettings.js"), "ShipSettings");
 
 // The signed-in pages: one table drives the rail's places, each place's
-// tabs, the settings list, the page title and which page a path shows. An
+// tabs or side list, the page title and which page a path shows. An
 // unknown path is a 404, not the inbox.
 
 export type Place = "inbox" | "reviews" | "findings" | "repositories" | "insights" | "settings";
-export type SettingsGroup = "Review" | "Models & spend" | "Account";
+export type PlaceGroup = "Manage" | "What ocra knows" | "Review" | "Models & spend" | "Account";
+// A place with groups lists its pages down a side list, by group, rather than as tabs in the bar.
+const PLACE_GROUPS: Partial<Record<Place, readonly PlaceGroup[]>> = {
+  repositories: ["Manage", "What ocra knows"],
+  settings: ["Review", "Models & spend", "Account"],
+};
 
 export type Route = {
   /** The path, with `:param` for a segment the page takes. */
@@ -56,8 +61,8 @@ export type Route = {
   place?: Place;
   /** Its name in the place's tabs (or the settings list) and the page title; absent: reached by link only. */
   tab?: string;
-  /** Where a settings page sits in the settings list. */
-  group?: SettingsGroup;
+  /** Where the page sits in its place's side list, for a place that has one. */
+  group?: PlaceGroup;
   /** What the page bar names a page under its place by, where it is no tab of it. */
   crumb?: string;
   /** Shown only for whom it holds; absent: for everyone. */
@@ -138,12 +143,36 @@ const ROUTES: readonly Route[] = [
     path: "/repositories",
     place: "repositories",
     tab: "Repositories",
+    group: "Manage",
     page: (me) => <Repositories me={me} />,
+  },
+  {
+    path: "/auto-review",
+    place: "repositories",
+    tab: "Auto review",
+    group: "Manage",
+    shown: (me) => me.autoReview,
+    page: (me) => <AutoReview platforms={me.platforms} />,
+  },
+  {
+    path: "/review-config",
+    place: "repositories",
+    tab: "Review config",
+    group: "Manage",
+    page: () => <RepoConfig />,
+  },
+  {
+    path: "/release-notes",
+    place: "repositories",
+    tab: "Release notes",
+    group: "Manage",
+    page: () => <ReleaseNotes />,
   },
   {
     path: "/code-graphs",
     place: "repositories",
     tab: "Code graphs",
+    group: "What ocra knows",
     shown: graphsKept,
     page: (me) => <CodeGraphs policy={me.codeGraphs} platforms={me.platforms} />,
   },
@@ -156,25 +185,18 @@ const ROUTES: readonly Route[] = [
     page: (_me, [id]) => <CodeGraph id={id ?? ""} />,
   },
   {
-    path: "/auto-review",
+    path: "/learnings",
     place: "repositories",
-    tab: "Auto review",
-    shown: (me) => me.autoReview,
-    page: (me) => <AutoReview platforms={me.platforms} />,
+    tab: "Learnings",
+    group: "What ocra knows",
+    page: () => <Learnings />,
   },
-  { path: "/learnings", place: "repositories", tab: "Learnings", page: () => <Learnings /> },
   {
-    path: "/review-config",
+    path: "/memory",
     place: "repositories",
-    tab: "Review config",
-    page: () => <RepoConfig />,
-  },
-  { path: "/memory", place: "repositories", tab: "Memory", page: () => <Memory /> },
-  {
-    path: "/release-notes",
-    place: "repositories",
-    tab: "Release notes",
-    page: () => <ReleaseNotes />,
+    tab: "Memory",
+    group: "What ocra knows",
+    page: () => <Memory />,
   },
   {
     path: "/insights",
@@ -319,12 +341,19 @@ export function placeTabs(place: Place, me: Me): Tabbed[] {
   return ROUTES.filter((r) => r.place === place).filter(visible(me));
 }
 
-/** The settings list: each group's pages, in the table's order. */
-export function settingsGroups(me: Me): { label: SettingsGroup; routes: Tabbed[] }[] {
-  return (["Review", "Models & spend", "Account"] as const).map((label) => ({
-    label,
-    routes: ROUTES.filter((r) => r.group === label).filter(visible(me)),
-  }));
+/** A place's side list: each group's pages, in the table's order; empty for a place whose pages are tabs. */
+export function placeGroups(place: Place, me: Me): { label: PlaceGroup; routes: Tabbed[] }[] {
+  return (PLACE_GROUPS[place] ?? [])
+    .map((label) => ({
+      label,
+      routes: ROUTES.filter((r) => r.place === place && r.group === label).filter(visible(me)),
+    }))
+    .filter((g) => g.routes.length > 0);
+}
+
+/** The tab a path is on: its own, or the one whose page it sits under (a code graph under Code graphs). */
+export function tabOn(tab: string, path: string): boolean {
+  return path === tab || (tab !== "/" && path.startsWith(`${tab}/`));
 }
 
 /** Where a place opens: its first tab. */
