@@ -1,10 +1,10 @@
 import Plus from "lucide-react/icons/plus";
 import X from "lucide-react/icons/x";
-import { memo } from "react";
 import { Button } from "@/components/ui/button";
-import { formatModelId, parseModelId } from "../../../src/shared/index.js";
+import { parseModelId } from "../../../src/shared/index.js";
 import type { ProviderInfo } from "../api.js";
 import type { Effort } from "../prefs.js";
+import { ModelField } from "./model-field.js";
 
 // The model chain and effort fields the Agents & models page edits: a tier's
 // default in its dialog, an agent's override in its table row.
@@ -45,35 +45,11 @@ export function EffortSelect(props: {
   );
 }
 
-/** The datalist a model field of this provider suggests from (ModelLists). */
-const modelListId = (provider: string) => `models-${provider}`;
-
-/**
- * One list of model ids per usable provider, for every row to share: a list
- * per row repeated ids and up to 2,000 options a row. Memoized, so typing in
- * a row does not render them again.
- */
-export const ModelLists = memo(function ModelLists(props: {
-  usable: ProviderInfo[];
-  info: Record<string, ModelInfo[]>;
-}) {
-  return (
-    <>
-      {props.usable.map((p) => (
-        <datalist key={p.name} id={modelListId(p.name)}>
-          {(props.info[p.name] ?? []).map((x) => (
-            <option key={x.id} value={x.id} />
-          ))}
-        </datalist>
-      ))}
-    </>
-  );
-});
-
-/** A fallback chain: each model one field (provider, id, and the X that removes it). */
+/** A fallback chain: each model one picker, with the X that removes it beside it. */
 export function ChainEditor(props: {
   chain: Chain;
   usable: ProviderInfo[];
+  info: Record<string, ModelInfo[]>;
   onChange: (chain: Chain) => void;
 }) {
   const rows = props.chain;
@@ -82,39 +58,25 @@ export function ChainEditor(props: {
   return (
     <div className="chain">
       {rows.map((m, i) => {
-        const { provider, model } = split(m);
-        const what = i === 0 ? "model" : `fallback ${i}`;
+        const what = i === 0 ? "Model" : `Fallback ${i}`;
         return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a row is a position in the fallback chain; keying by the model id would remount it on every keystroke
-          <div key={`${i}-${provider}`} className="chain-row">
+          // biome-ignore lint/suspicious/noArrayIndexKey: a row is a position in the fallback chain
+          <div key={i} className="chain-row">
             <span className="chain-place quiet-label">{i === 0 ? "Model" : "Fallback"}</span>
-            <div className="chain-field">
-              <select
-                className="chain-provider"
-                aria-label={`Provider of ${what}`}
-                value={provider}
-                onChange={(e) => setAt(i, formatModelId(e.target.value))}
-              >
-                {props.usable.map((p) => (
-                  <option key={p.name} value={p.name}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-              <input
-                className="mono chain-model"
-                aria-label={what[0]?.toUpperCase() + what.slice(1)}
-                list={modelListId(provider)}
-                placeholder="Model id"
-                value={model}
-                onChange={(e) => setAt(i, formatModelId(provider, e.target.value))}
+            <div className="chain-pick">
+              <ModelField
+                value={m}
+                usable={props.usable}
+                info={props.info}
+                label={what}
+                onChange={(v) => setAt(i, v)}
               />
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-xs"
+                size="icon-sm"
                 className="chain-remove"
-                aria-label={`Remove ${what}`}
+                aria-label={`Remove ${what.toLowerCase()}`}
                 onClick={() => props.onChange(rows.filter((_, j) => j !== i))}
               >
                 <X aria-hidden="true" />
@@ -129,7 +91,7 @@ export function ChainEditor(props: {
           variant="ghost"
           size="sm"
           disabled={rows.length >= 4}
-          onClick={() => props.onChange([...rows, formatModelId(props.usable[0]?.name ?? "")])}
+          onClick={() => props.onChange([...rows, ""])}
         >
           <Plus aria-hidden="true" />
           {rows.length ? "Add fallback" : "Add model"}

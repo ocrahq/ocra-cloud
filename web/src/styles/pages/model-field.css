@@ -1,0 +1,184 @@
+/* A model picker (model-field.tsx): a field naming the model by its mark
+   and name, opening a rail of providers beside a searchable list of models. */
+.model-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: var(--ctl-h-lg);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--field);
+  box-shadow: var(--field-edge);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.model-field:hover {
+  background-color: var(--fill);
+}
+.model-field:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.model-field[data-popup-open] {
+  background-color: var(--fill2);
+}
+.model-field .prov-logo,
+.model-pop .prov-logo {
+  border-radius: var(--r-tag);
+  background: transparent;
+}
+.model-field-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.model-field-via {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t3);
+  font-size: var(--text-sm);
+}
+.model-field-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--t3);
+}
+.model-pop {
+  display: flex;
+  width: min(440px, calc(100vw - 32px));
+  height: min(360px, var(--available-height));
+  overflow: hidden;
+  border-radius: var(--r-sheet);
+  background: var(--raised);
+  box-shadow: var(--float);
+  outline: none;
+}
+.model-pop-rail {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 48px;
+  padding: 8px 4px;
+  overflow-y: auto;
+  background: var(--fill);
+  box-shadow: inset -0.5px 0 0 var(--hair);
+}
+.model-pop-provider {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  cursor: pointer;
+}
+.model-pop-provider:hover {
+  background: var(--fill2);
+}
+.model-pop-provider.on {
+  background: var(--raised);
+  box-shadow: var(--field-edge);
+}
+.model-pop-provider:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.model-pop-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.model-pop-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--ctl-h-lg);
+  padding: 0 12px;
+  color: var(--t3);
+  box-shadow: inset 0 -0.5px 0 var(--hair);
+}
+.model-pop-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  outline: none;
+}
+.model-pop-search input::placeholder {
+  color: var(--t4);
+}
+.model-pop-head {
+  padding: 12px 12px 4px;
+}
+.model-pop-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 4px 8px;
+}
+.model-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.model-row:hover,
+.model-row:focus-visible {
+  background: var(--fill2);
+  outline: none;
+}
+.model-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.model-row-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-row.on .model-row-name {
+  font-weight: 500;
+}
+.model-row-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t3);
+  font-size: var(--text-xs);
+}
+.model-row-check {
+  flex: none;
+  color: var(--t2);
+}
+.model-pop-empty {
+  margin: 0;
+  padding: 8px;
+}
+.tier-models .prov-logo {
+  border-radius: var(--r-tag);
+  background: transparent;
+}

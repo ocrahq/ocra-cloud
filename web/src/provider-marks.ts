@@ -133,3 +133,19 @@ export function providerMark(name: string): ProviderMark | null {
   const marks: Partial<Record<string, ProviderMark>> = MARKS;
   return marks[name.replace(/-cn$/, "")] ?? null;
 }
+
+// A model family's own mark, for a model named by it whichever provider serves it.
+const FAMILIES: [RegExp, ProviderMark][] = [
+  [/^claude/, { src: "/marks/models/claude.svg" }],
+  [/^gemini/, { src: "/marks/models/gemini.svg" }],
+  [/^deepseek/, { src: "/marks/models/deepseek.svg" }],
+  [/^qwen|^qwq/, { src: "/marks/models/qwen.svg" }],
+  [/^kimi/, { src: "/marks/models/kimi.svg" }],
+  [/^(gpt|o\d|chatgpt|codex)/, MARKS.openai],
+];
+
+/** A model's mark: its family's where it is known, else its provider's. */
+export function modelMark(model: string, provider: string): ProviderMark | null {
+  const name = model.slice(model.lastIndexOf("/") + 1).toLowerCase();
+  return FAMILIES.find(([re]) => re.test(name))?.[1] ?? providerMark(provider);
+}
