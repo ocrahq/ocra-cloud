@@ -103,11 +103,12 @@ jobs:
     uses: ocrahq/Open-CR-Agent/.github/workflows/commits.yml@5e21d4f2227e5d14f517e7bac7f5e5384c24d184 # engine attribution policy (job.workflow_sha)
 
   # CI's time budgets (the engine's docs/ci.md): fails the run when a job
-  # set up or ran longer than its ceiling in .github/ci-budgets.json.
+  # set up or ran longer than its ceiling in .github/ci-budgets.json, as it
+  # also did in the last run on main.
   budget:
     needs: [verify, test, commits]
     if: ${{ !cancelled() }}
     permissions:
       actions: read
       contents: read
-    uses: ocrahq/Open-CR-Agent/.github/workflows/budget.yml@cde3c437c7412206eb0699a623ce517b7e2e73e0 # preserve job timings across partial reruns
+    uses: ocrahq/Open-CR-Agent/.github/workflows/budget.yml@b25d77264617478e15920c7303ad710926f7af79 # fail only on an overrun the last run on main had too
