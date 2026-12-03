@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { PullReadinessView } from "../../../src/shared/index.js";
 import { ReadinessBox, useReadiness } from "./readiness-box.js";
@@ -143,4 +143,32 @@ it("folds what is met even when nothing is in the way, and says all of it is", a
   expect(await screen.findByText("All 2 requirements met")).toBeTruthy();
   expect(screen.getByText("Approvals").closest("details.readiness-met")).toBeTruthy();
   expect(screen.getByText("Approvals").closest("details")?.open).toBe(false);
+});
+
+it("puts the passed requirements behind one line a narrow page can fold, after what blocks", async () => {
+  serve({
+    ...pull,
+    platform: "github",
+    state: "open",
+    head: HEAD,
+    ready: "unmet",
+    items: [
+      { kind: "draft", state: "met", detail: "Ready for review" },
+      { kind: "approvals", state: "unmet", detail: "0 of 1 required approvals" },
+      { kind: "conflicts", state: "met", detail: "No conflicts" },
+    ],
+    codeOwners: [],
+    staleApprovals: [],
+    otherRules: [],
+    canUpdateBranch: false,
+  });
+  render(<Box />);
+  const toggle = await screen.findByRole("button", { name: "2 passed" });
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  const passed = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+  expect(passed?.textContent).toContain("Draft");
+  expect(passed?.textContent).toContain("Conflicts");
+  expect(passed?.textContent).not.toContain("Approvals");
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
 });

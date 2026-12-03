@@ -12,6 +12,7 @@ import { api } from "../api.js";
 import { count } from "../format.js";
 import { CloseGlyph, DoneGlyph } from "../glyphs.js";
 import { useLoad } from "../ui.js";
+import { NarrowFold } from "./narrow-fold.js";
 
 // What still stands between this pull request and its merge, one line per
 // requirement, read live as the user. A requirement the user's token cannot
@@ -187,18 +188,29 @@ export function ReadinessBox(props: {
   if (!data?.ready) return null;
   const items = ORDER.flatMap((state) => data.items.filter((i) => i.state === state));
   const met = items.filter((i) => i.state === "met").length;
+  const row = (i: ReadinessItem) => {
+    const source = props.sources?.[i.kind];
+    return source ? (
+      <Fragment key={i.kind}>{source(i)}</Fragment>
+    ) : (
+      <Item key={i.kind} item={i} view={data} />
+    );
+  };
+  const open = items.filter((i) => i.state !== "met");
+  const passed = items.filter((i) => i.state === "met");
   const rows = (
-    <ul className="req-list">
-      {items.map((i) => {
-        const source = props.sources?.[i.kind];
-        return source ? (
-          <Fragment key={i.kind}>{source(i)}</Fragment>
+    <div className="req-lists">
+      {open.length > 0 && <ul className="req-list">{open.map(row)}</ul>}
+      {passed.length > 0 &&
+        (open.length > 0 ? (
+          <NarrowFold label={`${passed.length} passed`}>
+            <ul className="req-list">{passed.map(row)}</ul>
+          </NarrowFold>
         ) : (
-          <Item key={i.kind} item={i} view={data} />
-        );
-      })}
-      {props.extra}
-    </ul>
+          <ul className="req-list">{passed.map(row)}</ul>
+        ))}
+      {props.extra && <ul className="req-list">{props.extra}</ul>}
+    </div>
   );
   const folded = data.ready === "met" || props.compact === true;
   return (

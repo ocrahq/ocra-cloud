@@ -24,11 +24,13 @@
   background: var(--raised);
   box-shadow: var(--shadow);
 }
-.pull-rail > .card {
+.pull-rail > .card,
+.pull-rail .narrow-fold-body > .card {
   padding: 16px 0;
   box-shadow: 0 -0.5px 0 var(--hair);
 }
-.pull-rail > .card:last-child {
+.pull-rail > .card:last-child,
+.pull-rail .narrow-fold-body > .card:last-child {
   padding-bottom: 0;
 }
 .pull-rail > .card:first-child {
@@ -189,7 +191,7 @@
 .pull-props .checks-head > .subtle {
   flex: 1;
 }
-.pull-rail > .pull-props:has(+ .pull-props) {
+.pull-rail .pull-props:has(+ .pull-props) {
   padding-bottom: 4px;
 }
 /* Beside a description, the card's top meets the description's card, not its heading. */
@@ -265,7 +267,7 @@ summary.req-row > .fold {
   color: var(--t1);
 }
 /* Who and what labels it: one block of properties, no rule between them. */
-.pull-rail > .pull-props + .pull-props {
+.pull-rail .pull-props + .pull-props {
   padding-top: 0;
   box-shadow: none;
 }
@@ -278,5 +280,77 @@ summary.req-row > .fold {
     position: absolute;
     right: 0;
     background: var(--raised);
+  }
+}
+/* On a wide page its rows are in view; on one column they fold behind one line. */
+.narrow-fold,
+.narrow-fold-body {
+  display: contents;
+}
+.narrow-fold-toggle {
+  display: none;
+}
+.req-lists {
+  display: grid;
+}
+.pull-jumps {
+  display: none;
+}
+.pull-threads {
+  scroll-margin-top: var(--pull-clear, 144px);
+}
+@container page (max-width: 972px) {
+  .narrow-fold {
+    display: grid;
+  }
+  .narrow-fold:not([data-open]) > .narrow-fold-body {
+    display: none;
+  }
+  .narrow-fold-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--ctl-h);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--t2);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .narrow-fold-toggle:hover {
+    color: var(--t1);
+  }
+  /* As a requirement row: the chevron at the line's end, the label on the requirements' keyline. */
+  .narrow-fold-toggle > .fold {
+    flex: none;
+    order: 2;
+  }
+  .req-lists .narrow-fold-toggle {
+    padding-left: calc(16px + 2px + 8px);
+  }
+  .pull-rail > .narrow-fold {
+    padding-top: 12px;
+    box-shadow: 0 -0.5px 0 var(--hair);
+  }
+}
+/* Only a phone puts the code a long scroll away. */
+@media (max-width: 760px) {
+  .pull-jumps {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  /* Both read as a row: icon and name on the left keyline, the count at the end. */
+  .pull-jumps > * {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+  .pull-jumps .subtle {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
   }
 }
