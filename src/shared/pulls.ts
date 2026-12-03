@@ -260,3 +260,45 @@ export function matchesPullFilters(
     (!labels || p.labels.some((l) => labels.includes(l.toLowerCase())))
   );
 }
+
+// Postgres keeps a JSON column's keys in its own order.
+const canonical = (filters: PullFilters) =>
+  JSON.stringify(
+    Object.entries(filters)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+
+const BUILT_IN = new Set(DEFAULT_PULL_VIEWS.map((d) => `${d.name}\n${canonical(d.filters)}`));
+
+const isBuiltIn = (view: PullViewDraft) => BUILT_IN.has(`${view.name}\n${canonical(view.filters)}`);
+
+const criteria = (view: PullViewDraft) =>
+  Object.values(view.filters).filter((v) => v !== undefined).length;
+
+/**
+ * The pulls each view shows, in the views' order. The built-in views overlap
+ * by design (My open PRs holds Waiting on others), so among them a pull shows
+ * once, in the most specific that matches, the earlier on a tie; a view the
+ * account made, or changed, shows every match.
+ */
+export function pullsByView<P extends PullItem & { host: string }>(
+  views: readonly PullViewDraft[],
+  pulls: readonly P[],
+  now: number,
+): P[][] {
+  const builtIns = views
+    .map((view, position) => ({ view, position }))
+    .filter(({ view }) => isBuiltIn(view))
+    .sort((a, b) => criteria(b.view) - criteria(a.view) || a.position - b.position);
+  const home = new Map<P, PullViewDraft>();
+  for (const p of pulls) {
+    const first = builtIns.find(({ view }) => matchesPullFilters(p, view.filters, now));
+    if (first) home.set(p, first.view);
+  }
+  return views.map((view) =>
+    pulls.filter((p) =>
+      isBuiltIn(view) ? home.get(p) === view : matchesPullFilters(p, view.filters, now),
+    ),
+  );
+}

@@ -103,6 +103,21 @@ describe("the inbox's sections", () => {
     ]);
   });
 
+  it("show a pull request once among the built-in views, in the most specific, and in every own view it matches", () => {
+    const mine = {
+      id: "own",
+      name: "Mine",
+      filters: { authoredBy: "me" },
+      position: 5,
+      hidden: false,
+    } as const;
+    const shown = inboxSections(rows, { text: "", repo: "" }, [...defaults, mine]);
+    const of = (title: string) => shown.find((s) => s.title === title)?.rows.map((r) => r.number);
+    expect(of("Waiting on others")).toEqual([6]);
+    expect(of("My open PRs")).not.toContain(6);
+    expect(of("Mine")).toContain(6);
+  });
+
   it("show by default a pull request that is only assigned to the user", () => {
     const assigned = rowsOf({
       platforms: [

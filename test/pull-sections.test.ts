@@ -110,7 +110,8 @@ describe("the inbox grouped by views", () => {
       ["default:4", "Recently merged"],
     ]);
     expect(numbers(grouped, "Needs my review")).toEqual([1]);
-    expect(numbers(grouped, "My open PRs")).toEqual([2, 3]);
+    // Built-in views overlap; a pull shows once, in the most specific.
+    expect(numbers(grouped, "My open PRs")).toEqual([3]);
     expect(numbers(grouped, "Waiting on others")).toEqual([2]);
     expect(numbers(grouped, "Recently merged")).toEqual([4]);
     expect(grouped.platforms[0]?.pulls.find((p) => p.number === 1)?.labels).toEqual(["Security"]);
@@ -118,6 +119,20 @@ describe("the inbox grouped by views", () => {
     const plain = (await (await a.send("/api/platforms/pulls")).json()) as Record<string, unknown>;
     expect(plain.sections).toBeUndefined();
     expect((await a.send("/api/platforms/pulls?group=repos")).status).toBe(400);
+  });
+
+  it("keeps a kept default's pulls once, and lists every match in the account's own views", async () => {
+    inbox();
+    const a = await signInWithGithub();
+    expect((await a.send("/api/pull-views/defaults", { method: "POST" })).ok).toBe(true);
+    await a.send("/api/pull-views", {
+      method: "POST",
+      body: JSON.stringify({ name: "Mine", filters: { authoredBy: "me", states: ["open"] } }),
+    });
+    const grouped = (await (await a.send("/api/platforms/pulls?group=views")).json()) as Grouped;
+    expect(numbers(grouped, "My open PRs")).toEqual([3]);
+    expect(numbers(grouped, "Waiting on others")).toEqual([2]);
+    expect(numbers(grouped, "Mine")).toEqual([2, 3]);
   });
 
   it("evaluates each visible view's filters, the account's own verdicts included", async () => {

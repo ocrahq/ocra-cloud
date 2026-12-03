@@ -1,10 +1,10 @@
 import type { Row } from "../db/scoped.js";
 import {
   DEFAULT_PULL_VIEWS,
-  matchesPullFilters,
   type PullItem,
   type PullSection,
   type PullView,
+  pullsByView,
 } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 
@@ -27,11 +27,10 @@ export async function sectionsOf(
           hidden: false,
         }));
   const pulls = platforms.flatMap(({ host, pulls }) => pulls.map((p) => ({ ...p, host })));
-  return views.map((view) => ({
+  const shown = pullsByView(views, pulls, now);
+  return views.map((view, i) => ({
     view,
-    pulls: pulls
-      .filter((p) => matchesPullFilters(p, view.filters, now))
-      .map((p) => ({ host: p.host, id: p.id })),
+    pulls: (shown[i] ?? []).map((p) => ({ host: p.host, id: p.id })),
   }));
 }
 

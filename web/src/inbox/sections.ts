@@ -6,6 +6,7 @@ import {
   type PullStage,
   type PullsChange,
   type PullView,
+  pullsByView,
 } from "../../../src/shared/index.js";
 
 type PlatformPulls = {
@@ -44,16 +45,16 @@ export const rowsOf = (answer: InboxAnswer): Row[] =>
 /** A section of the inbox: one of the account's views, or one group of the inbox grouped by status. */
 export type ShownSection = { key: string; title: string; rows: Row[]; view?: PullView };
 
-/** The views that are not hidden, in their order, each with the rows it matches. */
+/** The views that are not hidden, in their order, each with the rows it shows (`pullsByView`). */
 export function inboxSections(rows: Row[], f: Filters, views: PullView[]): ShownSection[] {
-  return views
-    .filter((view) => !view.hidden)
-    .map((view) => ({
-      key: `view:${view.id}`,
-      title: view.name,
-      rows: stacksTogether(rows.filter((r) => matchesView(r, view.filters) && matches(r, f))),
-      view,
-    }));
+  const shown = views.filter((view) => !view.hidden);
+  const byView = pullsByView(shown, rows, Date.now());
+  return shown.map((view, i) => ({
+    key: `view:${view.id}`,
+    title: view.name,
+    rows: stacksTogether((byView[i] ?? []).filter((r) => matches(r, f))),
+    view,
+  }));
 }
 
 /** How the inbox is sectioned: by the account's views, or by what each pull request waits for. */
