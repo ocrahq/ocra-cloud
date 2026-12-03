@@ -1,0 +1,128 @@
+/* Auxiliary shell pieces: policy prose, footer, floating save bar,
+   tooltip keys, and command-palette rows. */
+
+/* Policy */
+.policy {
+  max-width: 720px;
+}
+.policy h2 {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  margin: 32px 0 8px;
+  padding-top: 16px;
+  border-top: 0.5px solid var(--hair2);
+}
+.policy p,
+.policy li {
+  color: var(--fg-muted);
+  font-size: var(--text-base);
+  line-height: 1.65;
+}
+.policy ul {
+  padding-left: 16px;
+  margin: 8px 0;
+}
+.policy li {
+  margin: 6px 0;
+}
+.policy b {
+  color: var(--fg);
+  font-weight: 600;
+}
+.policy a {
+  color: var(--fg);
+  text-underline-offset: 4px;
+  text-decoration-color: var(--border-strong);
+}
+.footer {
+  padding: 24px 16px 32px;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--t3);
+}
+.footer a {
+  color: var(--t2);
+  margin: 0 8px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--hair2);
+}
+.footer a:hover {
+  color: var(--t1);
+}
+
+/* Save bar: a raised panel over the page. */
+.savebar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(640px, calc(100vw - 32px));
+  padding: 8px 12px 8px 16px;
+  border-radius: var(--r-sheet);
+  color: var(--fg);
+  background: var(--stock);
+  box-shadow: var(--float);
+  font-size: var(--text-base);
+  animation: rise var(--d-move) var(--e-enter);
+}
+@keyframes rise {
+  from {
+    transform: translate(var(--tx, 0), 8px);
+    opacity: 0;
+  }
+}
+.savebar {
+  --tx: -50%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .savebar {
+    animation: none;
+  }
+}
+/* A tooltip's key sits after its name, a step apart. */
+.tip-key {
+  margin-left: 8px;
+}
+.command-icon {
+  flex: none;
+  margin-right: 8px;
+  color: var(--t3);
+}
+.command-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.command-hint {
+  flex: none;
+  max-width: 45%;
+  margin-left: auto;
+  padding-left: 12px;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font: 400 var(--text-sm) var(--font);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.command-hint.mono {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+}
+.command-note {
+  margin: 0;
+  padding: 8px 16px 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.command-key {
+  flex: none;
+  margin-left: auto;
+}
