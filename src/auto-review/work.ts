@@ -14,7 +14,6 @@ import type { GraphService } from "../graph/service.js";
 import { errorName, logError } from "../log.js";
 import { engineMergeChecks } from "../merge-checks/instruction.js";
 import { checksOf } from "../merge-checks/run.js";
-import { noteFailedJob } from "../notify/feed.js";
 import type { BotAccess, BotCredential, BotTokens } from "../platforms/bot.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import { gitlabTokenRejected, hasRepoToken } from "../platforms/repo-token.js";
@@ -30,6 +29,7 @@ import {
 import { spendOf } from "../spend.js";
 import { nextUtcDay, utcDay } from "../time.js";
 import { depthRun } from "./depths.js";
+import { commentStop, type NoteSource, noteGaveUp } from "./failure-note.js";
 import { unlabelJob } from "./fix-label.js";
 import { readHostedConfig, tightenedBy, underServer } from "./hosted-config.js";
 import { mendInput } from "./mend-round.js";
@@ -136,6 +136,8 @@ export type WorkSource = {
   publicUrl: string;
   /** The service's daily cap on an account's gateway calls: an account at it waits. */
   dailyCalls: number;
+  /** The server serves company models (MODEL_ENDPOINTS), which need no key of the account's. */
+  companyModels?: boolean;
   /** Code graphs, where the host keeps them and the machine that runs the job reads them. */
   graphs?: GraphService;
   /** A review's lease, when not the default. */
@@ -448,18 +450,15 @@ async function cutShortByDailyLimit(
   return review?.complete === false;
 }
 
-/**
- * Records how the job's run went and ends the session it was given: done,
- * failed with a retry later for what may pass next time, or queued again
- * for the next day when the daily limit cut its review short.
- */
+/** Records how a job's run went: done, failed with a retry for what may pass next time, or
+ * queued for the next day when the daily limit cut it short; a review that gave up says so. */
 export async function settle(
-  { db, dailyCalls }: Pick<WorkSource, "db" | "dailyCalls">,
+  source: NoteSource & Pick<WorkSource, "dailyCalls">,
   ref: WorkRef,
   failure: Failure | null,
   now: Date,
 ): Promise<void> {
-  const data = scoped(db, ref.accountId);
+  const data = scoped(source.db, ref.accountId);
   const records = {
     review: {
       finish: (id: string, attempts: number, at: Date) =>
@@ -484,9 +483,10 @@ export async function settle(
   // A run the limit stopped before any task finished exits as failed: the limit is still why.
   const limited =
     (failure === null || failure === "review_failed") &&
-    (await cutShortByDailyLimit(data, ref, dailyCalls, now));
+    (await cutShortByDailyLimit(data, ref, source.dailyCalls, now));
   if (limited) {
     await data.autoReview.releaseJob(ref.id, ref.attempts, DAILY_LIMIT_WAIT, nextUtcDay(now), now);
+    if (ref.attempts === 1) await commentStop(source, data, ref.id, "daily_limit");
   } else if (failure === null) {
     await records.finish(ref.id, ref.attempts, now);
   } else {
@@ -494,7 +494,7 @@ export async function settle(
     logError("review_job_failed", { job: ref.id, reason: failure, retry });
     const retryAt = retry ? new Date(now.getTime() + RETRY_AFTER_MS * ref.attempts) : null;
     await records.release(ref.id, ref.attempts, failure, retryAt, now);
-    if (!retry) await noteFailedJob(data, ref.kind, ref.id, now);
+    if (!retry) await noteGaveUp(source, ref, failure, now);
   }
   await data.remove("sessions", ref.id).catch(() => {});
 }

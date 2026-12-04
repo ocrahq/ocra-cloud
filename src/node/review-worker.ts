@@ -57,6 +57,7 @@ export function startAutoReview(
     bots: options.tokens ?? botTokens(options.bots),
     publicUrl,
     dailyCalls: config(env).gatewayDailyCalls,
+    companyModels: Boolean(env.MODEL_ENDPOINTS),
     outbox: {
       keys: masterKeys(env),
       mailer: options.mailer,

@@ -208,7 +208,14 @@ export function runnerApi(access: RunnerAccess) {
     const { failure, ...ref } = c.req.valid("json");
     // Recorded only while the job is still this attempt's, under its own account.
     await settle(
-      { db: c.var.db, dailyCalls: config(c.env).gatewayDailyCalls },
+      {
+        db: c.var.db,
+        dailyCalls: config(c.env).gatewayDailyCalls,
+        platforms: platformsOf(c.env, c.req.url),
+        bots: access.bots,
+        publicUrl: c.env.PUBLIC_URL ?? new URL(c.req.url).origin,
+        companyModels: Boolean(c.env.MODEL_ENDPOINTS),
+      },
       ref,
       failure,
       new Date(),
