@@ -272,7 +272,7 @@ Then each job that wanted more runs again, one after another in that order, on w
 
 The setup page's Health step (`GET /api/setup/health`, behind the setup code) tests every part as the server runs now, in plain words, with what to change under each failure: the database and its migrations, the sign-in provider's discovery document, GitLab or GitHub and the review bot's token, each company model endpoint's model list with its key and the tiers' models in it, whether reviews run here and their runners report in, the public address and email.
 
-`GET /api/health` answers `{"ok":true}` without reading anything: Docker's health check, Caddy and deploys call it, so it stays cheap. It says the process answers, nothing more.
+`GET /api/health` answers `{"ok":true}` without reading anything: Docker's health check, Caddy and deploys call it, so it stays cheap. It says the process answers, nothing more. With `COMMIT` set (the hosted service's `npm run deploy` sets it to the deployed commit), it also names the build: `{"ok":true,"commit":"<sha>"}`.
 
 `GET /api/health?deep=1` reads the database, on Postgres, SQLite and D1 alike, and answers 200 with `"ok": true`, or 503 with `"ok": false` and `reasons`:
 

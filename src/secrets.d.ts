@@ -52,4 +52,6 @@ interface __BaseEnv_Env {
   SLACK_BOT_TOKEN?: string;
   /** The address people open: the daily digest's links, sent from the cron with no request to read it from. */
   PUBLIC_URL?: string;
+  /** The commit this build was made from, which /api/health names; `npm run deploy` sets it. */
+  COMMIT?: string;
 }

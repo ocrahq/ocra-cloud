@@ -18,6 +18,15 @@ it("answers health without touching the database (audit C1)", async () => {
   expect(await res.json()).toEqual({ ok: true });
 });
 
+it("names the commit the deploy built it from", async () => {
+  const res = await app.fetch(
+    new Request("https://ocra.test/api/health"),
+    { ...env, COMMIT: "2f40e16b0a1c" },
+    createExecutionContext(),
+  );
+  expect(await res.json()).toEqual({ ok: true, commit: "2f40e16b0a1c" });
+});
+
 it("answers unknown API paths with JSON 404", async () => {
   const res = await exports.default.fetch("https://ocra.test/api/nope");
   expect(res.status).toBe(404);

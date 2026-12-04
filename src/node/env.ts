@@ -25,6 +25,7 @@ const OPTIONAL = [
   ...SIGN_IN.GitHub,
   "GITHUB_APP_SLUG",
   "GITHUB_URL",
+  "COMMIT",
   ...SIGN_IN["OpenID Connect"],
   "OIDC_NAME",
   "SIGN_IN_ALLOW",
