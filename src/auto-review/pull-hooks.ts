@@ -10,7 +10,7 @@ import type { AppEnv } from "../types.js";
 import { renameRepository } from "./lifecycle.js";
 import type { AutoReviewService } from "./service.js";
 import { shipsDraft } from "./ship.js";
-import { commentSkip } from "./skip-note.js";
+import { commentSkip, runnersOffline } from "./skip-note.js";
 
 // A pull request of an enrolled repository is queued for review when it
 // opens, reopens, leaves draft or gains commits (ADR-0046, 2). A draft is
@@ -138,8 +138,12 @@ export async function queue(
   ) {
     return 0;
   }
-  const queued = await data.autoReview.queue(repo.id, change.number, change.head, new Date());
+  const now = new Date();
+  const queued = await data.autoReview.queue(repo.id, change.number, change.head, now);
   if (queued) service.kick();
+  if (queued && change.opened && service.remote && (await runnersOffline(c.var.db, now))) {
+    commentSkip(c, repo, change.fullName, change.number, "offline");
+  }
   return queued ? 1 : 0;
 }
 
