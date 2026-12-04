@@ -5,13 +5,22 @@ import { findingIssues } from "./schema.js";
 
 // The issues opened from the account's findings, one per finding: the
 // creation is claimed in the database first, so two clicks open one issue.
+// A creation whose end is not known keeps its row, lapsed: the next claim
+// says it follows one, so its caller looks for the issue before opening it.
 // Reached only through scoped().
 
 /** How long a creation in flight holds its claim before another may take it over. */
 export const ISSUE_CLAIM_MS = 60_000;
 
-/** The claim's time, to finish or release it with; the issue already opened; or a creation in flight. */
-export type IssueClaim = { claimed: Date } | { issue: FindingIssueView } | { pending: true };
+/**
+ * The claim's time, to finish, release or lapse it with, and whether it
+ * follows a creation that never said how it ended; the issue already
+ * opened; or a creation in flight.
+ */
+export type IssueClaim =
+  | { claimed: Date; retried: boolean }
+  | { issue: FindingIssueView }
+  | { pending: true };
 
 type Finding = { id: string; reviewId: string };
 
@@ -47,10 +56,11 @@ export function accountFindingIssues(db: Db, accountId: string) {
     /** Claims the finding's issue for one caller; a claim older than ISSUE_CLAIM_MS is taken over. */
     async claim(finding: Finding, now: Date): Promise<IssueClaim> {
       const lapsed = new Date(now.getTime() - ISSUE_CLAIM_MS);
+      const id = crypto.randomUUID();
       const taken = await db
         .insert(t)
         .values({
-          id: crypto.randomUUID(),
+          id,
           accountId,
           findingId: finding.id,
           reviewId: finding.reviewId,
@@ -63,7 +73,8 @@ export function accountFindingIssues(db: Db, accountId: string) {
           setWhere: sql`${t.number} IS NULL AND ${t.claimedAt} < ${lapsed.getTime()}`,
         })
         .returning({ id: t.id });
-      if (taken.length > 0) return { claimed: now };
+      const [row] = taken;
+      if (row) return { claimed: now, retried: row.id !== id };
       const issue = await this.of(finding.id);
       return issue ? { issue } : { pending: true };
     },
@@ -76,6 +87,14 @@ export function accountFindingIssues(db: Db, accountId: string) {
         .where(and(ofFinding(findingId), isNull(t.number), eq(t.claimedAt, claimed)))
         .returning({ id: t.id });
       return done.length > 0;
+    },
+
+    /** Ends the claim's hold when the platform did not say how the creation ended. */
+    async lapse(findingId: string, claimed: Date): Promise<void> {
+      await db
+        .update(t)
+        .set({ claimedAt: new Date(0) })
+        .where(and(ofFinding(findingId), isNull(t.number), eq(t.claimedAt, claimed)));
     },
 
     /** Gives the claim up when nothing was opened, so the next click tries again. */

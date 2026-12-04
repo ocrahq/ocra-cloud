@@ -30,12 +30,12 @@ const GITLAB_ISSUES = `${GITLAB}/api/v4/projects/${encodeURIComponent("group/sub
 type Sent = { method: string; url: string; body: unknown };
 type Signed = Awaited<ReturnType<typeof signInWithGithub>>;
 
-/** Answers the routes given, by method and URL, and records every write. */
+/** Answers the routes given, by method and URL without its query, and records every write. */
 function platform(routes: Record<string, () => Response | Promise<Response>>) {
   const sent: Sent[] = [];
   githubFake({
     extra: async (req) => {
-      const route = routes[`${req.method} ${req.url}`];
+      const route = routes[`${req.method} ${req.url.split("?")[0]}`];
       if (!route) return undefined;
       if (req.method !== "GET") {
         sent.push({ method: req.method, url: req.url, body: await req.json() });
@@ -209,7 +209,10 @@ describe("opening the issue on GitHub", () => {
   });
 
   it("takes over a claim whose creation never finished", async () => {
-    const sent = platform({ [`POST ${ISSUES}`]: created(5) });
+    const sent = platform({
+      [`GET ${ISSUES}`]: () => Response.json([]),
+      [`POST ${ISSUES}`]: created(5),
+    });
     const a = await signInWithGithub();
     const { id, review, data } = await seed(await accountOf("42"), GITHUB_PULL);
     await data.insert("findingIssues", {
@@ -235,16 +238,61 @@ describe("opening the issue on GitHub", () => {
     const { id, data } = await seed(await accountOf("42"), GITHUB_PULL);
     expect(await (await open(a, id, edit)).json()).toEqual({ outcome: "refused" });
     expect(await data.list("findingIssues")).toEqual([]);
-    status = 500;
-    const unreached = await open(a, id, edit);
-    expect(unreached.status).toBe(502);
-    expect(await data.list("findingIssues")).toEqual([]);
     status = 201;
     expect(await (await open(a, id, edit)).json()).toMatchObject({
       outcome: "done",
       created: true,
     });
-    expect(sent).toHaveLength(3);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("answers the issue a creation that never answered did open, instead of opening another", async () => {
+    const listed: string[] = [];
+    let answers = 0;
+    const sent = platform({
+      // GitHub opened #9, then its answer was lost.
+      [`POST ${ISSUES}`]: () =>
+        answers++ === 0 ? new Response("{}", { status: 502 }) : created(10)(),
+      [`GET ${ISSUES}`]: () => {
+        listed.push("GET");
+        return Response.json([
+          { number: 12, title: edit.title, created_at: "2000-01-01T00:00:00Z" },
+          { number: 11, title: edit.title, created_at: new Date().toISOString(), pull_request: {} },
+          { number: 9, title: edit.title, created_at: new Date().toISOString() },
+        ]);
+      },
+    });
+    const a = await signInWithGithub();
+    const { id } = await seed(await accountOf("42"), GITHUB_PULL);
+    expect((await open(a, id, edit)).status).toBe(502);
+    expect(await (await open(a, id, edit)).json()).toEqual({
+      outcome: "done",
+      issue: { number: 9, url: "https://github.com/octo/api/issues/9" },
+      created: false,
+    });
+    expect(sent).toHaveLength(1);
+    expect(listed).toHaveLength(1);
+  });
+
+  it("opens it on the try after an unanswered one when the repository has no such issue", async () => {
+    let status = 500;
+    const sent = platform({
+      [`GET ${ISSUES}`]: () =>
+        Response.json([{ number: 2, title: "Another", created_at: new Date().toISOString() }]),
+      [`POST ${ISSUES}`]: () =>
+        status === 201 ? Response.json({ number: 8 }, { status }) : new Response("{}", { status }),
+    });
+    const a = await signInWithGithub();
+    const { id, data } = await seed(await accountOf("42"), GITHUB_PULL);
+    expect((await open(a, id, edit)).status).toBe(502);
+    expect(await data.list("findingIssues")).toHaveLength(1);
+    status = 201;
+    expect(await (await open(a, id, edit)).json()).toMatchObject({
+      outcome: "done",
+      issue: { number: 8 },
+      created: true,
+    });
+    expect(sent).toHaveLength(2);
   });
 
   it("refuses a title or body that does not fit, without calling the platform", async () => {
