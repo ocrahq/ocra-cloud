@@ -10,6 +10,7 @@ import type { AppEnv } from "../types.js";
 import { renameRepository } from "./lifecycle.js";
 import type { AutoReviewService } from "./service.js";
 import { shipsDraft } from "./ship.js";
+import { commentSkip } from "./skip-note.js";
 
 // A pull request of an enrolled repository is queued for review when it
 // opens, reopens, leaves draft or gains commits (ADR-0046, 2). A draft is
@@ -76,7 +77,12 @@ export async function queueGithubPull(
       ? { id: pull.user.id === undefined ? null : String(pull.user.id), login: pull.user.login }
       : null;
     const known = { author, description: pull.body };
-    if (!(await shipsDraft(c.var.db, repo, number, known))) return 0;
+    if (!(await shipsDraft(c.var.db, repo, number, known))) {
+      if (action === "opened" && repo.automatic && !repo.paused) {
+        commentSkip(c, repo, repository.full_name, number, "draft");
+      }
+      return 0;
+    }
   }
   if (repo.fullName !== repository.full_name) {
     await renameRepository(c.var.db, githubSite(c), repo.platformRepoId, repository.full_name);
@@ -119,6 +125,9 @@ export async function queue(
   defer(c, run);
   // A pull request a rule skips the review of still has its checks.
   service.checkPull?.(repo.accountId, repo.id, change.number);
+  if (skipped && change.opened && repo.automatic && !repo.paused) {
+    commentSkip(c, repo, change.fullName, change.number, "rule");
+  }
   // Switched off, or paused on the pull request (./commands.ts), a review runs only when a person
   // asks for one; with the repository paused (./lifecycle.ts), none runs.
   if (

@@ -26,6 +26,7 @@ import { gitlabNote, queueGitlabNote } from "./replies.js";
 import { recordGitlabRequests } from "./requests.js";
 import type { AutoReviewService } from "./service.js";
 import { shipsDraft } from "./ship.js";
+import { commentSkip } from "./skip-note.js";
 
 // GitLab says an update gained commits by naming the head it had before.
 const gitlabMergeRequest = z.object({
@@ -145,6 +146,9 @@ export function autoReviewWebhooks(service: AutoReviewService) {
         isDraft(a) &&
         (await shipsDraft(c.var.db, repo, a.iid, { author, description: a.description }));
       const ready = leftDraft(event.changes?.draft);
+      if (a.action === "open" && isDraft(a) && !drafts && repo.automatic && !repo.paused) {
+        commentSkip(c, repo, event.project.path_with_namespace, a.iid, "draft");
+      }
       if (!gitlabQueues(a, drafts, ready)) {
         if (gitlabEdited(a, drafts)) service.checkPull?.(repo.accountId, repo.id, a.iid);
         return 0;
