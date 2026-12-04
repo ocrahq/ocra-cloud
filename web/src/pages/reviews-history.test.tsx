@@ -73,3 +73,29 @@ it("moves through the history by key, and opens the review it is on", async () =
   press("Enter");
   expect(location.pathname).toBe("/reviews/r2");
 });
+
+it("leads with the history, and names each verdict in full", async () => {
+  const reviews = [review({ name: "octo/api", prNumber: 7, verdict: "approved_with_comments" })];
+  const reviewers = {
+    correctness: {
+      tasks: 1,
+      failedTasks: 0,
+      findingsTotal: 1,
+      findings: { critical: 0 },
+      fixed: 0,
+      dismissed: 0,
+      acceptanceRate: null,
+      costUsd: 0,
+    },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ days: 30, summary: {}, reviewers, reviews })),
+  );
+  render(<Reviews />);
+  const row = (await screen.findByRole("link", { name: "octo/api #7" })).closest("tr");
+  expect(row?.textContent).toContain("Approved with comments");
+  const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  expect(headings.indexOf("History")).toBeGreaterThanOrEqual(0);
+  expect(headings.indexOf("History")).toBeLessThan(headings.indexOf("By reviewer"));
+});

@@ -152,7 +152,7 @@ describe("the inbox's unread marks", () => {
     expect((sent[0] as { pulls: { number: number }[] }).pulls.map((p) => p.number)).toEqual([3]);
     await act(() => void fireEvent.change(find, { target: { value: "nothing like it" } }));
     fireEvent.click(screen.getByRole("button", { name: "Inbox options" }));
-    const item = await screen.findByRole("menuitem", { name: /^Mark (all|\d+) read$/ });
+    const item = await screen.findByRole("menuitem", { name: "Mark 0 read" });
     expect(item.getAttribute("aria-disabled")).toBe("true");
     fireEvent.keyDown(item, { key: "Escape" });
     await click("Clear filters");
