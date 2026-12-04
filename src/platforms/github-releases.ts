@@ -150,9 +150,40 @@ export function githubReleases(host: GithubHost): RepoReleases {
         headers: { ...headers, ...json },
         body: JSON.stringify({ tag_name: draft.tag, ...edit, draft: true }),
       });
-      return answered(created, "created", fullName);
+      const made = answered(created, "created", fullName);
+      if (made?.outcome !== "created") return made;
+      // GitHub keeps two drafts of one tag and refuses neither: of two saves
+      // at once, the one that made the later draft gives way to the earlier.
+      const earlier = await earlierDraft(api, headers, draft.tag, made.release.id);
+      if (earlier === undefined) return made;
+      await platformSend(`${api}/releases/${made.release.id}`, { method: "DELETE", headers });
+      const updated = await platformSend<Release>(`${api}/releases/${earlier}`, {
+        method: "PATCH",
+        headers: { ...headers, ...json },
+        body: JSON.stringify(edit),
+      });
+      return answered(updated, "updated", fullName);
     },
   };
+
+  /** The oldest draft of the tag made before draft `id`, if the listing shows one. */
+  async function earlierDraft(
+    api: string,
+    headers: Record<string, string>,
+    tag: string,
+    id: number,
+  ): Promise<number | undefined> {
+    const listed = await platformJson<Release[]>(
+      `${api}/releases?per_page=100`,
+      { headers },
+      MAX_ANSWER_BYTES,
+    );
+    if (listed?.status !== 200 || !Array.isArray(listed.body)) return undefined;
+    const ids = listed.body.flatMap((r) =>
+      r.tag_name === tag && r.draft === true && typeof r.id === "number" && r.id < id ? [r.id] : [],
+    );
+    return ids.length > 0 ? Math.min(...ids) : undefined;
+  }
 
   function answered(
     sent: { status: number; body: Release | null } | null,
