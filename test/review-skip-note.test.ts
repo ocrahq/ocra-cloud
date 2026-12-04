@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { skipText } from "../src/auto-review/skip-note.js";
 import { hmacHex } from "../src/crypto.js";
+import { runnerSeen } from "../src/db/review-runners.js";
 import { scoped } from "../src/db/scoped.js";
 import { call, db, request, resetDb, signIn } from "./helpers.js";
 
@@ -24,15 +25,17 @@ const pull = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const app = createApp({
-  openDb: (e: Env) => drizzle(e.DB),
-  clientAddress: () => "192.0.2.1",
-  githubWebhookSecret: SECRET,
-  autoReview: { kick: () => {} },
-  bots: { forRepo: async () => ({ token: "ghs_bot", login: "ocra-review[bot]" }) },
-});
+const appWith = (remote: boolean) =>
+  createApp({
+    openDb: (e: Env) => drizzle(e.DB),
+    clientAddress: () => "192.0.2.1",
+    githubWebhookSecret: SECRET,
+    autoReview: remote ? { kick: () => {}, remote: true } : { kick: () => {} },
+    bots: { forRepo: async () => ({ token: "ghs_bot", login: "ocra-review[bot]" }) },
+  });
+const local = appWith(false);
 
-async function deliver(payload: unknown) {
+async function deliver(payload: unknown, app = local) {
   const body = JSON.stringify(payload);
   const ctx = createExecutionContext();
   const res = await app.fetch(
@@ -120,6 +123,28 @@ describe("a pull request opened without a review", () => {
     const { comments } = await setUp({ automatic: false });
     await deliver({ action: "opened", number: 9, pull_request: pull({ draft: true }), repository });
     expect(comments).toEqual([]);
+  });
+
+  it("says a queued review waits while no runner is online, once it opens", async () => {
+    const { comments } = await setUp();
+    const remote = appWith(true);
+    await deliver({ action: "opened", number: 10, pull_request: pull(), repository }, remote);
+    await deliver(
+      {
+        action: "synchronize",
+        number: 10,
+        pull_request: pull({ head: { sha: "c".repeat(40) } }),
+        repository,
+      },
+      remote,
+    );
+    expect(comments.map((c) => c.body)).toEqual([
+      expect.stringContaining("no review runner is online"),
+    ]);
+
+    await runnerSeen(db, "mini", "0.30.0", new Date());
+    await deliver({ action: "opened", number: 11, pull_request: pull(), repository }, remote);
+    expect(comments).toHaveLength(1);
   });
 
   it("tells how to review it now", () => {
