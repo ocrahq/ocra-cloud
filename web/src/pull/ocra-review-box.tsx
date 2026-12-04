@@ -1,7 +1,11 @@
 import ChevronRight from "lucide-react/icons/chevron-right";
 import type { ReactNode } from "react";
 import { Status } from "@/components/status";
-import type { PullDescriptionDraftView, ReadinessItem } from "../../../src/shared/index.js";
+import type {
+  PullDescriptionDraftView,
+  ReadinessItem,
+  ReadinessKind,
+} from "../../../src/shared/index.js";
 import { ago, count } from "../format.js";
 import { Link } from "../router.js";
 import { RequirementRow } from "./readiness-box.js";
@@ -12,6 +16,15 @@ import { SourceFrame } from "./source-frame.js";
 
 /** Its row on a repository whose readiness does not read its findings: it decides nothing. */
 export const UNGATED: ReadinessItem = { kind: "critical_findings", state: "unknown", detail: "" };
+
+/**
+ * The requirement whose row asks for ocra's first review of a pull request this
+ * server can review: the next thing to do there, so the row starts open and in view.
+ */
+export const firstReview = (
+  review: PullDescriptionDraftView["review"] | undefined,
+  runs: boolean | undefined,
+): ReadinessKind | undefined => (runs && review === null ? "critical_findings" : undefined);
 
 export function OcraReviewBox(props: {
   /** The stored review, as the description's draft names it; undefined until read. */
@@ -51,6 +64,7 @@ export function OcraReviewBox(props: {
       }
       status={review && <Status tone={standing.tone}>{standing.text}</Status>}
       short={review ? `ocra · ${standing.text}` : "ocra · Not reviewed"}
+      open={review === null && props.children !== undefined}
     >
       {review && unfinished && (
         <span className="subtle small">

@@ -77,7 +77,7 @@ describe("useCached", () => {
     const keysOrProviders = [
       "./ui.tsx",
       "./auto-review/no-key.tsx",
-      "./first-run/get-started.tsx",
+      "./first-run/use-setup.ts",
       "./pages/Agents.tsx",
       "./pages/Defaults.tsx",
       "./pages/Keys.tsx",

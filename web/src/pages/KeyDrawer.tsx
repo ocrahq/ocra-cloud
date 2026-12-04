@@ -1,4 +1,4 @@
-import { type SubmitEvent, useState } from "react";
+import { type ReactNode, type SubmitEvent, useState } from "react";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { ApiError, api, type KeyCheck, type ProviderInfo } from "../api.js";
@@ -46,7 +46,11 @@ export function AddKeyDrawer(props: {
   initial: string | null;
   onClose: () => void;
   onSaved: () => void;
+  /** What follows a key the provider accepted, in the save button's place: a setup step. */
+  next?: ReactNode;
 }) {
+  // What was configured as the drawer opened: a key saved here is added, not replaced.
+  const [configured] = useState(props.configured);
   const [chosen, setChosen] = useState<string | null>(props.initial);
   const [q, setQ] = useState("");
   const [value, setValue] = useState("");
@@ -85,9 +89,7 @@ export function AddKeyDrawer(props: {
     <Drawer
       title="Add a provider key"
       heading={
-        p
-          ? `${props.configured.has(p.name) ? "Replace" : "Add"} ${p.label} key`
-          : "Add a provider key"
+        p ? `${configured.has(p.name) ? "Replace" : "Add"} ${p.label} key` : "Add a provider key"
       }
       onClose={props.onClose}
       {...(p
@@ -98,9 +100,11 @@ export function AddKeyDrawer(props: {
                 <Button type="button" variant="outline" onClick={props.onClose}>
                   {result ? "Done" : "Cancel"}
                 </Button>
-                <Button type="submit" disabled={busy || value.trim().length < 8}>
-                  {busy ? "Checking…" : "Save and test"}
-                </Button>
+                {(result?.status === "ok" && value === "" && props.next) || (
+                  <Button type="submit" disabled={busy || value.trim().length < 8}>
+                    {busy ? "Checking…" : "Save and test"}
+                  </Button>
+                )}
               </>
             ),
           }
@@ -134,7 +138,7 @@ export function AddKeyDrawer(props: {
                       <span>
                         <div className="t-name">{x.label}</div>
                         <div className="t-sub">
-                          {props.configured.has(x.name) ? "Configured" : hostOf(x)}
+                          {configured.has(x.name) ? "Configured" : hostOf(x)}
                         </div>
                       </span>
                     </button>
@@ -147,7 +151,7 @@ export function AddKeyDrawer(props: {
                 return items.length === 0 ? null : (
                   <div key={g.id}>
                     <div className="group-label">{g.label}</div>
-                    <PickList items={items} configured={props.configured} onPick={setChosen} />
+                    <PickList items={items} configured={configured} onPick={setChosen} />
                   </div>
                 );
               })}
@@ -155,7 +159,7 @@ export function AddKeyDrawer(props: {
           ) : matches.length ? (
             <>
               <div className="group-label">{matches.length} found</div>
-              <PickList items={matches} configured={props.configured} onPick={setChosen} />
+              <PickList items={matches} configured={configured} onPick={setChosen} />
             </>
           ) : (
             <EmptyNote>No provider matches “{q}”</EmptyNote>
@@ -198,7 +202,7 @@ export function AddKeyDrawer(props: {
               autoFocus
             />
             <span className="hint">
-              {props.configured.has(p.name) ? "Saving replaces the current key. " : ""}
+              {configured.has(p.name) ? "Saving replaces the current key. " : ""}
               We check it with a request that uses no tokens.
             </span>
           </div>

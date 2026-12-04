@@ -16,6 +16,8 @@ export type SetupFacts = {
   }[];
   keys: number;
   enrolled: number;
+  /** The page of an open pull request in a repository under review, when the inbox lists one. */
+  pull: string | null;
   cliSignedIn: boolean;
   reviews: number;
 };
@@ -42,7 +44,7 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
     return [
       key,
       { key: "cli", title: "Install the CLI and sign in", done: f.cliSignedIn },
-      { key: "review", title: "Review a change", done: f.reviews > 0, to: "/reviews" },
+      { key: "review", title: "Review a change", done: f.reviews > 0 },
     ];
   const linked = f.platforms.filter((p) => p.linked);
   const install = linked.find((p) => p.installUrl)?.installUrl ?? null;
@@ -67,17 +69,21 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
       key: "enroll",
       title: "Turn on auto review for a repository",
       done: f.enrolled > 0,
-      to: "/auto-review",
+      to: "/auto-review?add",
       label: "Set up auto review",
     },
     {
       key: "review",
       title: "Get the first review",
       done: f.reviews > 0,
-      to: "/reviews",
+      ...(f.pull && { to: f.pull, label: "Review a pull request" }),
     },
   ];
 }
 
 /** The step to do now: the first one not done, once every one before it is. */
 export const currentStep = (steps: SetupStep[]) => steps.find((s) => !s.done);
+
+/** The step left once `done` is: what a page offers right after it finishes its own step. */
+export const stepAfter = (steps: SetupStep[], done: SetupStep["key"]) =>
+  steps.find((s) => !s.done && s.key !== done);

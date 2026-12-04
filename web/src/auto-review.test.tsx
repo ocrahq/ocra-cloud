@@ -117,7 +117,8 @@ describe("the auto review page", () => {
         if (url.startsWith("/api/review-targets")) {
           return Response.json({ default: { firstReviewHours: null, mergeDays: null }, repos: [] });
         }
-        return Response.json({ repos });
+        if (url === "/api/auto-review/repos") return Response.json({ repos });
+        return Response.json({ error: "not_found" }, { status: 404 });
       }),
     );
     render(<AutoReview platforms={["github"]} />);

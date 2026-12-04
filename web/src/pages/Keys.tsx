@@ -1,5 +1,5 @@
 import KeyRound from "lucide-react/icons/key-round";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { forgetKeys, loadKeys } from "../account-keys.js";
@@ -23,7 +23,8 @@ import { AddKeyDrawer, hostOf, POPULAR } from "./KeyDrawer.js";
 // Like the channel pages of API relays: the page lists the keys you have;
 // adding one happens in a drawer (KeyDrawer.tsx).
 
-export function Keys() {
+/** `next`: what the drawer offers once a key is in, a new account's following setup step. */
+export function Keys(props: { next?: ReactNode }) {
   const providers = useProviders();
   const { data: keys, error: keysError, reload: load } = useLoad(loadKeys);
   // A save, a test or a delete changes what every page reads.
@@ -131,6 +132,7 @@ export function Keys() {
           initial={drawer.provider}
           onClose={() => setDrawer(null)}
           onSaved={reload}
+          next={props.next}
         />
       )}
     </>

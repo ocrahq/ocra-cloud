@@ -13,6 +13,8 @@ const pull = { platform: "github", repo: "octo/api", number: 7 };
 
 const Box = () => <ReadinessBox view={useReadiness(pull, HEAD)} />;
 
+const Lead = () => <ReadinessBox view={useReadiness(pull, HEAD)} lead="critical_findings" />;
+
 const serve = (answer: PullReadinessView) =>
   vi.stubGlobal(
     "fetch",
@@ -171,4 +173,29 @@ it("puts the passed requirements behind one line a narrow page can fold, after w
   expect(passed?.textContent).not.toContain("Approvals");
   fireEvent.click(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
+});
+
+it("keeps a passed requirement that holds the next thing to do out of the fold", async () => {
+  serve({
+    ...pull,
+    platform: "github",
+    state: "open",
+    head: HEAD,
+    ready: "unmet",
+    items: [
+      { kind: "approvals", state: "unmet", detail: "0 of 1 required approvals" },
+      { kind: "conflicts", state: "met", detail: "No conflicts" },
+      { kind: "critical_findings", state: "met", detail: "No critical finding open" },
+    ],
+    codeOwners: [],
+    staleApprovals: [],
+    otherRules: [],
+    canUpdateBranch: false,
+  });
+  render(<Lead />);
+  const toggle = await screen.findByRole("button", { name: "1 passed" });
+  const passed = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+  expect(passed?.textContent).toContain("Conflicts");
+  expect(passed?.textContent).not.toContain("Critical findings");
+  expect(screen.getByText("Critical findings")).toBeTruthy();
 });
