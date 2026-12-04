@@ -199,3 +199,26 @@ it("keeps a passed requirement that holds the next thing to do out of the fold",
   expect(passed?.textContent).not.toContain("Critical findings");
   expect(screen.getByText("Critical findings")).toBeTruthy();
 });
+
+it("leaves met requirements unfolded while one of them holds the next thing to do", async () => {
+  serve({
+    ...pull,
+    platform: "github",
+    state: "open",
+    head: HEAD,
+    ready: "met",
+    items: [
+      { kind: "conflicts", state: "met", detail: "No conflicts" },
+      { kind: "critical_findings", state: "met", detail: "No critical finding open" },
+    ],
+    codeOwners: [],
+    staleApprovals: [],
+    otherRules: [],
+    canUpdateBranch: false,
+  });
+  render(<Lead />);
+  expect(
+    (await screen.findByText("Critical findings")).closest("details.readiness-met"),
+  ).toBeNull();
+  expect(screen.queryByText("All 2 requirements met")).toBeNull();
+});
