@@ -17,6 +17,7 @@ import { sweepMergeIntents } from "./merge-when-ready/advance.js";
 import { runAtRisk } from "./notify/at-risk.js";
 import { runDigests } from "./notify/digest.js";
 import { runHeld } from "./notify/held.js";
+import { hostedMailer } from "./notify/hosted-mailer.js";
 import { retryNotifications } from "./notify/notify.js";
 import { runReminders } from "./notify/reminders.js";
 import { runReports } from "./notify/report.js";
@@ -34,20 +35,23 @@ import { sweepStackMerges } from "./stack-merge/advance.js";
 // merge-when-ready intents and stack merges left waiting and the daily
 // reconciliation of enrolled repositories (so on the Worker a retry
 // waits for the hour), all within one budget of external calls
-// (src/cron-calls.ts). It has no mailer: no email API is
-// configured for it, so they go to its chats only. It runs no hosted job
+// (src/cron-calls.ts). Email goes through Resend with RESEND_API_KEY
+// (src/notify/hosted-mailer.ts); without the key it has no mailer,
+// and they go to its chats only. It runs no hosted job
 // itself: with a runner token and the GitHub App's key and webhook secret,
 // GitLab's bot token or both, it queues them for remote runners
 // (docs/runner.md), which also build
 // the code graphs it keeps (src/graph/remote.ts) unless CODE_GRAPH is off.
 const HOURLY = "47 * * * *";
 const remote = remoteReviews(env);
+const mailer = hostedMailer(env);
 const graphs = "runnerToken" in remote ? remoteGraphs(env) : undefined;
 export const app = createApp({
   openDb: (env: Env) => drizzle(env.DB),
   // Set by Cloudflare's edge, which drops any value the client sent.
   clientAddress: (c) => c.req.header("cf-connecting-ip"),
   ...remote,
+  ...(mailer ? { mailer } : {}),
   ...(graphs ? { graphs } : {}),
   // Absent only where the Worker's module runs without wrangler.jsonc (the Postgres tests).
   ...(env.PULL_EVENTS ? { pullsHub: durableHub(env.PULL_EVENTS) } : {}),
@@ -71,14 +75,14 @@ export default {
       jobs.deliveries = (calls) =>
         retryNotifications(
           db,
-          { keys: masterKeys(env), mailer: undefined, slack: env.SLACK_BOT_TOKEN },
+          { keys: masterKeys(env), mailer, slack: env.SLACK_BOT_TOKEN },
           undefined,
           calls,
         );
       jobs.inbound = (calls) => retryInbound({ db, env, bots }, undefined, calls);
       const out = {
         keys: masterKeys(env),
-        mailer: undefined,
+        mailer,
         linkSecret: env.SESSION_SECRET,
         slack: env.SLACK_BOT_TOKEN,
         origin: new URL(env.PUBLIC_URL || "https://localhost").origin,
@@ -93,7 +97,12 @@ export default {
       jobs.mergeIntents = (calls) =>
         sweepMergeIntents({ db, env, platforms, out }, undefined, calls);
       // A stack merge's webhooks move it; this picks up one whose webhooks did not come.
-      jobs.stackMerges = (calls) => sweepStackMerges({ db, env, platforms }, undefined, calls);
+      jobs.stackMerges = (calls) =>
+        sweepStackMerges(
+          { db, env, platforms, ...(env.PUBLIC_URL ? { out } : {}) },
+          undefined,
+          calls,
+        );
       // What webhooks missed, each enrolled repository read once a day (src/reconcile.ts).
       // And the new projects of the GitLab groups an account enrolls, swept first (src/auto-review/group-sweep.ts).
       const repos = reconcileRun({ db, env, platforms, bots });
@@ -105,7 +114,7 @@ export default {
     if (env.PUBLIC_URL) {
       const out = {
         keys: masterKeys(env),
-        mailer: undefined,
+        mailer,
         linkSecret: env.SESSION_SECRET,
         slack: env.SLACK_BOT_TOKEN,
         origin: new URL(env.PUBLIC_URL).origin,

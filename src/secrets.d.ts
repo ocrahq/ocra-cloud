@@ -50,6 +50,9 @@ interface __BaseEnv_Env {
   CODE_GRAPH?: string;
   /** A Slack app's bot token (xoxb-), which sends Slack direct messages; none are sent when unset (docs/self-hosting.md). */
   SLACK_BOT_TOKEN?: string;
+  /** The address the hosted Worker's email is sent from, and Resend's API key: with both it sends email (src/notify/hosted-mailer.ts). */
+  EMAIL_FROM?: string;
+  RESEND_API_KEY?: string;
   /** The address people open: the daily digest's links, sent from the cron with no request to read it from. */
   PUBLIC_URL?: string;
   /** The commit this build was made from, which /api/health names; `npm run deploy` sets it. */
