@@ -21,7 +21,7 @@
     "db:generate": "drizzle-kit generate && drizzle-kit generate --config drizzle.pg.config.ts",
     "types": "wrangler types src/worker-configuration.d.ts",
     "verify": "npm run check && npm run knip && npm run typecheck && npm test && npm run build:web && npm run build:node && npm run build:runner",
-    "deploy": "npm run build:web && wrangler d1 migrations apply ocra-cloud --remote && wrangler deploy"
+    "deploy": "npm run build:web && wrangler d1 migrations apply ocra-cloud --remote && wrangler deploy --var COMMIT:$(git rev-parse HEAD)"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
