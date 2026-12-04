@@ -1,20 +1,17 @@
 import X from "lucide-react/icons/x";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { loadKeys } from "../account-keys.js";
-import type { Me, Reviews, Session } from "../api.js";
-import { useRead } from "../cache.js";
+import type { Me } from "../api.js";
 import { DoneGlyph } from "../glyphs.js";
-import { Link } from "../router.js";
 import { anyProvider } from "../site.js";
 import { stored, useStored } from "../stored.js";
-import { useLoad, useProviders, useReloadOnReturn } from "../ui.js";
+import { useProviders } from "../ui.js";
 import { SetupRing } from "./setup-ring.js";
-import { currentStep, type SetupFacts, type SetupStep, setupSteps } from "./steps.js";
+import { StepAction } from "./step-action.js";
+import type { SetupStep } from "./steps.js";
+import { useSetup } from "./use-setup.js";
 
-type Listed = { platforms: SetupFacts["platforms"] };
-
-const WHY: Record<Exclude<SetupStep["key"], "key">, ReactNode> = {
+const WHY: Record<Exclude<SetupStep["key"], "key" | "review">, ReactNode> = {
   connect: "ocra reads pull requests as you, on the platform you connect.",
   choose: "The ocra Cloud app reviews only the repositories you install it on.",
   enroll: "Pick a repository and switch Automatic on: each pull request is reviewed as it opens.",
@@ -24,23 +21,25 @@ const WHY: Record<Exclude<SetupStep["key"], "key">, ReactNode> = {
       <span className="cmd">ocra login</span>
     </>
   ),
-  review:
-    "Open a pull request there, or ask for a review on its page. Findings land on the pull request.",
 };
+
+function whyReview(hosted: boolean, step: SetupStep): ReactNode {
+  if (!hosted)
+    return (
+      <>
+        <span className="cmd">ocra review</span> in a repository
+      </>
+    );
+  return step.to
+    ? "Ask on an open pull request. Its findings land on it."
+    : "Open a pull request in a repository under auto review. Its findings land on it.";
+}
 
 const hiddenKept = (login: string) => stored(`ocra.setup.hidden.${login}`);
 
 /** What a new account still has to do before its pull requests get reviewed, one step at a time. */
 export function GetStarted(props: { me: Me; hideable?: boolean }) {
-  const hosted = props.me.autoReview;
-  const platforms = useRead<Listed>("/platforms/repos");
-  const leaving = useReloadOnReturn(platforms.reload);
-  const listed = platforms.data;
-  // A server that does not review answers not_found: nothing is enrolled there.
-  const enrolled = useRead<{ repos: unknown[] }>("/auto-review/repos");
-  const sessions = useRead<{ sessions: Session[] }>("/sessions").data;
-  const reviews = useRead<Reviews>("/reviews?days=90").data;
-  const { data: keys } = useLoad(loadKeys);
+  const setup = useSetup(props.me.autoReview);
   const providers = useProviders();
   const [hidden, setHidden] = useStored(
     hiddenKept(props.me.login),
@@ -48,18 +47,8 @@ export function GetStarted(props: { me: Me; hideable?: boolean }) {
     (hide) => (hide ? "1" : null),
   );
 
-  if (!listed || (hosted && !enrolled.data && !enrolled.error) || !sessions || !reviews || !keys)
-    return null;
-  const steps = setupSteps({
-    hosted,
-    platforms: listed.platforms,
-    keys: keys.keys.length,
-    enrolled: enrolled.data?.repos.length ?? 0,
-    cliSignedIn: sessions.sessions.some((s) => s.kind === "cli"),
-    reviews: reviews.summary.reviews,
-  });
-  const now = currentStep(steps);
-  if (!now || (props.hideable && hidden)) return null;
+  if (!setup?.now || (props.hideable && hidden)) return null;
+  const { steps, now, leaving } = setup;
   const hide = () => setHidden(true);
 
   return (
@@ -95,35 +84,18 @@ export function GetStarted(props: { me: Me; hideable?: boolean }) {
                   <div className="muted small">
                     {s.key === "key"
                       ? `Reviews run on your own key from ${anyProvider(providers?.length)}, and the provider bills you directly.`
-                      : WHY[s.key]}
+                      : s.key === "review"
+                        ? whyReview(props.me.autoReview, s)
+                        : WHY[s.key]}
                   </div>
                 )}
               </div>
-              {s === now && s.to && s.label && <StepAction step={s} onLeave={leaving} />}
+              {s === now && <StepAction step={s} onLeave={leaving} />}
               {s.done && <span className="sr-only">Done</span>}
             </li>
           ))}
         </ol>
       </div>
     </section>
-  );
-}
-
-function StepAction(props: { step: SetupStep; onLeave: () => void }) {
-  const { to = "", label, external } = props.step;
-  if (external)
-    return (
-      <Button
-        size="sm"
-        render={<a href={to} target="_blank" rel="noopener noreferrer" />}
-        onClick={props.onLeave}
-      >
-        {label}
-      </Button>
-    );
-  return (
-    <Button size="sm" render={<Link to={to} />}>
-      {label}
-    </Button>
   );
 }

@@ -77,3 +77,15 @@ it("sits in merge readiness as the row of the requirement it decides, opening in
   );
   expect(screen.getByText("Critical findings")).toBeTruthy();
 });
+
+it("starts open on asking for the first review where this server can run it", () => {
+  const row = { kind: "critical_findings" as const, state: "met" as const, detail: "None open" };
+  render(
+    <ul>
+      <OcraReviewBox review={null} row={row}>
+        <button type="button">Review now</button>
+      </OcraReviewBox>
+    </ul>,
+  );
+  expect(screen.getByRole("button", { name: "Review now" }).closest("details")?.open).toBe(true);
+});

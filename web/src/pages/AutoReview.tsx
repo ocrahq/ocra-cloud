@@ -25,6 +25,7 @@ import { RepoRestack } from "../auto-review/repo-restack.js";
 import { RepoWebhook } from "../auto-review/repo-webhook.js";
 import { RunnerStatus } from "../auto-review/runner-status.js";
 import { useRead } from "../cache.js";
+import { NextSetupStep } from "../first-run/step-action.js";
 import { ago } from "../format.js";
 import { AddGlyph } from "../glyphs.js";
 import { IconButton } from "../icon-button.js";
@@ -34,7 +35,7 @@ import { platformOn } from "../platform-names.js";
 import { pullPath } from "../pull/path.js";
 import { type ListedRepos, listedOn } from "../repo-picker.js";
 import { ReviewTargetsCard } from "../review-targets/targets-card.js";
-import { Link } from "../router.js";
+import { Link, searchParam } from "../router.js";
 import { type RowAction, RowMenu } from "../row-menu.js";
 import { LevelMenu } from "../ship/level-menu.js";
 import { RepoShip } from "../ship/repo-ship.js";
@@ -62,7 +63,8 @@ const STATE: Record<Job["state"], { label: string; tone: StatusTone }> = {
 export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
   const { data, error, reload } = useRead<Repos>("/auto-review/repos");
   const listed = useRead<ListedRepos>("/platforms/repos").data;
-  const [adding, setAdding] = useState(false);
+  // The setup step's link opens the picker with the page.
+  const [adding, setAdding] = useState(() => searchParam("add") !== null);
   const [added, setAdded] = useState<Added[]>([]);
   const [enrolled, setEnrolled] = useState<Enrolled[] | null>(null);
   const full = (data?.repos.length ?? 0) >= 100;
@@ -106,7 +108,10 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
         <AddRepos
           platforms={props.platforms}
           enrolled={data?.repos ?? []}
-          onClose={() => setAdding(false)}
+          onClose={() => {
+            setAdding(false);
+            if (location.search) history.replaceState(null, "", location.pathname);
+          }}
           onEnrolled={(results) => {
             setEnrolled(results);
             reload();
@@ -120,7 +125,13 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
           }}
         />
       )}
-      {enrolled && <EnrollResults results={enrolled} onDone={() => setEnrolled(null)} />}
+      {enrolled && (
+        <EnrollResults
+          results={enrolled}
+          onDone={() => setEnrolled(null)}
+          next={<NextSetupStep hosted after="enroll" />}
+        />
+      )}
       {added.map((a) => (
         <Hook
           key={a.repo.id}
@@ -138,7 +149,11 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
           <EmptyState
             icon={FolderGit2}
             title="No repositories yet"
-            action={<Button onClick={() => setAdding(true)}>Add repositories</Button>}
+            action={
+              <Button variant="outline" onClick={() => setAdding(true)}>
+                Add repositories
+              </Button>
+            }
           >
             ocra reviews their pull requests when you ask, or each one as it opens.
           </EmptyState>

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { loadKeys } from "./account-keys.js";
 import type { Me } from "./api.js";
 import { prefetch } from "./api.js";
+import { NextSetupStep } from "./first-run/step-action.js";
 import { isLazyPage, lazyPage } from "./lazy-page.js";
 import { Inbox } from "./pages/Inbox.js";
 import { pullReads } from "./pull/reads.js";
@@ -283,7 +284,7 @@ const ROUTES: readonly Route[] = [
     tab: "Provider keys",
     group: "Models & spend",
     loads: keysAndProviders,
-    page: () => <Keys />,
+    page: (me) => <Keys next={<NextSetupStep hosted={me.autoReview} after="key" />} />,
   },
   {
     path: "/budget",

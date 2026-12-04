@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStep, type SetupFacts, setupSteps } from "./steps.js";
+import { currentStep, type SetupFacts, setupSteps, stepAfter } from "./steps.js";
 
 const github = (over: Partial<SetupFacts["platforms"][number]> = {}) => ({
   platform: "github" as const,
@@ -13,6 +13,7 @@ const facts = (over: Partial<SetupFacts> = {}): SetupFacts => ({
   platforms: [github({ linked: false })],
   keys: 0,
   enrolled: 0,
+  pull: null,
   cliSignedIn: false,
   reviews: 0,
   ...over,
@@ -42,6 +43,19 @@ describe("setting up a server that reviews", () => {
       setupSteps(facts({ platforms })).find((s) => s.key === "connect")?.title;
     expect(title([gitlab])).toBe("Connect GitLab");
     expect(title([github({ linked: false }), gitlab])).toBe("Connect GitHub or GitLab");
+  });
+
+  it("offers the step after one a page just did, whatever the page has read since", () => {
+    const chosen = [github({ repositories: [{}] })];
+    const next = (f: SetupFacts, done: "key" | "enroll") => stepAfter(setupSteps(f), done);
+    expect(next(facts({ platforms: chosen }), "key")).toMatchObject({
+      key: "enroll",
+      to: "/auto-review?add",
+    });
+    const enrolled = facts({ platforms: chosen, keys: 1, pull: "/pull/github/acme%2Fapi/7" });
+    expect(next(enrolled, "enroll")).toMatchObject({ key: "review", to: enrolled.pull });
+    expect(next(facts({ platforms: chosen }), "enroll")?.key).toBe("key");
+    expect(next({ ...enrolled, enrolled: 1, reviews: 1 }, "enroll")).toBeUndefined();
   });
 
   it("asks for a key before the step it was skipped for, whatever came after", () => {

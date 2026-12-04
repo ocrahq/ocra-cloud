@@ -20,11 +20,13 @@ export function SourceFrame(props: {
   status: ReactNode;
   /** Its standing in a few words, at the row's end. */
   short: ReactNode;
+  /** As a row, starts open. */
+  open?: boolean | undefined;
   children: ReactNode;
 }) {
   if (props.row) {
     return (
-      <RequirementRow item={props.row} label={props.label} tag={props.short}>
+      <RequirementRow item={props.row} label={props.label} tag={props.short} open={props.open}>
         {props.children}
       </RequirementRow>
     );

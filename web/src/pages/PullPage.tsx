@@ -50,7 +50,7 @@ import { MergeSlot } from "../pull/merge-slot.js";
 import { PullMeta } from "../pull/meta.js";
 import { PullMoreMenu } from "../pull/more-menu.js";
 import { OcraCommands } from "../pull/ocra-commands.js";
-import { OcraReviewBox, UNGATED } from "../pull/ocra-review-box.js";
+import { firstReview, OcraReviewBox, UNGATED } from "../pull/ocra-review-box.js";
 import { PullFailed, PullLoading } from "../pull/opening.js";
 import { DONE, type Done, OUTCOME } from "../pull/outcome.js";
 import { PullPageNotes } from "../pull/page-notes.js";
@@ -292,7 +292,6 @@ export function PullPage(props: {
       )}
     </>
   );
-  const gated = !settled && Boolean(readiness?.ready);
   const readsOcra = readiness?.items.some((i) => i.kind === "critical_findings") === true;
   const ocra = (row?: ReadinessItem, label?: string) => (
     <OcraReviewBox
@@ -372,7 +371,7 @@ export function PullPage(props: {
         </div>
         <aside className="pull-rail" aria-label="Status">
           <div className="pull-ship">
-            {gated ? (
+            {!settled && readiness?.ready ? (
               <ReadinessBox
                 view={readiness}
                 compact={asking}
@@ -382,6 +381,7 @@ export function PullPage(props: {
                   premerge_checks: (i) => <ChecksBox pull={ref} head={data.head} row={i} />,
                 }}
                 extra={!readsOcra && ocra(UNGATED, "ocra review")}
+                lead={firstReview(description.data?.review, props.runner && !settled)}
                 action={merge}
               >
                 {readiness?.canUpdateBranch && (

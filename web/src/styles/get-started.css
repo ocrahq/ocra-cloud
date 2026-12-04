@@ -82,6 +82,10 @@
   .setup-ring-count {
     font-size: var(--text-lg);
   }
+  /* Titles wrap here: each step's number sits on its title's first line. */
+  .get-started .step {
+    align-items: start;
+  }
   /* The step's action goes under its text, on the text's keyline. */
   .get-started .step.current {
     display: grid;

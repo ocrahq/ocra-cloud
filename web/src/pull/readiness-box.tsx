@@ -111,6 +111,8 @@ export function RequirementRow(props: {
   label?: string | undefined;
   /** What decides it, at the row's end: "CI 3/3", ocra's standing. */
   tag?: ReactNode;
+  /** Starts open: what is under it is the thing to do next. */
+  open?: boolean | undefined;
   children?: ReactNode;
 }) {
   const { item: i } = props;
@@ -135,7 +137,7 @@ export function RequirementRow(props: {
   }
   return (
     <li className={cls}>
-      <details className="req-fold">
+      <details className="req-fold" open={props.open}>
         <summary className="req-row" title={why ? undefined : i.detail || undefined}>
           {line}
           <span className="fold" aria-hidden="true" />
@@ -181,6 +183,8 @@ export function ReadinessBox(props: {
   action?: ReactNode;
   /** Fold the requirement rows while a docked panel narrows the page, keeping the diff in reach. */
   compact?: boolean;
+  /** A requirement whose row holds the next thing to do: it stays with the open rows, out of the phone's fold. */
+  lead?: ReadinessKind | undefined;
   /** What the user can do about it here: updating a branch that fell behind. */
   children?: ReactNode;
 }) {
@@ -196,8 +200,9 @@ export function ReadinessBox(props: {
       <Item key={i.kind} item={i} view={data} />
     );
   };
-  const open = items.filter((i) => i.state !== "met");
-  const passed = items.filter((i) => i.state === "met");
+  const waits = (i: ReadinessItem) => i.state !== "met" || i.kind === props.lead;
+  const open = items.filter(waits);
+  const passed = items.filter((i) => !waits(i));
   const rows = (
     <div className="req-lists">
       {open.length > 0 && <ul className="req-list">{open.map(row)}</ul>}

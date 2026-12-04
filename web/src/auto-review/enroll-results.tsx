@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type {
   BulkEnrollResult,
@@ -24,7 +25,12 @@ const REFUSED: Record<Exclude<EnrollRefusal, "not_found">, string> = {
 
 const repos = (n: number) => count(n, "repository", "repositories");
 
-export function EnrollResults(props: { results: Enrolled[]; onDone: () => void }) {
+export function EnrollResults(props: {
+  results: Enrolled[];
+  onDone: () => void;
+  /** What follows adding them, beside Done: a setup step. */
+  next?: ReactNode;
+}) {
   const results = props.results.map((e) => e.result);
   const refused = props.results.flatMap((e) =>
     e.result.outcome === "refused" ? [{ platform: e.platform, ...e.result }] : [],
@@ -84,10 +90,11 @@ export function EnrollResults(props: { results: Enrolled[]; onDone: () => void }
           ))}
         </section>
       )}
-      <div>
+      <div className="row-gap">
         <Button type="button" variant="outline" size="sm" onClick={props.onDone}>
           Done
         </Button>
+        {added + already > 0 && props.next}
       </div>
     </section>
   );
