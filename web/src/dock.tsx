@@ -5,6 +5,8 @@ import { useMedia } from "./media.js";
 
 // Below this width the dock covers the page (drawer.css), so it acts as a dialog.
 const COVERS = "(max-width: 1100px)";
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * A panel docked beside the page, which makes room for it rather than going
@@ -19,11 +21,29 @@ export function Dock(props: { title: string; onClose: () => void; children: Reac
   const covers = useMedia(COVERS);
   useEffect(() => {
     if (!covers) return;
+    // Tab past either end comes round to the other: the page behind is inert, so focus would leave the window.
+    const wrap = (e: KeyboardEvent) => {
+      const root = panel.current;
+      if (e.key !== "Tab" || !root) return;
+      const stops = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (el) => !el.closest("[hidden]"),
+      );
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (!first || !last) return;
+      const at = document.activeElement;
+      if (e.shiftKey ? at === first || !root.contains(at) : at === last || !root.contains(at)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
+    document.addEventListener("keydown", wrap);
     const behind = [...document.body.children].filter(
       (el): el is HTMLElement => el instanceof HTMLElement && el !== panel.current && !el.inert,
     );
     for (const el of behind) el.inert = true;
     return () => {
+      document.removeEventListener("keydown", wrap);
       for (const el of behind) el.inert = false;
     };
   }, [covers]);

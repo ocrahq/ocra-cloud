@@ -188,9 +188,7 @@ export function Inbox(props: { me?: Me }) {
           pick={pick}
           newSection={byStatus ? undefined : () => setEditing({ draft: BLANK })}
           markAllRead={unread.length > 0 ? () => marks.mark(unread, true) : undefined}
-          markAllLabel={
-            filtering && unread.length > 0 ? `Mark ${unread.length} read` : "Mark all read"
-          }
+          markAllLabel={filtering ? `Mark ${unread.length} read` : "Mark all read"}
         />
       </div>
       {error && data ? (

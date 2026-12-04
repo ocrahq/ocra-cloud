@@ -62,3 +62,20 @@ it("keeps the focus where the user moved it when the page renders again", () => 
   fireEvent.keyDown(document, { key: "Escape" });
   expect(close).toHaveBeenCalledOnce();
 });
+
+it("brings Tab round from either end of the panel while it covers the page", () => {
+  covering(true);
+  render(
+    <Dock title="Ask ocra" onClose={() => undefined}>
+      <textarea aria-label="Ask" />
+      <button type="button">Send</button>
+    </Dock>,
+  );
+  const close = screen.getByRole("button", { name: "Close" });
+  const send = screen.getByRole("button", { name: "Send" });
+  send.focus();
+  fireEvent.keyDown(document, { key: "Tab" });
+  expect(document.activeElement).toBe(close);
+  fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+  expect(document.activeElement).toBe(send);
+});
