@@ -19,7 +19,9 @@ import type { AppEnv } from "./types.js";
 // (./finding-issue-draft.ts), and the user's edit of it opened in the
 // reviewed repository as them. One issue per finding: the creation is
 // claimed in finding_issues first, so a second click, or two at once,
-// answer the issue opened instead of opening another.
+// answer the issue opened instead of opening another. A creation the
+// platform never answered may have opened it, so the try after one looks
+// for an issue of that title since the review before opening another.
 
 export const findingIssues = new Hono<AppEnv>();
 
@@ -47,7 +49,7 @@ async function located(c: Context<AppEnv>) {
   const reached = await reach(c, (p) => pullOnPlatform([p], reviewed) !== undefined);
   if ("refusal" in reached) return { refusal: reached.refusal } as const;
   const pull = pullOnPlatform([reached.platform], reviewed)?.pull ?? reviewed;
-  return { ...reached, finding, pull } as const;
+  return { ...reached, finding, pull, since: review.createdAt } as const;
 }
 
 findingIssues.get("/:id/issue-draft", requireSession(["web"]), perMinute("platform"), async (c) => {
@@ -72,19 +74,29 @@ findingIssues.post(
     const edit: FindingIssueRequest = c.req.valid("json");
     const at = await located(c);
     if ("refusal" in at) return at.refusal;
-    const { platform, token, finding, pull } = at;
+    const { platform, token, finding, pull, since } = at;
     const issues = c.var.data.findingIssues;
     const claim = await issues.claim(finding, new Date());
     if ("issue" in claim) return answer(c, { outcome: "done", issue: claim.issue, created: false });
     if ("pending" in claim) return answer(c, { outcome: "pending" });
-    const opened = await platform.issues.open(token, pull.repo, edit).catch(() => null);
-    if (opened === null || opened === "refused") {
+    const earlier = claim.retried
+      ? await platform.issues.find(token, pull.repo, edit.title, since).catch(() => null)
+      : "none";
+    const opened =
+      earlier === "none"
+        ? await platform.issues.open(token, pull.repo, edit).catch(() => null)
+        : earlier;
+    if (opened === null) {
+      await issues.lapse(finding.id, claim.claimed);
+      return apiError(c, "upstream_unreachable");
+    }
+    if (opened === "refused") {
       await issues.release(finding.id, claim.claimed);
-      return opened ? answer(c, { outcome: "refused" }) : apiError(c, "upstream_unreachable");
+      return answer(c, { outcome: "refused" });
     }
     const issue = { number: opened.number, url: platform.issues.pageUrl(pull.repo, opened.number) };
     await issues.record(finding.id, claim.claimed, issue);
-    return answer(c, { outcome: "done", issue, created: true });
+    return answer(c, { outcome: "done", issue, created: earlier === "none" });
   },
 );
 
