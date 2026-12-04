@@ -260,6 +260,44 @@ describe("a draft release saved on GitHub", () => {
     ]);
   });
 
+  it("gives way to a draft of the tag that another save made meanwhile", async () => {
+    let listings = 0;
+    const sent = github({
+      ...target,
+      // The first listing is read before either save creates; the second after both did.
+      [`GET ${API}/releases?per_page=100`]: () =>
+        Response.json(
+          listings++ === 0
+            ? []
+            : [
+                { id: 78, tag_name: "v1.1.0", draft: true },
+                { id: 77, tag_name: "v1.1.0", draft: true },
+                { id: 3, tag_name: "v1.0.0", draft: true },
+              ],
+        ),
+      [`GET ${API}/git/ref/tags/v1.1.0`]: () => Response.json({}, { status: 404 }),
+      [`POST ${API}/releases`]: () => Response.json({ id: 78 }, { status: 201 }),
+      [`DELETE ${API}/releases/78`]: () => new Response(null, { status: 204 }),
+      [`PATCH ${API}/releases/77`]: () =>
+        Response.json({ id: 77, html_url: "https://github.com/octo/api/releases/tag/untagged-1" }),
+    });
+    const a = await signInWithGithub();
+    expect((await (await publish(a)).json()) as ReleasePublishAnswer).toEqual({
+      outcome: "updated",
+      release: { id: 77, url: "https://github.com/octo/api/releases/tag/untagged-1" },
+    });
+    expect(sent.map((s) => `${s.method} ${s.url}`)).toEqual([
+      `POST ${API}/releases`,
+      `DELETE ${API}/releases/78`,
+      `PATCH ${API}/releases/77`,
+    ]);
+    expect(sent[2]?.body).toEqual({
+      name: "v1.1.0",
+      body: "Notes, edited.",
+      target_commitish: "main",
+    });
+  });
+
   it("edits the draft release of that tag instead of making another", async () => {
     const sent = github({
       ...target,
