@@ -217,7 +217,8 @@ export function ReadinessBox(props: {
       {props.extra && <ul className="req-list">{props.extra}</ul>}
     </div>
   );
-  const folded = data.ready === "met" || props.compact === true;
+  // A lead row is the next thing to do: it is not put away with requirements that are all met.
+  const folded = (data.ready === "met" && !props.lead) || props.compact === true;
   return (
     <section className="card card-pad stack" aria-label="Merge readiness">
       <div className="row-gap checks-head">
