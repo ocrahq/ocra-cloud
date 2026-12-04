@@ -21,7 +21,7 @@ export type AppEnv = {
     data: Scoped;
     /** Where the host reviews pull requests itself (src/node/). */
     autoReview?: AutoReviewService;
-    /** The host's mailer; undefined where it sends no email (the Worker). */
+    /** The host's mailer; undefined where it sends no email. */
     mailer: Mailer | undefined;
     /** How the host posts webhooks; fetch where it gives none (the Worker). */
     webhookPost: WebhookPost | undefined;

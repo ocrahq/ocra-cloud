@@ -47,7 +47,10 @@
     "DEVICE_DAILY_CODES": "1000",
     // INSTANCE_ADMINS is not a var here: it names operators' identities, so
     // it is a Worker secret (wrangler secret put) and stays out of the repo.
-    "PUBLIC_URL": "https://app.ocracloud.com"
+    "PUBLIC_URL": "https://app.ocracloud.com",
+    // Where email is sent from, through Resend once RESEND_API_KEY is set
+    // (a Worker secret); its domain is verified there.
+    "EMAIL_FROM": "notifications@ocracloud.com"
   },
   // The web app is a single-page app; the Worker answers /api first, and
   // /metrics, which only a self-hosted server serves, with a 404.

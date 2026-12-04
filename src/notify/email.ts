@@ -2,7 +2,8 @@ import { type MessageText, textOf } from "./channels.js";
 import { type Attempt, DELIVERED, type Outcome, REFUSED } from "./deliveries.js";
 
 // An email channel's address and its messages. The host brings the mailer
-// (SMTP on Node, src/node/mailer.ts); a host without one sends no email.
+// (SMTP on Node, src/node/mailer.ts; an email API on the Worker,
+// ./hosted-mailer.ts); a host without one sends no email.
 // Every header value is refused if it could start another header, and every
 // piece of text in the HTML body is escaped: titles and names are model or
 // user text. No images, no tracking.
