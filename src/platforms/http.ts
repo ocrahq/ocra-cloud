@@ -60,7 +60,6 @@ export async function platformRefresh(url: string, init: RequestInit): Promise<R
       clock.signal.throwIfAborted();
       if (!bytes) return { outcome: "unavailable" };
       const text = new TextDecoder().decode(bytes);
-      if (!res.ok && !text.trim()) return { outcome: "refused" };
       const body = JSON.parse(text) as (TokenAnswer & { error?: unknown }) | null;
       if (body?.error === "invalid_grant" || body?.error === "bad_refresh_token") {
         return { outcome: "refused" };

@@ -166,7 +166,7 @@ describe.each(["github", "gitlab"] as const)("refreshing the %s link", (platform
       ? Response.json({ error: "bad_refresh_token" })
       : Response.json({ error: "invalid_grant" }, { status: 400 });
 
-  it.each([503, 429, "network"] as const)(
+  it.each([400, 401, 503, 429, "network"] as const)(
     "keeps the link after %s and refreshes after recovery",
     async (failure) => {
       let down = true;
@@ -187,12 +187,6 @@ describe.each(["github", "gitlab"] as const)("refreshing the %s link", (platform
 
   it("removes the link when the provider explicitly refuses its grant", async () => {
     const { row, list } = await expired(refused);
-    expect(await list()).toMatchObject({ linked: false, failed: false });
-    expect(await row()).toBeUndefined();
-  });
-
-  it("removes the link on a bare 401 from the token endpoint", async () => {
-    const { row, list } = await expired(() => new Response(null, { status: 401 }));
     expect(await list()).toMatchObject({ linked: false, failed: false });
     expect(await row()).toBeUndefined();
   });
