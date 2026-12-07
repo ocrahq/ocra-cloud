@@ -148,19 +148,21 @@ export function ShipBox(props: {
     }),
   );
   // A round under way commits what it fixed, then ends: Stop shipping has been heard until it does.
-  const [stopping, setStopping] = useState(false);
+  const [stoppingFor, setStoppingFor] = useState<string | null>(null);
+  const running = turning(data?.loop ?? null);
+  if (!running && stoppingFor !== null) setStoppingFor(null);
   const ship = data?.ship;
   if (!data || !ship) return null;
   if (props.settled) return <ShipDone timeline={ship.timeline} />;
   const optedOut = shipOptedOut(props.description);
   const state = standing(data, optedOut);
-  const running = turning(data.loop);
+  const stopping = (running && stoppingFor === q) || data.loop?.stopping === true;
   const held = running || stopped(data.loop) ? null : heldWhy(data, optedOut);
   const active = ship.level === "ship" && !optedOut && !ship.held;
   const press = async () => {
     const answer = await stop.run();
     if (!answer) return;
-    setStopping(answer.outcome === "stopping");
+    setStoppingFor(answer.outcome === "stopping" ? q : null);
     reload();
   };
   return (

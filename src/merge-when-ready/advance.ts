@@ -77,18 +77,19 @@ async function ocraGate(
   scope: IntentScope,
   token: string,
   intent: MergeIntent,
-): Promise<MergeIntentReason | null> {
+): Promise<{ reason: MergeIntentReason; head?: string } | null> {
   const { data, platform, repo } = scope;
   const evaluated = await evaluatePull(data, platform, token, repo, intent.number);
   if (evaluated.report) {
-    if (evaluated.report.head !== intent.head) return "head_moved";
-    if (evaluated.report.conclusion === "pending") return "waiting_checks";
-    if (evaluated.report.conclusion === "failure") return "checks_failed";
+    if (evaluated.report.head !== intent.head)
+      return { reason: "head_moved", head: evaluated.report.head };
+    if (evaluated.report.conclusion === "pending") return { reason: "waiting_checks" };
+    if (evaluated.report.conclusion === "failure") return { reason: "checks_failed" };
   } else if (evaluated.reason === "unreachable") {
-    return "unreachable";
+    return { reason: "unreachable" };
   }
   const review = await headReview(data, platform, repo, intent.number, intent.head);
-  return review && review.unresolvedCritical > 0 ? "blocking_review" : null;
+  return review && review.unresolvedCritical > 0 ? { reason: "blocking_review" } : null;
 }
 
 /**
@@ -134,8 +135,8 @@ export async function advance(
       else if (pull.unresolvedThreads > 0) await wait("unresolved_threads");
       else {
         const blocked = await ocraGate(scope, token, intent);
-        if (blocked === "head_moved") await moved(pull.head);
-        else if (blocked) await wait(blocked);
+        if (blocked?.reason === "head_moved") await moved(blocked.head ?? pull.head);
+        else if (blocked) await wait(blocked.reason);
         else {
           // The repository's settings may have changed since the intent was armed.
           const allowed = await mergeMethodsOf(platform, token, intent.fullName);

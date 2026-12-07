@@ -127,7 +127,7 @@ export function PullPage(props: {
     readFixes();
     readFindings();
   }, [readFixes, readFindings]);
-  const decided = useDecided();
+  const decided = useDecided(() => setReadinessRev((n) => n + 1));
   const findings = found.findings.filter((f) => !decided.has(f.id));
   const queue = useRead<MergeQueueView>(`/pulls/queue?${q}`);
   const [pending, setPending] = useState<LineComment[]>([]);
@@ -214,9 +214,7 @@ export function PullPage(props: {
   const done = (what: Done, outcome: PullActionOutcome) => {
     said(what, outcome);
     if (outcome === "done" && what === "Review") setPending([]);
-    // A resolved thread, a review or a draft switch changes what merge readiness counts.
     if (outcome === "done") setReadinessRev((n) => n + 1);
-    // A committed fix moves the head, and a merge settled the pull request: what the page read is out of date.
     if (outcome === "done" && what === "Fix") committed();
     if (outcome === "done" && (what === "Merge" || what === "Title" || what === "State")) reload();
   };
@@ -316,6 +314,7 @@ export function PullPage(props: {
       readiness={readiness}
       queue={queue}
       step={step}
+      rev={readinessRev + liveRev}
       onDone={done}
       onLeft={refresh}
     />

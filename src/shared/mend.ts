@@ -73,6 +73,8 @@ type MendLoopView = {
   finishedAt: string | null;
   /** Rounds the loop has run on the pull request. */
   rounds: number;
+  /** True when a running round was asked to stop after committing its current work. */
+  stopping?: boolean;
 };
 
 /**

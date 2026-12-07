@@ -78,6 +78,7 @@ async function pullView(c: Context<AppEnv>, repo: Row<"reviewRepos">, number: nu
           error: found.job.error,
           finishedAt: found.job.finishedAt?.toISOString() ?? null,
           rounds: found.job.loop?.rounds ?? 0,
+          stopping: found.job.stop,
         }
       : null,
     items: (found?.items ?? []).map(itemView),

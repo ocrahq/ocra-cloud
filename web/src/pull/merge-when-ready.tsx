@@ -62,15 +62,26 @@ export function MergeWhenReady(props: {
   options?: ReactNode;
   /** A small button that leaves the next step to the page's head. */
   compact?: boolean;
+  /** Counts up to read again at the same head. */
+  rev?: number | undefined;
+  /** Called when arming immediately merges the pull request. */
+  onMerged?: (() => void) | undefined;
 }) {
-  const q = new URLSearchParams({ ...props.pull, number: String(props.pull.number) });
+  const q = new URLSearchParams({ ...props.pull, number: String(props.pull.number) }).toString();
   const { data, reload } = useLoad(
     () => api<MergeWhenReadyView>(`/pulls/merge-when-ready?${q}`),
-    [q.toString(), props.head],
+    [q, props.head, props.rev],
   );
   const { method } = props;
-  const [keep, setKeep] = useState(false);
-  const [said, setSaid] = useState<MergeWhenReadyOutcome | null>(null);
+  const [local, setLocal] = useState<{
+    q: string;
+    keep: boolean;
+    said: MergeWhenReadyOutcome | null;
+  }>({ q, keep: false, said: null });
+  const keep = local.q === q ? local.keep : false;
+  const said = local.q === q ? local.said : null;
+  const setKeep = (next: boolean) =>
+    setLocal((s) => ({ q, keep: next, said: s.q === q ? s.said : null }));
   const write = useAction((verb: "POST" | "DELETE", body: unknown) =>
     api<MergeWhenReadyAnswer>("/pulls/merge-when-ready", {
       method: verb,
@@ -82,7 +93,8 @@ export function MergeWhenReady(props: {
       verb === "POST" ? { ...props.pull, method, head: props.head, keepOnPush: keep } : props.pull;
     const r = await write.run(verb, body);
     if (!r) return;
-    setSaid(r.outcome);
+    setLocal((s) => ({ q, keep: s.q === q ? s.keep : false, said: r.outcome }));
+    if (r.intent?.state === "merged") props.onMerged?.();
     reload();
   };
   const intent = data?.intent;
