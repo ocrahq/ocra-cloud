@@ -55,17 +55,27 @@ const answer = {
   ],
 };
 
-const show = async (refuse = false) => {
-  const sent: unknown[] = [];
+type Mark = { read: boolean; pulls: { number: number }[] };
+const refusal = () => Response.json({ error: "internal" }, { status: 500 });
+const success = (mark: Mark) => Response.json({ changed: mark.pulls.length });
+
+const show = async (
+  refuse = false,
+  respond: (mark: Mark) => Response | Promise<Response> = (mark) =>
+    refuse ? refusal() : success(mark),
+  list = () => answer,
+) => {
+  const sent: Mark[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       if (url === "/api/pull-views") {
         return Response.json({ views: [], defaults: DEFAULT_PULL_VIEWS });
       }
-      if (url !== "/api/pulls/seen/bulk") return Response.json(answer);
-      sent.push(JSON.parse(String(init?.body)));
-      return refuse ? Response.json({ error: "internal" }, { status: 500 }) : Response.json({});
+      if (url !== "/api/pulls/seen/bulk") return Response.json(list());
+      const mark = JSON.parse(String(init?.body)) as Mark;
+      sent.push(mark);
+      return respond(mark);
     }),
   );
   render(<Inbox />);
@@ -164,5 +174,61 @@ describe("the inbox's unread marks", () => {
     await click("Mark #3 read");
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/Could not mark/));
     expect(unreadNumbers()).toEqual(["#1", "#3"]);
+  });
+
+  it("rolls back only the failed mark when another row was already saved", async () => {
+    let rejectFirst = () => {};
+    const first = new Promise<Response>((resolve) => {
+      rejectFirst = () => resolve(refusal());
+    });
+    const sent = await show(false, (mark) => (mark.pulls[0]?.number === 1 ? first : success(mark)));
+    await click("Mark #1 read");
+    await click("Mark #3 read");
+    expect(unreadNumbers()).toEqual([]);
+    expect(sent.map((mark) => mark.pulls[0]?.number)).toEqual([1, 3]);
+    await act(async () => rejectFirst());
+    await waitFor(() => expect(unreadNumbers()).toEqual(["#1"]));
+    expect(screen.queryByTitle("2 replies waiting for you")).toBeNull();
+  });
+
+  it("does not restore the old unread reason over a newer mark on the same row", async () => {
+    let rejectBulk = () => {};
+    const bulk = new Promise<Response>((resolve) => {
+      rejectBulk = () => resolve(refusal());
+    });
+    const sent = await show(false, (mark) => (mark.pulls.length > 1 ? bulk : success(mark)));
+    await inboxOption("Mark all read");
+    await click("Mark #1 unread");
+    expect(screen.getAllByRole("button", { name: "Mark #1 read" })[0]?.title).toBe(
+      "Marked unread. Mark read",
+    );
+    await act(async () => rejectBulk());
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(unreadNumbers()).toEqual(["#1", "#3"]);
+    expect(screen.getAllByRole("button", { name: "Mark #1 read" })[0]?.title).toBe(
+      "Marked unread. Mark read",
+    );
+  });
+
+  it("reloads server state when only part of a bulk request was applied", async () => {
+    let partial = false;
+    await show(
+      false,
+      () => {
+        partial = true;
+        return Response.json({ changed: 1 });
+      },
+      () =>
+        partial
+          ? {
+              platforms: answer.platforms.map((p) => ({
+                ...p,
+                pulls: p.pulls.map((row) => (row.number === 1 ? { ...row, unread: false } : row)),
+              })),
+            }
+          : answer,
+    );
+    await inboxOption("Mark all read");
+    await waitFor(() => expect(unreadNumbers()).toEqual(["#3"]));
   });
 });
