@@ -34,6 +34,15 @@ export function navigate(to: string): void {
   window.scrollTo(0, 0);
 }
 
+/** A URL segment, or null when it is not valid percent-encoding. */
+export function decodeSegment(segment: string): string | null {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return null;
+  }
+}
+
 /** A query parameter of the address the page opened at: a link's filter, read once as the page mounts. */
 export const searchParam = (name: string): string | null =>
   new URLSearchParams(location.search).get(name);
