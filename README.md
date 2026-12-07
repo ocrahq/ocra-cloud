@@ -1,49 +1,118 @@
 # Ocra Cloud
 
-Ocra Cloud is the optional service for the [Ocra review engine](https://github.com/ocrahq/Open-CR-Agent). The engine, CLI and GitHub Action work without a Cloud account. The hosted service is in early access: sign in with GitHub, bring a model provider key, and install the Ocra Cloud GitHub App on the repositories you want it to review. Hosted auto review does not need a review workflow or model secrets in those repositories.
+[![Live Demo](https://img.shields.io/badge/demo-try%20live-blue)](https://app.ocracloud.com/demo)
+[![CI](https://github.com/ocrahq/ocra-cloud/actions/workflows/ci.yml/badge.svg)](https://github.com/ocrahq/ocra-cloud/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-[Product site](https://ocracloud.com/) · [Hosted console](https://app.ocracloud.com/) · [User guide](https://ocracloud.com/docs/cloud) · [Self-hosting](docs/self-hosting.md)
+[Live Demo](https://app.ocracloud.com/demo) · [Self-Hosting Guide](docs/self-hosting.md) · [User Guide](https://ocracloud.com/docs/cloud) · [Product Site](https://ocracloud.com/) · [Ocra Engine](https://github.com/ocrahq/Open-CR-Agent)
 
-The console groups pull requests in one inbox. A pull request page shows the diff and review, with a walkthrough and committable fixes when the review has them. Enrolled repositories can use pre-merge checks and bot-assisted fixes. The public `/demo` route in this repository replays sample review events in the browser without signing in, cloning a repository or calling a model.
+**Ocra Cloud** is the open-source, self-hostable review console and BYOK model gateway for the [Ocra multi-agent AI code review engine](https://github.com/ocrahq/Open-CR-Agent).
 
-## How it fits together
+Want code reviews with zero server setup? The [Ocra CLI and GitHub Action](https://github.com/ocrahq/Open-CR-Agent) run standalone on your machine or in CI without Ocra Cloud. Deploy **Ocra Cloud** on your own infrastructure when you want a unified pull-request review inbox, automatic webhook-driven reviews with no per-repository workflows or model secrets, encrypted BYOK model routing, and support for GitHub Enterprise or self-managed GitLab.
+
+> **Try the login-free live demo:** Open [app.ocracloud.com/demo](https://app.ocracloud.com/demo) to explore a real pull-request review, walkthrough, and committable fixes in your browser — no sign-in, repository cloning, or model API calls required.
+
+## Self-hosting quickstart
+
+Run Postgres, the Ocra Cloud server, and Caddy (automatic TLS) on one machine with Docker Compose:
+
+```sh
+git clone https://github.com/ocrahq/ocra-cloud.git
+cd ocra-cloud/selfhost
+docker compose up -d
+```
+
+The first start generates the master key, session secret, and database password automatically, applies migrations, and brings up the server at `https://localhost` (copy `selfhost/.env.example` to `selfhost/.env` to set `OCRA_DOMAIN` and `OCRA_TLS` for a custom domain).
+
+1. **Get the first-run setup code:**
+
+   ```sh
+   docker compose exec ocra node dist/setup-code.mjs
+   ```
+
+2. **Complete setup in the browser:** Open `https://localhost` (or `https://<OCRA_DOMAIN>/setup`) and configure network/CA, sign-in (GitHub App or OIDC), code host, and model endpoints. Each step verifies its connection before saving.
+
+3. **Connect the `ocra` CLI (optional):**
+
+   ```sh
+   export OCRA_CLOUD_URL=https://ocra.example.com
+   ocra login
+   ocra review
+   ```
+
+See the full guides for production deployments and custom setups:
+
+- [Self-hosting guide](docs/self-hosting.md) — environment variables, backups, upgrades, OIDC, company models, and standalone Docker / Node runs
+- [Self-managed GitLab guide](docs/gitlab.md) — GitLab OAuth/OIDC, per-project bot tokens, group auto-enroll, and custom CAs
+- [Remote runners](docs/runner.md) — running review workers on separate machines over outbound HTTPS
+- [Key rotation](docs/rotation.md) — rotating the master key and re-wrapping stored provider keys
+
+## What Ocra Cloud adds
+
+- **Unified PR inbox and review console** — Group pull requests across repositories in one inbox. Inspect diffs alongside review walkthroughs, anchored findings, committable fixes, pre-merge checks, and bot-assisted fixes.
+- **Zero-workflow auto review** — Connect a GitHub App or GitLab webhooks to review pull and merge requests automatically — no review workflow or model secrets in each repository.
+- **Encrypted BYOK model gateway** — Model keys are encrypted at rest. The gateway forwards prompts and responses without logging their bodies, while the [usage ledger](docs/usage-reconciliation.md) tracks tokens and estimated costs.
+- **GitHub and self-managed GitLab** — Supports GitHub.com, GitHub Enterprise Server, GitLab.com, and [self-managed GitLab](docs/gitlab.md) with OIDC/SSO, corporate CAs/proxies, and internal OpenAI-compatible or Anthropic model endpoints.
+- **Flexible deployment** — Self-host on Node with Postgres or libSQL (SQLite) and local or remote runners, or deploy the same API and console on Cloudflare Workers + D1 with [remote runners](docs/runner.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  User["Browser / ocra CLI"] --> Server["Ocra Cloud API & Web Console<br/>(Hono + React)"]
+  Platforms["GitHub / GitLab<br/>Webhooks & API"] <--> Server
+  Server --> DB[("Postgres / libSQL (Self-hosted)<br/>or D1 (Cloudflare Workers)")]
+  Server --> Gateway["BYOK Model Gateway<br/>(Encrypted keys, no prompt logs)"]
+  Gateway --> Models["Anthropic / OpenAI /<br/>Gemini / Internal Endpoints"]
+  Server --> Runners["Review Runners<br/>(Local Node or Remote Runners)"]
+  Runners --> Engine["Bundled Ocra CLI"]
+  Engine --> Gateway
+```
+
+### How it fits together
 
 | Path | What happens |
 |---|---|
-| CLI or GitHub Action without Cloud | The engine runs on your machine or CI runner. No Cloud account or gateway is required. |
-| CLI signed in with `ocra login` | The CLI still runs the review. When configured to use the Cloud gateway, model requests pass through the service to your provider using your stored key. Review uploads contain counts and run metadata by default; findings and the code they quote are opt-in. |
-| Auto review | Platform webhooks queue jobs for enrolled repositories with automatic reviews enabled. The runner clones the repository and runs the bundled Ocra CLI; results return to the service and the bot publishes the review on the platform. By default, server-run reviews retain redacted findings and quoted code even if CLI findings sharing is off. |
-| Hosted deployment | A Cloudflare Worker serves the Hono API and React console and stores account data in D1. It queues reviews for [remote runners](docs/runner.md); it does not clone repositories or run the CLI itself. |
-| Self-hosted deployment | A Node server serves the same API and console, with Postgres or libSQL (SQLite). It can execute reviews locally or delegate to remote runners. Docker Compose includes Postgres, Caddy and first-run setup; see also the [self-managed GitLab guide](docs/gitlab.md). |
+| **CLI or GitHub Action without Cloud** | The engine runs on your machine or CI runner. No Cloud server or gateway is required. |
+| **CLI signed in with `ocra login`** | The CLI still runs the review locally. When configured to use your Cloud gateway, model requests pass through the server to your provider using your stored key. Review uploads contain counts and run metadata by default; findings and quoted code are opt-in. |
+| **Auto review** | Platform webhooks queue jobs for enrolled repositories with automatic reviews enabled. A runner clones the repository and runs the bundled Ocra CLI; results return to the server and the bot publishes the review on the platform. By default, server-run reviews retain redacted findings and quoted code even if CLI findings sharing is off. |
+| **Self-hosted deployment** | A Node server serves the Hono API and React console with Postgres or libSQL (SQLite). It can execute reviews locally or delegate to [remote runners](docs/runner.md). Docker Compose includes Postgres, Caddy, and first-run web setup. |
+| **Cloudflare Workers deployment** | The same Hono API and React console can run on Cloudflare Workers with D1, queuing reviews for [remote runners](docs/runner.md) rather than cloning repositories inside the Worker. |
 
-Model keys are encrypted at rest. The gateway forwards prompts and responses without logging their bodies; the [usage ledger](docs/usage-reconciliation.md) records tokens and estimated costs, not prompts. Account data is accessed through the scoped database layer. See the [data policy](https://app.ocracloud.com/privacy) for what is kept, [ADR-0024](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0024-ocra-cloud.md) for the original Cloud design, and [ADR-0046](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0046-hosted-review-runner.md) for hosted reviews.
+### Security and privacy
 
-## Layout
+- **Account isolation:** Account data is accessed exclusively through the scoped database layer (`src/db/scoped.ts`).
+- **Encrypted keys, no prompt logging:** Provider keys are encrypted at rest. The gateway forwards model requests and responses without logging their bodies; the [usage ledger](docs/usage-reconciliation.md) records only token counts and estimated costs.
+- **Documentation:** See the [data policy](https://app.ocracloud.com/privacy), [architecture & layer checks](docs/architecture.md), [ADR-0024](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0024-ocra-cloud.md) (Cloud design), and [ADR-0046](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0046-hosted-review-runner.md) (hosted review runner).
 
-The layers and the checks that keep them are in [docs/architecture.md](docs/architecture.md).
+<details>
+<summary>Repository layout</summary>
+
+The layers and the checks that keep them are documented in [docs/architecture.md](docs/architecture.md).
 
 | Path | What |
 |---|---|
-| `src/app.ts` | The API under `/api` (Hono), the same on every host: `createApp(openDb)` |
-| `src/index.ts` | The Worker: D1, rate limiting bindings, daily retention and hourly maintenance; a Durable Object notifies open inboxes of pull request changes |
-| `src/node/` | The self-hosted server: the app on Node with Postgres or libSQL (SQLite), rate limits in memory or the database, the web app from disk (`docs/self-hosting.md`, `Dockerfile`) |
-| `src/auto-review/` | Pull requests reviewed by the deployment itself: the queue, the server's half of a job (`work.ts`) and the API remote runners take jobs through (`runner-api.ts`); the machine's half is `src/node/review-runner.ts`, run in the self-hosted server or by a remote runner (`src/node/runner.ts`, `docs/runner.md`), which is how the Worker reviews |
-| `src/db/client.ts` | `Db`, the common query interface for D1, libSQL and Postgres, and `changedRows` |
-| `src/db/schema/` | D1 tables (Drizzle, SQLite dialect; the same ORM targets Postgres) |
-| `src/db/scoped.ts` | The only way to touch an account's rows: every query filters by the account |
-| `src/shared/` | What the Worker and the web share, with no Drizzle: the domain's types (from the contract where it has them), the `ocra-<provider>/<model>` form (`parseModelId`, `formatModelId`), the engine's reviewers and roles, the effort hint table. The web imports `src/` only from here, and only types from the contract (`test/shared-boundary.test.ts`) |
-| `src/audit-log.ts` | `GET /api/audit?kind=&since=&until=&after=&limit=`, the account's own audit log (web session): newest first, 50 a page by a cursor, each event with only its kind's fields (`AUDIT_FIELDS` in `src/shared/audit.ts`) |
-| `src/search.ts` | `GET /api/search?q=&limit=`, the console's search (web session): the user's pull requests read live on each connected platform (one that fails or takes over 5 s is marked `error`, the rest still answer), the account's reviews, its findings only while it shares them, its enrolled and graph repositories, and the console's pages (`matchDestinations` in `src/shared/search.ts`, which the web can also run offline). `#123` and `owner/repo#123` jump to that pull request; learnings are not searched |
-| `src/secrets.d.ts` | The Worker secrets' types, which `wrangler types` cannot see (it writes `src/worker-configuration.d.ts`) |
-| `migrations/`, `migrations-pg/` | D1/SQLite and Postgres migrations, generated together by `npm run db:generate` |
-| `web/` | The web app: React, built by Vite into `web/dist`, served as Workers static assets; its styles are in `web/src/styles/` by section (`styles.css` imports them in order, utilities last) |
-| `test/`, `test-node/`, `test-pg/` | API tests on local D1 in workerd (`@cloudflare/vitest-plugin`) and on Postgres in PGlite, plus Node-specific server tests |
-| `web/src/` | Console source and web tests (Vitest with happy-dom) |
-| `scripts/` | Run by hand with Node: `rewrap-master-key.ts` and `bind-provider-keys.ts` (production key maintenance on D1; a self-hosted server rotates with `dist/rewrap-master-key.mjs`); type-checked by `scripts/tsconfig.json` |
-| `docs/rotation.md` | How to rotate the master key and bind the stored keys |
-| `tsconfig.base.json` | The compiler options the Worker, web and scripts configurations share |
+| `src/app.ts` | The API under `/api` (Hono), shared across every host: `createApp(openDb)` |
+| `src/node/` | Self-hosted Node server (Postgres or libSQL/SQLite), memory or database rate limits, static web assets (`docs/self-hosting.md`, `Dockerfile`) |
+| `src/index.ts` | Cloudflare Worker host: D1, rate-limiting bindings, daily retention, hourly maintenance, and a Durable Object for live inbox updates |
+| `src/auto-review/` | Hosted review queue, server-side job handling (`work.ts`), and remote runner API (`runner-api.ts`); runner implementation lives in `src/node/review-runner.ts` and `src/node/runner.ts` |
+| `src/db/client.ts` | `Db`, the shared query interface for D1, libSQL, and Postgres |
+| `src/db/schema/` | Database tables (Drizzle, targeting both SQLite/D1 and Postgres) |
+| `src/db/scoped.ts` | Scoped account data access layer; every query filters by account |
+| `src/shared/` | Shared domain types and helpers used by both server and web (no Drizzle or zod; enforced by `test/shared-boundary.test.ts`) |
+| `src/audit-log.ts` | `GET /api/audit`, cursor-paginated account audit log |
+| `src/search.ts` | `GET /api/search`, console search across live PRs, reviews, findings, repositories, and pages |
+| `migrations/`, `migrations-pg/` | D1/SQLite and Postgres migrations generated together by `npm run db:generate` |
+| `web/` | React web console built with Vite into `web/dist` |
+| `selfhost/` | Docker Compose stack (Postgres, Ocra Cloud, Caddy) and backup/upgrade scripts |
+| `test/`, `test-node/`, `test-pg/` | API tests on local D1 in workerd (`@cloudflare/vitest-plugin`), Postgres in PGlite, and Node-specific server tests |
+| `scripts/` | Maintenance scripts (`rewrap-master-key.ts`, `bind-provider-keys.ts`) |
 
-## Commands
+</details>
+
+## Development
+
+Requires the Node.js version specified in `.nvmrc`.
 
 ```sh
 npm ci
@@ -51,11 +120,19 @@ npm run verify          # Biome, knip, types, tests, web/Node/runner builds
 npm run dev             # web build + wrangler dev on http://localhost:8787
 npm run db:generate     # after a schema change: writes SQLite and Postgres migrations
 npm run types           # after a wrangler.jsonc change: regenerates Env
-npm run deploy          # migrations on the remote D1, then the Worker (from a logged-in machine)
+npm run deploy          # migrations on remote D1, then deploy Worker (logged-in machine)
 ```
 
-The engine's `@open-cr-agent/cloud-contract` (schemas, limits, vocabularies, redaction, fixtures) is an exact dependency. A change to a shape is made in the engine and released, then the pin is bumped here; Dependabot offers its minors and patches, never a major.
+The engine's `@open-cr-agent/cloud-contract` (schemas, limits, vocabularies, redaction, fixtures) is an exact dependency. Shape changes are made and released in [Open-CR-Agent](https://github.com/ocrahq/Open-CR-Agent), then bumped here. Vitest majors move together with `@cloudflare/vitest-plugin`.
 
-Vitest majors move together with `@cloudflare/vitest-plugin`, never through a standalone Dependabot update. Node is the version in `.nvmrc`, which CI reads too.
+The public demo and early-access instance at [app.ocracloud.com](https://app.ocracloud.com) runs on Cloudflare Workers; caps in `wrangler.jsonc` are sized for the Workers free plan, and `test/quota-budget.test.ts` checks per-request quota usage against those caps. For team or production usage, self-hosting with Docker Compose is recommended.
 
-Production address: https://app.ocracloud.com (custom domain on the Worker); https://ocra-cloud.majincheng990128.workers.dev stays on for development. Workers free plan: its daily D1 rows and Worker requests are shared by every account, so the caps in `wrangler.jsonc` are sized for it, and `test/quota-budget.test.ts` measures what each request costs and checks that five accounts at every cap use at most half of each quota.
+## Contact
+
+- **Email:** [hello@ocracloud.com](mailto:hello@ocracloud.com)
+- **Issues & feedback:** [GitHub Issues](https://github.com/ocrahq/ocra-cloud/issues)
+- **Documentation:** [ocracloud.com/docs/cloud](https://ocracloud.com/docs/cloud)
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
