@@ -1,5 +1,5 @@
 import Clock from "lucide-react/icons/clock";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useEffect, useRef } from "react";
 import { Status } from "@/components/status";
 import type {
   CodeOwnerGroupView,
@@ -91,10 +91,16 @@ export function useReadiness(
   rev = 0,
 ): PullReadinessView | undefined {
   const q = new URLSearchParams({ ...pull, number: String(pull.number) }).toString();
-  const { data } = useLoad(
+  const { data, reload } = useLoad(
     () => (head ? api<PullReadinessView>(`/pulls/readiness?${q}`) : Promise.resolve(undefined)),
-    [q, head, rev],
+    [q, head],
   );
+  const seen = useRef(rev);
+  useEffect(() => {
+    if (seen.current === rev) return;
+    seen.current = rev;
+    reload();
+  }, [rev, reload]);
   return data;
 }
 
