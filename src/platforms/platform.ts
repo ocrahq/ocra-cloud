@@ -62,6 +62,10 @@ export type TokenAnswer = {
   refresh_token_expires_in?: number;
 };
 
+export type RefreshAnswer =
+  | { outcome: "refreshed"; tokens: TokenAnswer & { access_token: string } }
+  | { outcome: "refused" | "unavailable" };
+
 export interface CodePlatform {
   readonly kind: CodePlatformKind;
   /** The host its repositories live on, as the CLI writes it: `github.com`. */
@@ -73,8 +77,8 @@ export interface CodePlatform {
    * absent where connecting already reaches every repository the user can.
    */
   readonly install?: string;
-  /** A new token pair for a refresh token; null when it was refused. */
-  refresh(refreshToken: string): Promise<TokenAnswer | null>;
+  /** A new token pair, explicit refusal of the grant, or a retryable failure. */
+  refresh(refreshToken: string): Promise<RefreshAnswer>;
   /** The repositories the user reaches; null when the platform refused the token. */
   listRepos(accessToken: string): Promise<RepoListing | null>;
   /** The app's installations the user reaches, where the platform has them; null when refused. */

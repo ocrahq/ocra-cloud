@@ -9,7 +9,7 @@ import type { ChatMessageRow } from "./db/review-chat.js";
 import type { Row } from "./db/scoped.js";
 import { keepsFindings } from "./findings-kept.js";
 import { apiError, jsonBody } from "./http.js";
-import { accessToken } from "./platforms/links.js";
+import { platformAccess } from "./platforms/links.js";
 import { platformsOf } from "./platforms/registry.js";
 import { perMinute } from "./rate.js";
 import { pullOfReview, pullOnPlatform } from "./review-pull.js";
@@ -75,8 +75,8 @@ async function liveChanges(
   if (!on) return null;
   const { platform, pull } = on;
   try {
-    const token = await accessToken(c.var.data, c.env, platform);
-    if (!token) return null;
+    const { token, linked } = await platformAccess(c.var.data, c.env, platform);
+    if (!token) return linked ? "unreachable" : null;
     return (await platform.changes.patches(token, pull.repo, pull.number)) ?? "unreachable";
   } catch {
     return "unreachable";

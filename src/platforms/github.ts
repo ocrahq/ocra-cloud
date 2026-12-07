@@ -25,8 +25,8 @@ import { githubStacks } from "./github-stack.js";
 import { githubThreads } from "./github-threads.js";
 import { githubVersions } from "./github-versions.js";
 import { githubViewed } from "./github-viewed.js";
-import { platformCall } from "./http.js";
-import type { CodePlatform, InstallationListing, PlatformRepo, TokenAnswer } from "./platform.js";
+import { platformCall, platformRefresh } from "./http.js";
+import type { CodePlatform, InstallationListing, PlatformRepo } from "./platform.js";
 
 // GitHub, github.com or a GitHub Enterprise Server, through this
 // deployment's GitHub App: the user's expiring token (8 hours, with a
@@ -74,7 +74,7 @@ export function github(client: GithubClient): CodePlatform {
       ? { install: `${host.url}/apps/${encodeURIComponent(client.slug)}/installations/new` }
       : {}),
     refresh: (refreshToken) =>
-      platformCall<TokenAnswer>(`${host.url}/login/oauth/access_token`, {
+      platformRefresh(`${host.url}/login/oauth/access_token`, {
         method: "POST",
         headers: { accept: "application/json", "content-type": "application/json" },
         body: JSON.stringify({

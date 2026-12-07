@@ -6,7 +6,7 @@ import type { ReviewJobSummary } from "../db/review-jobs.js";
 import { recentRunners } from "../db/review-runners.js";
 import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
-import { accessToken } from "../platforms/links.js";
+import { platformAccess } from "../platforms/links.js";
 import { platformsOf } from "../platforms/registry.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
@@ -128,8 +128,8 @@ export function autoReviewRoute(service: AutoReviewService) {
       const body = c.req.valid("json");
       const platform = platformsOf(c.env, c.req.url).find((p) => p.kind === body.platform);
       if (!platform) return apiError(c, "not_found");
-      const token = await accessToken(c.var.data, c.env, platform);
-      if (!token) return apiError(c, "github_user");
+      const { token, linked } = await platformAccess(c.var.data, c.env, platform);
+      if (!token) return apiError(c, linked ? "upstream_unreachable" : "github_user");
       // GitLab's project hook proves itself with a secret of its own;
       // GitHub's with the App's signature.
       const secret = platform.kind === "gitlab" ? randomToken("ocra_hook_") : undefined;

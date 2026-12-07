@@ -1,14 +1,12 @@
 import type { AppBindings } from "../bindings.js";
-import { callsRefused } from "../calls.js";
 import { decryptWithAny, encryptSecret, type MasterKeys, platformTokenBinding } from "../crypto.js";
 import type { Scoped } from "../db/scoped.js";
 import { masterKeys } from "../keyring.js";
 import type { CodePlatform, LinkedUser, TokenAnswer } from "./platform.js";
 
 // The account's token on each code platform: stored when the user connects
-// it (for GitHub, at sign-in), refreshed when it expires, dropped when it no
-// longer decrypts or the platform refuses the refresh. Never logged, never
-// answered, never exported.
+// it (for GitHub, at sign-in), refreshed when it expires, dropped when
+// the platform refuses its grant. Never logged, answered or exported.
 
 type Tokens = { access: string; refresh?: string };
 type Keys = Pick<AppBindings, "MASTER_KEY" | "MASTER_KEY_PREVIOUS">;
@@ -66,45 +64,53 @@ async function open(keys: MasterKeys, data: Scoped, p: CodePlatform, link: Link)
   }
 }
 
-/**
- * The account's usable access token on the platform, refreshed first when
- * it expired; null when there is none, or it can no longer be used (the
- * link is dropped then).
- */
-export async function accessToken(
+type Access = { token: string; linked: true } | { token: null; linked: boolean };
+
+/** The usable token, and whether a failed refresh left the link intact. */
+export async function platformAccess(
   data: Scoped,
   env: Keys,
   platform: CodePlatform,
   now = Date.now(),
-): Promise<string | null> {
+): Promise<Access> {
   const where = { platform: platform.kind, host: platform.host };
   const keys = masterKeys(env);
-  const drop = async () => {
-    await data.removeWhere("platformLinks", where);
-    return null;
-  };
+  const unlinked = { token: null, linked: false } as const;
   const row = await data.findOne("platformLinks", where);
-  if (!row) return null;
+  if (!row) return unlinked;
   const tokens = await open(keys, data, platform, row);
-  if (!tokens) return drop();
+  if (!tokens) return unlinked;
   if (!row.accessExpiresAt || row.accessExpiresAt.getTime() > now + MARGIN_MS) {
-    return tokens.access;
+    return { token: tokens.access, linked: true };
   }
-  if (!tokens.refresh) return drop();
+  if (!tokens.refresh) return unlinked;
   const answer = await platform.refresh(tokens.refresh);
-  // A refresh the run's call budget refused was never sent: the link stands.
-  if (!answer && callsRefused()) return null;
-  if (!answer?.access_token) {
-    // A refresh token works once: a request running beside this one may
-    // have used it and stored the new pair. Only when nothing changed is
-    // the link dead.
-    const latest = await data.findOne("platformLinks", where);
-    if (latest && latest.ciphertext !== row.ciphertext) {
-      const fresh = await open(keys, data, platform, latest);
-      if (fresh) return fresh.access;
-    }
-    return drop();
+  if (answer.outcome === "refreshed") {
+    await saveToken(data, env, platform, answer.tokens, now);
+    return { token: answer.tokens.access_token, linked: true };
   }
-  await saveToken(data, env, platform, answer, now);
-  return answer.access_token;
+  if (answer.outcome === "refused") {
+    await data.removeWhere("platformLinks", { ...where, ciphertext: row.ciphertext });
+  }
+  // A concurrent refresh can have used this single-use grant and stored the new pair.
+  const latest = await data.findOne("platformLinks", where);
+  if (!latest) return unlinked;
+  if (
+    latest.ciphertext !== row.ciphertext &&
+    (!latest.accessExpiresAt || latest.accessExpiresAt.getTime() > now + MARGIN_MS)
+  ) {
+    const fresh = await open(keys, data, platform, latest);
+    if (fresh) return { token: fresh.access, linked: true };
+  }
+  return { token: null, linked: true };
+}
+
+/** The account's usable access token, refreshed first when it is about to expire. */
+export async function accessToken(
+  data: Scoped,
+  env: Keys,
+  platform: CodePlatform,
+  now?: number,
+): Promise<string | null> {
+  return (await platformAccess(data, env, platform, now)).token;
 }

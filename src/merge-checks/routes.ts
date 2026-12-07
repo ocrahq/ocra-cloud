@@ -2,7 +2,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
-import { accessToken } from "../platforms/links.js";
+import { platformAccess } from "../platforms/links.js";
 import { platformsOf } from "../platforms/registry.js";
 import { pullRef } from "../pull/ref.js";
 import { perMinute } from "../rate.js";
@@ -121,8 +121,8 @@ pullChecksRoute.get("/", perMinute("platform"), async (c) => {
   if (!platform) return apiError(c, "not_found");
   const repo = await c.var.data.mergeChecks.enrolledRepo(kind, platform.host, fullName);
   if (!repo) return c.json({ report: null, postedAt: null } satisfies PullChecksView);
-  const token = await accessToken(c.var.data, c.env, platform);
-  if (!token) return apiError(c, "github_user");
+  const { token, linked } = await platformAccess(c.var.data, c.env, platform);
+  if (!token) return apiError(c, linked ? "upstream_unreachable" : "github_user");
   const evaluated = await evaluatePull(c.var.data, platform, token, repo, number);
   if (!evaluated.report) {
     if (evaluated.reason === "unreachable") return apiError(c, "not_found");

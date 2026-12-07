@@ -12,7 +12,7 @@ import { type Scoped, scoped } from "./db/scoped.js";
 import { reconcileReactions } from "./finding-reactions.js";
 import { errorName, logError } from "./log.js";
 import type { BotTokens } from "./platforms/bot.js";
-import { accessToken } from "./platforms/links.js";
+import { platformAccess } from "./platforms/links.js";
 import type { CodePlatform } from "./platforms/platform.js";
 import type { ReconciledPull } from "./platforms/reconcile.js";
 import { indexReconciled } from "./pull/index/reconcile.js";
@@ -132,8 +132,11 @@ async function reconcileRepo(
   if (!calls.has(tokenCalls)) return { state: "cut" };
   const data = scoped(r.db, repo.accountId);
   const bot = r.bots ? await r.bots.forRepo(repo) : null;
-  const token = bot?.token ?? (await accessToken(data, r.env, platform));
-  if (!token) return { state: "no_token" };
+  const access = bot
+    ? { token: bot.token, linked: true }
+    : await platformAccess(data, r.env, platform);
+  const { token, linked } = access;
+  if (!token) return { state: linked ? "unreachable" : "no_token" };
   const read = platform.reconcile;
   // GitLab may still answer a project's old path: its path is read by id first, within the
   // calls a GitHub token would take. GitHub answers an old one with a redirect, not followed.

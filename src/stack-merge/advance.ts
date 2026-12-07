@@ -8,7 +8,7 @@ import { masterKeys } from "../keyring.js";
 import { errorName, logError } from "../log.js";
 import type { Outbox } from "../notify/notify.js";
 import { tellOwnPullEvent } from "../notify/pull-events.js";
-import { accessToken } from "../platforms/links.js";
+import { platformAccess } from "../platforms/links.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import { type LayerStanding, MAX_STACK, type OpenPull } from "../platforms/stacks.js";
 import { mergeMethodsOf, mergeOne } from "../pull/merge.js";
@@ -192,10 +192,14 @@ class Run {
 
   async steps(): Promise<void> {
     const { platform, runner, data } = this.scope;
-    const token = await accessToken(data, runner.env, platform);
-    if (!token) return this.end("failed", "no_token");
+    const { token, linked } = await platformAccess(data, runner.env, platform);
+    if (!token && !linked) return this.end("failed", "no_token");
     if (this.now.getTime() - this.merge.createdAt.getTime() > STACK_MERGE_TIMEOUT_MS) {
       return this.end("failed", "timed_out");
+    }
+    if (!token) {
+      await this.wait("waiting_platform");
+      return;
     }
     for (let n = 0; n < MAX_STEPS; n++) {
       // Out of calls with more to do: left in progress for the next run.
