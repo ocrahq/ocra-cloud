@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { MenuCheckboxItem, MenuSeparator } from "@/components/ui/menu";
@@ -70,8 +70,14 @@ export function MergeWhenReady(props: {
   const q = new URLSearchParams({ ...props.pull, number: String(props.pull.number) }).toString();
   const { data, reload } = useLoad(
     () => api<MergeWhenReadyView>(`/pulls/merge-when-ready?${q}`),
-    [q, props.head, props.rev],
+    [q, props.head],
   );
+  const seenRev = useRef(props.rev);
+  useEffect(() => {
+    if (seenRev.current === props.rev) return;
+    seenRev.current = props.rev;
+    reload();
+  }, [props.rev, reload]);
   const { method } = props;
   const [local, setLocal] = useState<{
     q: string;
