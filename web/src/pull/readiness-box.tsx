@@ -225,6 +225,22 @@ export function ReadinessBox(props: {
   );
   // A lead row is the next thing to do: it is not put away with requirements that are all met.
   const folded = (data.ready === "met" && !props.lead) || props.compact === true;
+  const body = folded ? (
+    <details key="rows" className="readiness-met">
+      <summary className="subtle small">
+        <span className="fold" aria-hidden="true" />
+        {data.ready === "met"
+          ? `All ${met} requirements met`
+          : `${met} of ${data.items.length} requirements met`}
+      </summary>
+      {rows}
+    </details>
+  ) : (
+    <Fragment key="rows">{rows}</Fragment>
+  );
+  const action = props.action ? <Fragment key="action">{props.action}</Fragment> : null;
+  // Keyed array keeps MergeCard mounted when action moves above the rows on ready === "met".
+  const sections = data.ready === "met" ? [action, body] : [body, action];
   return (
     <section className="card card-pad stack" aria-label="Merge readiness">
       <div className="row-gap checks-head">
@@ -237,21 +253,7 @@ export function ReadinessBox(props: {
           </span>
         )}
       </div>
-      {data.ready === "met" && props.action}
-      {folded ? (
-        <details className="readiness-met">
-          <summary className="subtle small">
-            <span className="fold" aria-hidden="true" />
-            {data.ready === "met"
-              ? `All ${met} requirements met`
-              : `${met} of ${data.items.length} requirements met`}
-          </summary>
-          {rows}
-        </details>
-      ) : (
-        rows
-      )}
-      {data.ready !== "met" && props.action}
+      {sections}
       {props.children}
       {data.otherRules.length > 0 && (
         <span className="subtle small">
