@@ -55,6 +55,22 @@ describe("a report's slots", () => {
       "2026-03-29T01:00:00.000Z",
     );
   });
+
+  it.each([
+    ["Pacific/Auckland", 2, "2026-09-26T14:00:00.000Z"], // 03:00 NZDT, after the gap
+    ["Pacific/Auckland", 2, "2026-04-04T13:00:00.000Z"], // First 02:00, still NZDT
+    ["America/New_York", 2, "2026-03-08T07:00:00.000Z"], // 03:00 EDT, after the gap
+    ["America/New_York", 1, "2026-11-01T05:00:00.000Z"], // First 01:00, still EDT
+    ["America/St_Johns", 1, "2009-03-08T03:31:00.000Z"], // 01:01 NDT, after the gap
+    ["UTC", 2, "2026-09-27T02:00:00.000Z"],
+  ] as const)("resolves %s at hour %i to %s", (timeZone, hour, expected) => {
+    const daily = { cadence: "daily" as const, hour, weekday: null, monthDay: null };
+    const slot = new Date(expected);
+    const before = new Date(slot.getTime() - 1);
+    expect(nextSlotIn(before, daily, timeZone).toISOString()).toBe(expected);
+    expect(lastSlotIn(slot, daily, timeZone).toISOString()).toBe(expected);
+    expect(nextSlotIn(slot, daily, timeZone).getTime() - slot.getTime()).toBeGreaterThan(22 * HOUR);
+  });
 });
 
 describe("a scheduled report's slot", () => {
