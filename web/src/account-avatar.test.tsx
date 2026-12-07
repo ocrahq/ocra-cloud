@@ -1,7 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Me } from "./api.js";
 import { AccountMenu } from "./chrome.js";
+import { forgetRecentPulls, recentPulls, rememberPull } from "./recent-pulls.js";
+import { rememberSignedIn, wasSignedIn } from "./signed-in.js";
 import { ToastProvider } from "./toast.js";
 
 afterEach(() => {
@@ -44,4 +46,31 @@ it("reports a failed sign-out instead of leaving the current page", async () => 
     expect.objectContaining({ method: "POST" }),
   );
   expect(location.href).toBe(current);
+});
+
+it("clears the local session and returns home when sign-out finds it already expired", async () => {
+  vi.stubGlobal("localStorage", window.localStorage);
+  vi.stubGlobal("location", { href: "/reviews" });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ error: "unauthenticated" }, { status: 401 })),
+  );
+  rememberSignedIn(true);
+  rememberPull({ to: "/pull/example", title: "Example pull request", ref: "#1" });
+  try {
+    render(
+      <ToastProvider>
+        <AccountMenu me={me} />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Account: alice" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
+    await waitFor(() => expect(location.href).toBe("/"));
+    expect(wasSignedIn()).toBe(false);
+    expect(recentPulls()).toEqual([]);
+    expect(screen.queryByText(/Could not sign out/)).toBeNull();
+  } finally {
+    rememberSignedIn(false);
+    forgetRecentPulls();
+  }
 });
