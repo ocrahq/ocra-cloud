@@ -1,20 +1,21 @@
 import type { RepoContents, TreeEntry } from "./contents.js";
 import { gitlabHeaders } from "./gitlab-changes.js";
-import { boundedBytes, platformJson, platformRead } from "./http.js";
+import { boundedBytes, platformRead, platformSend } from "./http.js";
 
 type Project = { id: number; path_with_namespace: string; default_branch?: string | null };
 type Branch = { commit: { id: string } };
 type Node = { id: string; path: string; type: string; mode: string };
 
 const PER_PAGE = 100;
-const MAX_HEAD_BYTES = 1024 * 1024;
 /** 50,000 files: past it the tree is reported truncated rather than read on. */
 const MAX_TREE_PAGES = 500;
 const REGULAR = new Set(["100644", "100755"]);
 
 async function readHeadPart<T>(url: string, token: string): Promise<T | "unavailable" | null> {
-  const answer = await platformJson<T>(url, { headers: gitlabHeaders(token) }, MAX_HEAD_BYTES);
-  if (answer?.body != null) return answer.body;
+  const answer = await platformSend<T>(url, { headers: gitlabHeaders(token) });
+  if (answer && answer.status >= 200 && answer.status < 300 && answer.body != null) {
+    return answer.body;
+  }
   if (answer && [400, 401, 403, 404, 410].includes(answer.status)) return null;
   return "unavailable";
 }
