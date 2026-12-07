@@ -40,6 +40,7 @@ pullLines.get("/lines", requireSession(["web"]), perMinute("platform"), async (c
   const { platform, token } = reached;
   const { repo, head, path, from, to } = query.data;
   const where = await platform.contents.head(token, repo);
+  if (where === "unavailable") return apiError(c, "upstream_unreachable");
   if (!where) return apiError(c, "not_found");
   const read = await platform.files.read(
     token,

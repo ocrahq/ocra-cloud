@@ -43,6 +43,7 @@ async function enrolledPull(c: Context<AppEnv>, pull: Pull) {
   if ("refusal" in reached) return { refusal: reached.refusal } as const;
   const { platform, token } = reached;
   const repo = await platform.contents.head(token, pull.repo);
+  if (repo === "unavailable") return { refusal: apiError(c, "upstream_unreachable") } as const;
   const enrolled =
     repo &&
     (await c.var.data.findOne("reviewRepos", {

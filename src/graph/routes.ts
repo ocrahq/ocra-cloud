@@ -97,6 +97,7 @@ export function graphsRoute(service: GraphService) {
     const { token, linked } = await platformAccess(c.var.data, c.env, platform);
     if (!token) return apiError(c, linked ? "upstream_unreachable" : "github_user");
     const head = await platform.contents.head(token, body.fullName);
+    if (head === "unavailable") return apiError(c, "upstream_unreachable");
     if (!head || !COMMIT_ID.test(head.commit)) return apiError(c, "not_found");
     // GitLab's project hook proves itself with a secret of its own;
     // GitHub's with the App's signature.
@@ -156,6 +157,7 @@ export function graphsRoute(service: GraphService) {
     const { token, linked } = await platformAccess(c.var.data, c.env, platform);
     if (!token) return apiError(c, linked ? "upstream_unreachable" : "github_user");
     const head = await platform.contents.head(token, repo.fullName);
+    if (head === "unavailable") return apiError(c, "upstream_unreachable");
     if (!head || head.platformRepoId !== repo.platformRepoId || !COMMIT_ID.test(head.commit)) {
       return apiError(c, "not_found");
     }

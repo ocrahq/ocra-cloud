@@ -15,6 +15,7 @@ export async function reachRepo(c: Context<AppEnv>, ref: RepoRef) {
   const reached = await reach(c, (p: CodePlatform) => p.kind === ref.platform);
   if ("refusal" in reached) return { refusal: reached.refusal } as const;
   const head = await reached.platform.contents.head(reached.token, ref.repo);
+  if (head === "unavailable") return { refusal: apiError(c, "upstream_unreachable") } as const;
   if (!head || !COMMIT_ID.test(head.commit)) return { refusal: apiError(c, "not_found") } as const;
   return { ...reached, head } as const;
 }

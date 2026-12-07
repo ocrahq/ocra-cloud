@@ -16,8 +16,8 @@ export type RepoTree = {
 };
 
 export interface RepoContents {
-  /** null when the account does not reach it, or it has no default branch. */
-  head(token: string, fullName: string): Promise<RepoHead | null>;
+  /** null when the repository cannot be reached or has no branch; "unavailable" for a retryable read. */
+  head(token: string, fullName: string): Promise<RepoHead | "unavailable" | null>;
   /** The commit's regular files; null when the platform refused or failed. */
   tree(
     token: string,

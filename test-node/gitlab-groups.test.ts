@@ -36,6 +36,7 @@ let refusedHooks: Set<number>;
 /** The users' tokens that maintain group 5. */
 let maintainers: Set<string>;
 let calls: string[];
+let readFailures: Map<string, number | "network">;
 
 const project = (id: number, path: string, branch: string | null = "main", ago = 0) =>
   projects.set(id, {
@@ -55,6 +56,7 @@ beforeEach(async () => {
   refusedHooks = new Set();
   maintainers = new Set(["glpat_1", "glpat_2"]);
   calls = [];
+  readFailures = new Map();
   project(10, "acme/api");
   project(20, "acme/web");
   project(30, "acme/tools/cli");
@@ -65,6 +67,9 @@ beforeEach(async () => {
     calls.push(`${req.method} ${url.pathname}`);
     const token = req.headers.get("authorization")?.replace("Bearer ", "") ?? "";
     const path = url.pathname.replace("/api/v4", "");
+    const failure = readFailures.get(path);
+    if (failure === "network") throw new TypeError("network failure");
+    if (failure !== undefined) return new Response(null, { status: failure });
     if (path === "/groups") {
       const listed = maintainers.has(token) ? [{ id: 5, full_path: "acme" }] : [];
       return Response.json(url.searchParams.get("page") === "1" ? listed : []);
@@ -188,6 +193,23 @@ describe("bulk enrollment of GitLab projects", () => {
     expect(hooks.get(10)).toHaveLength(1);
   });
 
+  it("reports a retryable read separately from a missing project in bulk enrollment", async () => {
+    const { auth } = await s.signIn(1);
+    readFailures.set("/projects/10/repository/branches/main", 503);
+    const res = await bulk(auth, {
+      platform: "gitlab",
+      fullNames: ["acme/api", "acme/missing", "acme/web"],
+    });
+    expect(res.status).toBe(200);
+    expect((await res.json()) as BulkEnrollView).toEqual({
+      results: [
+        { fullName: "acme/api", outcome: "refused", reason: "unavailable" },
+        { fullName: "acme/missing", outcome: "refused", reason: "not_found" },
+        expect.objectContaining({ fullName: "acme/web", outcome: "enrolled" }),
+      ],
+    });
+  });
+
   it("refuses more GitLab projects than one request's calls allow, and another account's project", async () => {
     const one = await s.signIn(1);
     const names = Array.from({ length: 11 }, (_, i) => `acme/p${i}`);
@@ -270,6 +292,53 @@ describe("a GitLab group's new projects", () => {
     expect(await sweep()).toBe(1);
     stored = await repos();
     expect(stored.map((r) => r.fullName)).toEqual(["acme/empty"]);
+  });
+
+  it.each([
+    ["/projects/acme%2Fflaky", 503],
+    ["/projects/42/repository/branches/main", 429],
+    ["/projects/42/repository/branches/main", "network"],
+  ] as const)("retries %s after a %s failure without passing it", async (path, failure) => {
+    const one = await s.signIn(1);
+    expect((await toggle(one.auth, "5", { enabled: true })).status).toBe(200);
+    project(41, "acme/first");
+    project(42, "acme/flaky");
+    project(43, "acme/later");
+    readFailures.set(path, failure);
+
+    expect(await sweep()).toBe(1);
+    const [blocked] = await groupRows();
+    expect(blocked?.lastProjectId).toBe(41);
+    expect((await repos()).map((r) => r.fullName)).toEqual(["acme/first"]);
+    expect(await sweep()).toBe(0);
+    expect(calls.filter((c) => c === `GET /api/v4${path}`)).toHaveLength(1);
+
+    readFailures.delete(path);
+    await aDayLater();
+    expect(await sweep()).toBe(1);
+    expect((await repos()).map((r) => r.fullName).sort()).toEqual([
+      "acme/first",
+      "acme/flaky",
+      "acme/later",
+    ]);
+    const [recovered] = await groupRows();
+    expect(recovered?.lastProjectId).toBe(43);
+    expect(calls.filter((c) => c === `GET /api/v4${path}`)).toHaveLength(2);
+  });
+
+  it("passes permanently missing or forbidden projects and enrolls the next one", async () => {
+    const one = await s.signIn(1);
+    expect((await toggle(one.auth, "5", { enabled: true })).status).toBe(200);
+    project(41, "acme/missing");
+    project(42, "acme/forbidden");
+    project(43, "acme/reachable");
+    readFailures.set("/projects/acme%2Fmissing", 404);
+    readFailures.set("/projects/42/repository/branches/main", 403);
+
+    expect(await sweep()).toBe(1);
+    const [group] = await groupRows();
+    expect(group?.lastProjectId).toBe(43);
+    expect((await repos()).map((r) => r.fullName)).toEqual(["acme/reachable"]);
   });
 
   it("go on from where a run's calls ran out", async () => {

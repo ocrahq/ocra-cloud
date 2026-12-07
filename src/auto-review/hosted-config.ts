@@ -91,7 +91,7 @@ export async function readHostedConfig(
   const ignored = { config: {}, ignored: true };
   try {
     const head = await platform.contents.head(token, fullName);
-    if (!head) return ignored;
+    if (!head || head === "unavailable") return ignored;
     const path = REPO_CONFIG_PATHS.config;
     const [read] =
       (await platform.files.read(token, head, head.commit, [path], MAX_REPO_CONFIG_BYTES)) ?? [];
