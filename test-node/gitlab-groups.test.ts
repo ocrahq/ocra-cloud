@@ -37,6 +37,7 @@ let refusedHooks: Set<number>;
 let maintainers: Set<string>;
 let calls: string[];
 let readFailures: Map<string, number | "network">;
+let branchMessages: Map<number, string>;
 
 const project = (id: number, path: string, branch: string | null = "main", ago = 0) =>
   projects.set(id, {
@@ -57,6 +58,7 @@ beforeEach(async () => {
   maintainers = new Set(["glpat_1", "glpat_2"]);
   calls = [];
   readFailures = new Map();
+  branchMessages = new Map();
   project(10, "acme/api");
   project(20, "acme/web");
   project(30, "acme/tools/cli");
@@ -94,8 +96,9 @@ beforeEach(async () => {
         ? Response.json({ id: p.id, path_with_namespace: p.path, default_branch: p.branch })
         : Response.json({ message: "404" }, { status: 404 });
     }
-    if (/^\/projects\/\d+\/repository\/branches\/main$/.test(path)) {
-      return Response.json({ commit: { id: C1 } });
+    const branch = /^\/projects\/(\d+)\/repository\/branches\/main$/.exec(path);
+    if (branch) {
+      return Response.json({ commit: { id: C1, message: branchMessages.get(Number(branch[1])) } });
     }
     const hooked = /^\/projects\/(\d+)\/hooks$/.exec(path)?.[1];
     if (hooked) {
@@ -324,6 +327,19 @@ describe("a GitLab group's new projects", () => {
     const [recovered] = await groupRows();
     expect(recovered?.lastProjectId).toBe(43);
     expect(calls.filter((c) => c === `GET /api/v4${path}`)).toHaveLength(2);
+  });
+
+  it("enrolls a project whose branch response exceeds 1 MiB and advances past it", async () => {
+    const one = await s.signIn(1);
+    expect((await toggle(one.auth, "5", { enabled: true })).status).toBe(200);
+    project(41, "acme/large");
+    project(42, "acme/later");
+    branchMessages.set(41, "x".repeat(1024 * 1024));
+
+    expect(await sweep()).toBe(1);
+    const [group] = await groupRows();
+    expect(group?.lastProjectId).toBe(42);
+    expect((await repos()).map((r) => r.fullName).sort()).toEqual(["acme/large", "acme/later"]);
   });
 
   it("passes permanently missing or forbidden projects and enrolls the next one", async () => {
