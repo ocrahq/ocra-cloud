@@ -5,7 +5,7 @@ import { accountSalt } from "./db/accounts.js";
 import { keepsFindings } from "./findings-kept.js";
 import { apiError } from "./http.js";
 import { rateLimited } from "./platform-limits.js";
-import { accessToken } from "./platforms/links.js";
+import { platformAccess } from "./platforms/links.js";
 import type { CodePlatform, PlatformRepo } from "./platforms/platform.js";
 import { repoHashOf } from "./platforms/platform.js";
 import { platformLimitedUntil } from "./platforms/rate-limit.js";
@@ -55,8 +55,8 @@ async function listAll(c: {
   return Promise.all(
     platformsOf(c.env, c.req.url).map(async (platform): Promise<Listed> => {
       const empty = { platform, repositories: [], more: false };
-      const token = await accessToken(c.var.data, c.env, platform);
-      if (!token) return { ...empty, linked: false, failed: false };
+      const { token, linked } = await platformAccess(c.var.data, c.env, platform);
+      if (!token) return { ...empty, linked, failed: linked };
       const listing = await platform.listRepos(token);
       if (!listing) return { ...empty, linked: true, failed: true };
       return { platform, linked: true, failed: false, ...listing };
@@ -124,8 +124,8 @@ platformsRoute.get("/pulls", requireSession(), perMinute("platform"), timing(), 
       const asks = await teamAsks(c.var.db, c.var.data, platform);
       const indexed = await indexedListing(c.var.db, c.var.data, platform, asks);
       if (indexed) return { platform, head, linked: true, failed: false, asks, ...indexed };
-      const token = await accessToken(c.var.data, c.env, platform);
-      if (!token) return { ...none, linked: false, failed: false };
+      const { token, linked } = await platformAccess(c.var.data, c.env, platform);
+      if (!token) return { ...none, linked, failed: linked };
       const readAt = new Date();
       const listing = await platform.listPulls(token, asks);
       if (!listing) return { ...none, linked: true, failed: true };

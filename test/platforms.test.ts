@@ -1,12 +1,17 @@
 import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "../src/crypto.js";
 import * as schema from "../src/db/schema.js";
+import { scoped } from "../src/db/scoped.js";
+import { accessToken } from "../src/platforms/links.js";
 import { repoHashOf, repoIdentity } from "../src/platforms/platform.js";
-import { resetDb, signIn } from "./helpers.js";
+import { platformsOf } from "../src/platforms/registry.js";
+import { ORIGIN, resetDb, signIn } from "./helpers.js";
 import {
   connectGitlab as connect,
+  GITLAB,
   githubFake,
   SESSION,
   signInWithGithub,
@@ -23,6 +28,7 @@ type Listed = {
     platform: string;
     host: string;
     linked: boolean;
+    failed: boolean;
     repositories: { fullName: string; repoHash: string | null }[];
   }[];
 };
@@ -115,6 +121,129 @@ describe("the GitHub link", () => {
     await db.update(schema.platformLinks).set({ accessExpiresAt: new Date(0) });
     expect(await linked()).toBe(false);
     expect(await db.select().from(schema.platformLinks)).toEqual([]);
+  });
+});
+
+describe.each(["github", "gitlab"] as const)("refreshing the %s link", (platform) => {
+  async function expired(refresh: () => Response | Promise<Response>) {
+    const endpoint =
+      platform === "github"
+        ? "https://github.com/login/oauth/access_token"
+        : `${GITLAB}/oauth/token`;
+    githubFake({
+      async extra(req) {
+        if (req.url !== endpoint) return;
+        const body = (await req.json()) as { grant_type?: string };
+        if (body.grant_type === "refresh_token") return refresh();
+      },
+    });
+    const a = await signInWithGithub();
+    if (platform === "gitlab") {
+      const back = await connect(a);
+      expect((await back("code=c&state=STATE")).status).toBe(302);
+    }
+    const where = eq(schema.platformLinks.platform, platform);
+    await db
+      .update(schema.platformLinks)
+      .set({ accessExpiresAt: new Date(0) })
+      .where(where);
+    const row = async () => (await db.select().from(schema.platformLinks).where(where))[0];
+    const list = async () =>
+      ((await (await a.send("/api/platforms/repos")).json()) as Listed).platforms.find(
+        (p) => p.platform === platform,
+      );
+    return { row, list };
+  }
+
+  const granted = () =>
+    Response.json({
+      access_token: platform === "github" ? "ghu_second" : "glpat_first",
+      refresh_token: "refresh_second",
+      expires_in: 7200,
+    });
+  const refused = () =>
+    platform === "github"
+      ? Response.json({ error: "bad_refresh_token" })
+      : Response.json({ error: "invalid_grant" }, { status: 400 });
+
+  it.each([503, 429, "network"] as const)(
+    "keeps the link after %s and refreshes after recovery",
+    async (failure) => {
+      let down = true;
+      const { row, list } = await expired(() => {
+        if (!down) return granted();
+        if (failure === "network") throw new TypeError("network failure");
+        return new Response(null, { status: failure });
+      });
+      const before = await row();
+      expect(before).toBeDefined();
+      expect(await list()).toMatchObject({ linked: true, failed: true, repositories: [] });
+      expect(await row()).toEqual(before);
+      down = false;
+      expect(await list()).toMatchObject({ linked: true, failed: false });
+      expect((await row())?.ciphertext).not.toBe(before?.ciphertext);
+    },
+  );
+
+  it("removes the link when the provider explicitly refuses its grant", async () => {
+    const { row, list } = await expired(refused);
+    expect(await list()).toMatchObject({ linked: false, failed: false });
+    expect(await row()).toBeUndefined();
+  });
+
+  it("removes the link on a bare 401 from the token endpoint", async () => {
+    const { row, list } = await expired(() => new Response(null, { status: 401 }));
+    expect(await list()).toMatchObject({ linked: false, failed: false });
+    expect(await row()).toBeUndefined();
+  });
+
+  it("keeps the replacement when another refresh succeeds before the refusal arrives", async () => {
+    let start = () => {};
+    const started = new Promise<void>((resolve) => {
+      start = resolve;
+    });
+    let release = (_response: Response) => {};
+    const held = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    const { row, list } = await expired(() => {
+      if (++calls > 1) return granted();
+      start();
+      return held;
+    });
+    const failed = list();
+    await started;
+    try {
+      expect(await list()).toMatchObject({ linked: true, failed: false });
+      const replacement = await row();
+      expect(replacement?.accessExpiresAt?.getTime()).toBeGreaterThan(Date.now());
+      release(refused());
+      expect(await failed).toMatchObject({ linked: true, failed: false });
+      expect(await row()).toEqual(replacement);
+    } finally {
+      release(refused());
+      await failed;
+    }
+  });
+
+  it("does not delete a refresh stored immediately before the failed refresh's delete", async () => {
+    let calls = 0;
+    const { row } = await expired(() => (++calls === 1 ? refused() : granted()));
+    const p = platformsOf(env, ORIGIN).find((p) => p.kind === platform);
+    const link = await row();
+    if (!p || !link) throw new Error("expected an expired link");
+    const data = scoped(db, link.accountId);
+    let replacement: Awaited<ReturnType<typeof row>>;
+    const deleting = vi.spyOn(data, "removeWhere").mockImplementation(async (name, where) => {
+      expect(await accessToken(scoped(db, link.accountId), env, p)).toBe(grantedToken);
+      replacement = await row();
+      return scoped(db, link.accountId).removeWhere(name, where);
+    });
+    const grantedToken = platform === "github" ? "ghu_second" : "glpat_first";
+    expect(await accessToken(data, env, p)).toBe(grantedToken);
+    expect(deleting).toHaveBeenCalledOnce();
+    expect(await row()).toEqual(replacement);
   });
 });
 

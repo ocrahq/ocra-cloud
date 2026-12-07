@@ -23,7 +23,7 @@ import { gitlabSince } from "./gitlab-since.js";
 import { gitlabStacks } from "./gitlab-stack.js";
 import { gitlabThreads } from "./gitlab-threads.js";
 import { gitlabVersions } from "./gitlab-versions.js";
-import { platformCall } from "./http.js";
+import { platformCall, platformRefresh } from "./http.js";
 import type { CodePlatform, LinkedUser, PlatformRepo, TokenAnswer } from "./platform.js";
 import { LOGIN } from "./reviewers.js";
 
@@ -38,13 +38,15 @@ type Project = { id: number; path_with_namespace: string; web_url: string; visib
 
 export type GitlabClient = { url: string; id: string; secret: string };
 
-/** OAuth's token endpoint, for a code (connect) or a refresh token. */
+const grantRequest = (client: GitlabClient, grant: Record<string, string>): RequestInit => ({
+  method: "POST",
+  headers: { accept: "application/json", "content-type": "application/json" },
+  body: JSON.stringify({ client_id: client.id, client_secret: client.secret, ...grant }),
+});
+
+/** OAuth's token endpoint, for a code (connect). */
 export const gitlabToken = (client: GitlabClient, grant: Record<string, string>) =>
-  platformCall<TokenAnswer>(`${client.url}/oauth/token`, {
-    method: "POST",
-    headers: { accept: "application/json", "content-type": "application/json" },
-    body: JSON.stringify({ client_id: client.id, client_secret: client.secret, ...grant }),
-  });
+  platformCall<TokenAnswer>(`${client.url}/oauth/token`, grantRequest(client, grant));
 
 /** The id of the user the token is of; null when GitLab does not say. */
 export async function gitlabUser(url: string, token: string): Promise<LinkedUser | null> {
@@ -64,11 +66,14 @@ export function gitlab(client: GitlabClient, redirectUri: string): CodePlatform 
     host: new URL(client.url).host,
     url: client.url,
     refresh: (refreshToken) =>
-      gitlabToken(client, {
-        grant_type: "refresh_token",
-        refresh_token: refreshToken,
-        redirect_uri: redirectUri,
-      }),
+      platformRefresh(
+        `${client.url}/oauth/token`,
+        grantRequest(client, {
+          grant_type: "refresh_token",
+          refresh_token: refreshToken,
+          redirect_uri: redirectUri,
+        }),
+      ),
     listPulls: (token, teamAsks) => gitlabPulls(client.url, token, teamAsks),
     searchPulls: (token, search, limit) => gitlabSearch(client.url, token, search, limit),
     contents: gitlabContents(client.url),

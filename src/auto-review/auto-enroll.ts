@@ -5,7 +5,7 @@ import { autoEnrollFor } from "../db/auto-enroll.js";
 import type { Db } from "../db/client.js";
 import { reviewRepoFor } from "../db/review-jobs.js";
 import { scoped } from "../db/scoped.js";
-import { accessToken } from "../platforms/links.js";
+import { platformAccess } from "../platforms/links.js";
 import { platformsOf } from "../platforms/registry.js";
 import { enrollRepo, MAX_REVIEW_REPOS } from "./enroll.js";
 
@@ -81,10 +81,10 @@ export async function enrollAdded(
     }
     work.repos = left;
     if (left.length === 0) return;
-    const token = await accessToken(data, env, platform);
+    const { token, linked } = await platformAccess(data, env, platform);
     if (!token) {
       // A link that no longer works enrolls nothing until the user signs in again.
-      if (!callsRefused()) work.repos = [];
+      if (!linked && !callsRefused()) work.repos = [];
       return;
     }
     while (work.repos[0]) {

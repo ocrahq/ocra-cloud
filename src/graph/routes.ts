@@ -6,7 +6,7 @@ import type { BuildSummary } from "../db/graphs.js";
 import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
 import { COMMIT_ID } from "../platforms/contents.js";
-import { accessToken } from "../platforms/links.js";
+import { platformAccess } from "../platforms/links.js";
 import { type CodePlatform, repoIdentity } from "../platforms/platform.js";
 import { platformsOf } from "../platforms/registry.js";
 import { perMinute } from "../rate.js";
@@ -94,8 +94,8 @@ export function graphsRoute(service: GraphService) {
     }
     const platform = platformsOf(c.env, c.req.url).find((p) => p.kind === body.platform);
     if (!platform) return apiError(c, "not_found");
-    const token = await accessToken(c.var.data, c.env, platform);
-    if (!token) return apiError(c, "github_user");
+    const { token, linked } = await platformAccess(c.var.data, c.env, platform);
+    if (!token) return apiError(c, linked ? "upstream_unreachable" : "github_user");
     const head = await platform.contents.head(token, body.fullName);
     if (!head || !COMMIT_ID.test(head.commit)) return apiError(c, "not_found");
     // GitLab's project hook proves itself with a secret of its own;
@@ -153,8 +153,8 @@ export function graphsRoute(service: GraphService) {
       (p) => p.kind === repo.platform && p.host === repo.host,
     );
     if (!platform) return apiError(c, "not_found");
-    const token = await accessToken(c.var.data, c.env, platform);
-    if (!token) return apiError(c, "github_user");
+    const { token, linked } = await platformAccess(c.var.data, c.env, platform);
+    if (!token) return apiError(c, linked ? "upstream_unreachable" : "github_user");
     const head = await platform.contents.head(token, repo.fullName);
     if (!head || head.platformRepoId !== repo.platformRepoId || !COMMIT_ID.test(head.commit)) {
       return apiError(c, "not_found");

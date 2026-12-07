@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { apiError } from "../http.js";
-import { accessToken } from "../platforms/links.js";
+import { platformAccess } from "../platforms/links.js";
 import { platformsOf } from "../platforms/registry.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
@@ -26,15 +26,15 @@ export function impactRoute(parse: GraphParser) {
       (p) => p.kind === repo.platform && p.host === repo.host,
     );
     if (!platform) return apiError(c, "not_found");
-    const [token, stored] = await Promise.all([
-      accessToken(c.var.data, c.env, platform),
+    const [{ token, linked }, stored] = await Promise.all([
+      platformAccess(c.var.data, c.env, platform),
       c.var.data.graphs.newestGraph(repo.id),
     ]);
     // A remote runner keeps what a review found when this host cannot work it out.
     if (!token || !stored) {
       const kept = await c.var.data.graphs.keptImpact(repo.id, pull.data);
       if (kept) return c.body(kept, 200, { "content-type": "application/json" });
-      if (!token) return apiError(c, "github_user");
+      if (!token) return apiError(c, linked ? "upstream_unreachable" : "github_user");
     }
     const [changes, builds] = await Promise.all([
       platform.changes.changes(token, repo.fullName, pull.data),

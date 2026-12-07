@@ -3,7 +3,7 @@ import { z } from "zod";
 import { audit } from "../audit.js";
 import type { Row } from "../db/scoped.js";
 import { apiError, jsonBody } from "../http.js";
-import { accessToken } from "../platforms/links.js";
+import { platformAccess } from "../platforms/links.js";
 import { platformsOf } from "../platforms/registry.js";
 import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
@@ -96,8 +96,8 @@ export function enrollRoute(repoView: RepoView) {
       const body = c.req.valid("json");
       const platform = platformsOf(c.env, c.req.url).find((p) => p.kind === body.platform);
       if (!platform) return apiError(c, "not_found");
-      const token = await accessToken(c.var.data, c.env, platform);
-      if (!token) return apiError(c, "github_user");
+      const { token, linked } = await platformAccess(c.var.data, c.env, platform);
+      if (!token) return apiError(c, linked ? "upstream_unreachable" : "github_user");
       const names = body.fullNames.filter(
         (n, i) => body.fullNames.findIndex((m) => m.toLowerCase() === n.toLowerCase()) === i,
       );
@@ -130,8 +130,8 @@ export function enrollRoute(repoView: RepoView) {
   route.get("/installations", requireSession(), async (c) => {
     const platform = platformsOf(c.env, c.req.url).find((p) => p.kind === "github");
     if (!platform?.installations) return apiError(c, "not_found");
-    const token = await accessToken(c.var.data, c.env, platform);
-    if (!token) return apiError(c, "github_user");
+    const { token, linked } = await platformAccess(c.var.data, c.env, platform);
+    if (!token) return apiError(c, linked ? "upstream_unreachable" : "github_user");
     const listed = await platform.installations(token);
     if (!listed) return apiError(c, "github_user");
     const rows = await c.var.data.find("autoEnrollInstallations", { host: platform.host }, 100);
@@ -167,8 +167,8 @@ export function enrollRoute(repoView: RepoView) {
         return c.json(installationView(id, row?.owner ?? "", undefined));
       }
       // Only an installation the user reaches: GitHub lists it to their token.
-      const token = await accessToken(c.var.data, c.env, platform);
-      if (!token) return apiError(c, "github_user");
+      const { token, linked } = await platformAccess(c.var.data, c.env, platform);
+      if (!token) return apiError(c, linked ? "upstream_unreachable" : "github_user");
       const listed = await platform.installations(token);
       if (!listed) return apiError(c, "github_user");
       const installation = listed.installations.find((i) => i.id === id);

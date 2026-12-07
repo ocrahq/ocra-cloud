@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { StoredSearch } from "./db/search.js";
 import { keepsFindings } from "./findings-kept.js";
-import { accessToken } from "./platforms/links.js";
+import { platformAccess } from "./platforms/links.js";
 import type { CodePlatform } from "./platforms/platform.js";
 import { type ListedPull, MAX_SEARCHED, type PullSearch } from "./platforms/pulls.js";
 import { platformsOf } from "./platforms/registry.js";
@@ -96,8 +96,8 @@ export function searchRoute(features: { autoReview: boolean; codeGraphs: boolean
     const pulls = Promise.all(
       platformsOf(c.env, c.req.url).map(async (platform): Promise<SearchPlatformPulls> => {
         const head = { platform: platform.kind, host: platform.host };
-        const token = await accessToken(data, c.env, platform);
-        if (!token) return { ...head, linked: false, error: null, results: [] };
+        const { token, linked } = await platformAccess(data, c.env, platform);
+        if (!token) return { ...head, linked, error: linked ? "unavailable" : null, results: [] };
         const found = await within(
           platform.searchPulls(token, search, Math.min(limit, MAX_SEARCHED)),
           PLATFORM_WAIT_MS,

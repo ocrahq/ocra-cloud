@@ -1,6 +1,7 @@
 import { outboundFetch } from "../calls.js";
 import { deadline } from "../deadline.js";
 import { type CacheOptions, cachedFetch } from "./answer-cache.js";
+import type { RefreshAnswer, TokenAnswer } from "./platform.js";
 import { notePlatformLimit } from "./rate-limit.js";
 
 const TIMEOUT_MS = 10_000;
@@ -49,6 +50,35 @@ export async function platformRead<T>(
 /** A platform call's JSON answer; null when it failed, was refused or took too long. */
 export const platformCall = <T>(url: string, init: RequestInit = {}): Promise<T | null> =>
   platformRead(url, init, (res) => res.json() as Promise<T>);
+
+export async function platformRefresh(url: string, init: RequestInit): Promise<RefreshAnswer> {
+  const clock = deadline(TIMEOUT_MS);
+  try {
+    const res = await send(url, { ...init, signal: clock.signal });
+    if (res.ok || res.status === 400 || res.status === 401) {
+      const bytes = await boundedBytes(res, 16_384);
+      clock.signal.throwIfAborted();
+      if (!bytes) return { outcome: "unavailable" };
+      const text = new TextDecoder().decode(bytes);
+      if (!res.ok && !text.trim()) return { outcome: "refused" };
+      const body = JSON.parse(text) as (TokenAnswer & { error?: unknown }) | null;
+      if (body?.error === "invalid_grant" || body?.error === "bad_refresh_token") {
+        return { outcome: "refused" };
+      }
+      const access = body?.access_token;
+      if (res.ok && !body?.error && typeof access === "string" && access) {
+        return { outcome: "refreshed", tokens: { ...body, access_token: access } };
+      }
+    } else {
+      await res.body?.cancel().catch(() => {});
+    }
+  } catch {
+    return { outcome: "unavailable" };
+  } finally {
+    clock.clear();
+  }
+  return { outcome: "unavailable" };
+}
 
 /** The answer's bytes, or null past `max`: the stream is cancelled as soon as it passes. */
 export async function boundedBytes(res: Response, max: number): Promise<Uint8Array | null> {

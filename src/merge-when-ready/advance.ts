@@ -8,7 +8,7 @@ import { errorName, logError } from "../log.js";
 import { evaluatePull, headReview } from "../merge-checks/run.js";
 import type { Outbox } from "../notify/notify.js";
 import { tellOwnPullEvent } from "../notify/pull-events.js";
-import { accessToken } from "../platforms/links.js";
+import { platformAccess } from "../platforms/links.js";
 import type { CodePlatform } from "../platforms/platform.js";
 import { mergeMethodsOf, mergeOne } from "../pull/merge.js";
 import type { MergeIntentReason, MergeIntentState } from "../shared/index.js";
@@ -120,9 +120,10 @@ export async function advance(
   const moved = async (head: string) =>
     intent.keepOnPush ? wait("waiting_platform", head) : end("disarmed", "head_moved");
   try {
-    const token = await accessToken(data, scope.runner.env, platform);
+    const { token, linked } = await platformAccess(data, scope.runner.env, platform);
     if (!token) {
-      await end("failed", "no_token");
+      if (linked) await wait("unreachable");
+      else await end("failed", "no_token");
     } else {
       const pull = await platform.autoMerge.readiness(token, intent.fullName, intent.number);
       if (!pull) await wait("unreachable");

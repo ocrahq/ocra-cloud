@@ -28,6 +28,7 @@ The web console (`web/src/`) is its own program: it sees the server only through
 | `src/platforms/` imports, outside itself, only `src/shared/`, the settings type (`src/bindings.ts`), a few leaves, and `Scoped` as a type | `test/layers.test.ts` |
 | `src/shared/` imports only itself and the contract's types; the web imports `src/` only from there | `test/shared-boundary.test.ts` |
 | A git object id's shape (`COMMIT_ID`) and a bot account's login (`isBot`, `isBotLogin`) are spelled once, in `src/platforms/` | `test/layers.test.ts` |
+| OAuth refresh deletes a platform link only when the provider explicitly refuses the stored grant, and only if that grant is still current | `test/platforms.test.ts` |
 | No import cycle between files | Biome `noImportCycles` |
 | Request bodies are read by `jsonBody(schema)` alone | `test/boundary.test.ts` |
 | Hosted review runners report structured answers and failure codes, never raw subprocess diagnostics; the server discards legacy runner stderr | `test-node/fix-loop-runner.test.ts` |
