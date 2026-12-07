@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import type { Assignment } from "../auto-review/work.js";
-import { blobIdOf, CODE_LINES, impactOf, pullView, withCode } from "../graph/impact.js";
+import { impactOf, pullView } from "../graph/impact.js";
 import { logError } from "../log.js";
 import { githubChanges } from "../platforms/github-changes.js";
 import { githubHost } from "../platforms/github-host.js";
@@ -8,7 +8,7 @@ import { gitlabChanges } from "../platforms/gitlab-changes.js";
 import type { ImpactView } from "../shared/index.js";
 import { engineGraphParser } from "./engine-graph.js";
 import { errorDetail } from "./error-detail.js";
-import { blobOf, type Clone, localGraph } from "./local-graph.js";
+import { type Clone, localGraph } from "./local-graph.js";
 
 // A hosted review's code graph: the one its server keeps of the repository,
 // brought up to the clone's head on this machine and given to the CLI
@@ -97,11 +97,6 @@ export async function keepReviewImpact(
     if (!graph) return;
     const head = await atHead(clone, written, changes.head, signal);
     const impact = impactOf(graph, changes.files, head);
-    const symbols = await withCode(impact.symbols, CODE_LINES, async (path) => {
-      const blobId = blobIdOf(graph, path);
-      const bytes = blobId && (await blobOf(clone, blobId, signal));
-      return bytes ? new TextDecoder().decode(bytes).split("\n") : undefined;
-    });
     await graphs.keepImpact(work.accountId, at.repoId, at.pull, {
       pull: pullView(changes),
       graph: {
@@ -111,7 +106,7 @@ export async function keepReviewImpact(
         files: read.files,
       },
       build: null,
-      symbols,
+      symbols: impact.symbols,
       more: impact.more,
     });
   } catch (e) {

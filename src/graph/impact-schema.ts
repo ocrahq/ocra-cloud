@@ -17,7 +17,11 @@ const use = z.object({
   path,
   line,
   within: name.nullable(),
-  code: z.string().max(240).nullable(),
+  code: z
+    .string()
+    .max(240)
+    .nullable()
+    .transform(() => null),
 });
 
 const symbol = z.object({

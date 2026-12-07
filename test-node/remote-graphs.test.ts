@@ -289,11 +289,45 @@ describe("a hosted review of a repository whose graph is kept", () => {
         change: "body",
         useCount: 2,
         uses: [
-          { path: "src/cart.ts", line: 1, code: 'import { price } from "./price";' },
-          { path: "src/cart.ts", line: 3, within: "cart" },
+          { path: "src/cart.ts", line: 1, code: null },
+          { path: "src/cart.ts", line: 3, within: "cart", code: null },
         ],
       },
     ]);
+  });
+
+  it("does not store source snippets submitted by an older runner", async () => {
+    const graphRepoId = await keep(await repo.commit({ "src/price.ts": PRICE }));
+    const response = await asRunner("graphs/impacts", {
+      accountId,
+      graphRepoId,
+      number: 7,
+      view: {
+        pull: { base: C1, head: C2, files: 1, truncated: false, unread: 0 },
+        graph: null,
+        build: null,
+        symbols: [
+          {
+            name: "price",
+            kind: "function",
+            path: "src/price.ts",
+            startLine: 1,
+            endLine: 3,
+            change: "body",
+            lines: [],
+            useCount: 1,
+            fileCount: 1,
+            uses: [{ path: "src/cart.ts", line: 3, within: "cart", code: "privatePricingRule();" }],
+          },
+        ],
+        more: 0,
+      },
+    });
+    expect(response.status).toBe(200);
+    expect(await impactOf(graphRepoId)).toMatchObject({
+      symbols: [{ uses: [{ code: null }] }],
+    });
+    expect(await data().graphs.keptImpact(graphRepoId, 7)).not.toContain("privatePricingRule");
   });
 
   it("reads a pull request's impact from the graph of its base, not of the branch's head", async () => {
