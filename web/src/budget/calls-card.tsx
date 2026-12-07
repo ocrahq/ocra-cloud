@@ -22,6 +22,7 @@ export function CallsCard(props: { budget: Budget; onSaved: () => void }) {
   const used = limit > 0 ? Math.min(budget.callsToday / limit, 1) : 1;
   const shown = draft ?? draftOf(budget.dailyCalls);
   const read = (text: string) => {
+    if (!/^[0-9]+$/.test(text.trim())) return undefined;
     const n = Number(text);
     return Number.isInteger(n) && n >= 1 && n <= budget.maxDailyCalls ? n : undefined;
   };

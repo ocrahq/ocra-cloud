@@ -88,6 +88,14 @@ describe("the connected platforms", () => {
     expect(choose.getAttribute("href")).toBe(install);
     expect(screen.getByText(/not installed on any repository/)).toBeTruthy();
   });
+
+  it("explains how to see projects when connected GitLab has none", async () => {
+    serve([platform({ platform: "gitlab", host: "gitlab.example.com", linked: true })], []);
+    render(<Repositories me={ME} />);
+    expect(await screen.findByText(/No GitLab projects found. Join a project/)).toBeTruthy();
+    expect(screen.queryByText(/not installed on any repository/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Choose repositories" })).toBeNull();
+  });
 });
 
 describe("a reviewed repository", () => {
