@@ -10,7 +10,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { api, type Me, why } from "./api.js";
+import { ApiError, api, type Me, why } from "./api.js";
 import { clearCache } from "./cache.js";
 import { OcraLogo } from "./eyes.js";
 import { useInstance } from "./instance.js";
@@ -62,8 +62,10 @@ export function useSignOut() {
     try {
       await api("/auth/logout", { method: "POST" });
     } catch (error) {
-      toast(`Could not sign out: ${why(error)}.`, "error");
-      return;
+      if (!(error instanceof ApiError && error.status === 401)) {
+        toast(`Could not sign out: ${why(error)}.`, "error");
+        return;
+      }
     }
     rememberSignedIn(false);
     await clearCache();
