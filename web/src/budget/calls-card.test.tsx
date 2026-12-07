@@ -62,4 +62,16 @@ describe("the daily calls card", () => {
     expect(screen.getByText("500").parentElement?.textContent).toBe("500 of 20,000 calls today");
     expect(screen.getByText("Your limit is off; this server stops at 20,000.")).toBeTruthy();
   });
+
+  it.each(["0x10", "1e3", "10.0", "+10"])(
+    "rejects %s as a non-decimal integer spelling",
+    (value) => {
+      const sent = serve();
+      render(<CallsCard budget={budget()} onSaved={() => {}} />);
+      fireEvent.change(screen.getByLabelText("Daily limit"), { target: { value } });
+      const save = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+      expect(save.disabled).toBe(true);
+      expect(sent).toEqual([]);
+    },
+  );
 });

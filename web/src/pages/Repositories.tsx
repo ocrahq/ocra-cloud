@@ -306,7 +306,9 @@ function PlatformState(props: { p: PlatformRepos["platforms"][number] }) {
       </p>
     );
   if (p.repositories.length === 0)
-    return (
+    return p.platform === "gitlab" ? (
+      <p className="subtle small m-0">No GitLab projects found. Join a project to see it here.</p>
+    ) : (
       <p className="subtle small m-0">
         The ocra Cloud app is not installed on any repository you can reach. Choose the repositories
         it may read, and they show up here when you come back.
