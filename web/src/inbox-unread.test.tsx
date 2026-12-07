@@ -210,6 +210,26 @@ describe("the inbox's unread marks", () => {
     );
   });
 
+  it("does not send a queued unread mark after the pull is opened", async () => {
+    let finishFirst = () => {};
+    const first = new Promise<Response>((resolve) => {
+      finishFirst = () => resolve(Response.json({ changed: 1 }));
+    });
+    const sent = await show(false, (mark) => (mark.read ? first : success(mark)));
+    await click("Mark #1 read");
+    await click("Mark #1 unread");
+    expect(sent.map((mark) => mark.read)).toEqual([true]);
+    expect(unreadNumbers()).toContain("#1");
+
+    const url = location.href;
+    await act(() => void fireEvent.click(screen.getByText("Change 1")));
+    history.replaceState(null, "", url);
+    expect(unreadNumbers()).not.toContain("#1");
+
+    await act(async () => finishFirst());
+    expect(sent.map((mark) => mark.read)).toEqual([true]);
+  });
+
   it("reloads server state when only part of a bulk request was applied", async () => {
     let partial = false;
     await show(
