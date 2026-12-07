@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { decodeSegment } from "../router.js";
 
 const PREFIX = "#finding-";
 
@@ -15,7 +16,8 @@ export const findingAnchor = (finding: string): string => `finding-${finding}`;
 export function useFindingTarget(ready: boolean): void {
   useEffect(() => {
     if (!ready || !location.hash.startsWith(PREFIX)) return;
-    const id = decodeURIComponent(location.hash.slice(PREFIX.length));
+    const id = decodeSegment(location.hash.slice(PREFIX.length));
+    if (!id) return;
     const row = document.getElementById(findingAnchor(id));
     if (!row) return;
     row.scrollIntoView({ block: "start" });

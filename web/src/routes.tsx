@@ -6,6 +6,7 @@ import { NextSetupStep } from "./first-run/step-action.js";
 import { isLazyPage, lazyPage } from "./lazy-page.js";
 import { Inbox } from "./pages/Inbox.js";
 import { pullReads } from "./pull/reads.js";
+import { decodeSegment } from "./router.js";
 import { loadProviders } from "./ui.js";
 
 // Every page but the inbox, the first one, loads on demand: hovering a link
@@ -379,15 +380,6 @@ function spread(pattern: string[], parts: string[]): [string, string][] | null {
   });
 }
 
-/** A path segment, or null when it is not valid percent-encoding. */
-function decode(segment: string): string | null {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return null;
-  }
-}
-
 /**
  * The route a path shows, with its params; undefined is a 404, as is a page
  * not shown for whoever is signed in (`me`), so its address does not render
@@ -401,7 +393,7 @@ export function matchRoute(path: string, me?: Me): { route: Route; params: strin
     const params: string[] = [];
     const fits = segments.every(([p, part]) => {
       if (!p.startsWith(":")) return p === part;
-      const value = decode(part);
+      const value = decodeSegment(part);
       if (!value) return false;
       params.push(value);
       return true;

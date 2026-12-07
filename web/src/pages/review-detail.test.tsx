@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearCache } from "../cache.js";
+import { ErrorBoundary } from "../page-error.js";
 import { ReviewDetail } from "./ReviewDetail.js";
 import { PlatformThread } from "./review-finding.js";
 
@@ -42,6 +43,25 @@ function serve(learnings: string[] | null) {
 }
 
 describe("a review's properties", () => {
+  it("ignores a malformed finding fragment and still shows the review", async () => {
+    serve([]);
+    const previousUrl = location.href;
+    history.replaceState(null, "", "/reviews/r1#finding-%");
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      render(
+        <ErrorBoundary>
+          <ReviewDetail id="r1" graphs={false} />
+        </ErrorBoundary>,
+      );
+      expect(await screen.findByRole("heading", { name: "Review of abcd1234" })).toBeTruthy();
+      expect(screen.queryByText("This page could not be shown")).toBeNull();
+    } finally {
+      history.replaceState(null, "", previousUrl);
+      consoleError.mockRestore();
+    }
+  });
+
   it("name the learnings its reviewers were given", async () => {
     serve(["refund-cap", "ledger-order"]);
     render(<ReviewDetail id="r1" graphs={false} />);
