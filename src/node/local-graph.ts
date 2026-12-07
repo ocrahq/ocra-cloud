@@ -82,7 +82,7 @@ export async function localGraph(
 }
 
 /** A blob's bytes; undefined when it cannot be read or is over the size a graph reads. */
-export const blobOf = (
+const blobOf = (
   clone: Clone,
   blobId: string,
   signal: AbortSignal,
