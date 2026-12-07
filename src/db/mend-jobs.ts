@@ -172,7 +172,7 @@ export function accountMendJobs(db: Db, accountId: string) {
         await db
           .update(j)
           .set({ checksHead: null })
-          .where(and(own, eq(j.id, first.id)));
+          .where(and(own, eq(j.id, first.id), eq(j.checksHead, head)));
         return false;
       }
       await queue(of.reviewRepoId, of.number, at, { checks: true });
