@@ -32,7 +32,6 @@ import Terminal from "lucide-react/icons/terminal";
 import UserRound from "lucide-react/icons/user-round";
 import Zap from "lucide-react/icons/zap";
 import type { Me } from "./api.js";
-import { signOut } from "./chrome.js";
 import type { CommandSection } from "./command-menu.js";
 import { type Place, placeGroups, placeHome, placeTabs, type Route } from "./routes.js";
 import { GO_TO } from "./shortcuts/global-keys.js";
@@ -106,6 +105,7 @@ export function commandSections(
   me: Me,
   showShortcuts: () => void,
   theme: ThemeChoice,
+  signOut: () => void,
 ): CommandSection[] {
   const entries = (within: string, routes: { path: string; tab: string }[], icon?: LucideIcon) =>
     routes.map((r) => ({

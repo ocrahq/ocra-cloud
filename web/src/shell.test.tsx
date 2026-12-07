@@ -4,6 +4,7 @@ import type { Me } from "./api.js";
 import { forgetRecentPulls, recentPulls, rememberPull } from "./recent-pulls.js";
 import { matchRoute } from "./routes.js";
 import { Frame, routeTitle } from "./shell.js";
+import { ToastProvider } from "./toast.js";
 import { PageHead } from "./ui.js";
 
 const me: Me = {
@@ -71,6 +72,32 @@ describe("command menu", () => {
     fireEvent.click(usage);
     expect(location.pathname).toBe("/usage");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("reports a failed sign-out without navigating away", async () => {
+    history.replaceState(null, "", "/reviews");
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (url) =>
+        String(url).endsWith("/auth/logout")
+          ? Response.json({ error: "internal" }, { status: 503 })
+          : Response.json({ error: "not_found" }, { status: 404 }),
+      );
+    render(
+      <ToastProvider>
+        <Frame me={me} route={matchRoute("/reviews")?.route} path="/reviews">
+          <p>page</p>
+        </Frame>
+      </ToastProvider>,
+    );
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    fireEvent.click(await screen.findByRole("option", { name: "Sign out" }));
+    expect(await screen.findByText(/Could not sign out/)).toBeTruthy();
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/auth/logout",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(location.pathname).toBe("/reviews");
   });
 });
 

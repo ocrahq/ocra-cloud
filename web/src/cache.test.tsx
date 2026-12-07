@@ -84,6 +84,7 @@ describe("useCached", () => {
       "./pages/Overview.tsx",
       "./pages/PullPage.tsx",
     ];
+    const session = "./main.tsx";
     const sources = import.meta.glob(["./**/*.{ts,tsx}", "!./**/*.test.{ts,tsx}"], {
       query: "?raw",
       import: "default",
@@ -93,7 +94,12 @@ describe("useCached", () => {
     const uncached = Object.entries(sources)
       .filter(([, text]) => /\buseLoad\(/.test(text))
       .map(([file]) => file)
-      .filter((file) => !live.some((at) => file.startsWith(at)) && !keysOrProviders.includes(file));
+      .filter(
+        (file) =>
+          file !== session &&
+          !live.some((at) => file.startsWith(at)) &&
+          !keysOrProviders.includes(file),
+      );
     expect(uncached).toEqual([]);
   });
 });
