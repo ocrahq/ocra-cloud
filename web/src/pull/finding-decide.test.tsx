@@ -130,3 +130,23 @@ it("cancels a dismissal with Escape", async () => {
   expect(screen.queryByRole("combobox", { name: "Why dismiss it" })).toBeNull();
   expect(screen.getByRole("button", { name: "Mark fixed" })).toBeTruthy();
 });
+
+it("refreshes merge readiness when a finding is decided", async () => {
+  let readinessCalls = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url === "/api/findings/decide") return done();
+      if (url.startsWith("/api/pulls/readiness")) readinessCalls += 1;
+      const read = Object.entries(READS).find(([path]) => url.startsWith(path));
+      return Response.json(read ? read[1] : {});
+    }),
+  );
+  render(
+    <ToastProvider>
+      <PullPage platform="github" repo="octo/api" number="7" />
+    </ToastProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Mark fixed" }));
+  await waitFor(() => expect(readinessCalls).toBeGreaterThanOrEqual(2));
+});

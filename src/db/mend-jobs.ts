@@ -78,6 +78,7 @@ export function accountMendJobs(db: Db, accountId: string) {
           state: idle(j.state, sql`'queued'`),
           attempts: idle(j.attempts, sql`0`),
           notBefore: idle(j.notBefore, sql`${at.getTime()}`),
+          createdAt: idle(j.createdAt, sql`${at.getTime()}`),
           error: idle(j.error, sql`NULL`),
           finishedAt: idle(j.finishedAt, sql`NULL`),
         },
@@ -98,13 +99,7 @@ export function accountMendJobs(db: Db, accountId: string) {
       .then(first);
 
   return {
-    /**
-     * Asks the pull request's loop to fix these findings and queues its
-     * next round at `at`, each counted against the account's `cap` a day; a
-     * finding that waits already, or that a round fixed or closed, is left
-     * as it is and not counted. How many now wait that did not, and whether
-     * the day's requests ran out before all were asked.
-     */
+    /** Asks the loop to fix these findings and queues its next round at `at`, counted against `cap`. */
     async request(
       pull: { reviewRepoId: string; number: number },
       wanted: readonly { findingId: string; fingerprint: string }[],
@@ -148,12 +143,7 @@ export function accountMendJobs(db: Db, accountId: string) {
       if (asked.length > 0) await queue(pull.reviewRepoId, pull.number, at);
       return { queued: asked.length, limited };
     },
-    /**
-     * Queues the pull request's next round at `at` to work on the failed
-     * checks of `head`, once per head however many of its checks fail,
-     * counted against the account's `cap` a day as a request is. Whether
-     * it queued one.
-     */
+    /** Queues the next round at `at` for failed checks of `head` (once per head), counted against `cap`. */
     async askChecks(
       pull: { reviewRepoId: string; number: number; head: string },
       cap: number,
@@ -161,7 +151,7 @@ export function accountMendJobs(db: Db, accountId: string) {
       now: Date,
     ): Promise<boolean> {
       const { head, ...of } = pull;
-      const first = await db
+      const [first] = await db
         .insert(j)
         .values({
           id: crypto.randomUUID(),
@@ -177,16 +167,18 @@ export function accountMendJobs(db: Db, accountId: string) {
           setWhere: sql`${own} AND (${j.checksHead} IS NULL OR ${j.checksHead} <> ${head})`,
         })
         .returning({ id: j.id });
-      if (first.length === 0) return false;
-      if (!(await countOne(db, accountId, "fix_requests", cap, now))) return false;
+      if (!first) return false;
+      if (!(await countOne(db, accountId, "fix_requests", cap, now))) {
+        await db
+          .update(j)
+          .set({ checksHead: null })
+          .where(and(own, eq(j.id, first.id)));
+        return false;
+      }
       await queue(of.reviewRepoId, of.number, at, { checks: true });
       return true;
     },
-    /**
-     * Queues the pull request's next round at `at` to resolve its merge
-     * conflicts, because a person asked: once while that waits, counted
-     * against the account's `cap` a day as a request is.
-     */
+    /** Queues the next round at `at` to resolve merge conflicts, counted against `cap`. */
     async askConflicts(
       pull: { reviewRepoId: string; number: number },
       suggest: boolean,
@@ -221,12 +213,7 @@ export function accountMendJobs(db: Db, accountId: string) {
       await queue(pull.reviewRepoId, pull.number, at, { conflicts: true, suggest });
       return "queued";
     },
-    /**
-     * Stops the pull request's loop (`@ocra-cloud stop`): a round that waits ends
-     * now and its findings are put off (`stopped`); a round under way
-     * finishes and commits what it fixed, and none runs after it
-     * (`stopping`); `idle` when none waits or runs. Asking again runs it.
-     */
+    /** Stops the loop (`@ocra-cloud stop`): ends queued work now or lets a running round finish last. */
     async stop(
       reviewRepoId: string,
       number: number,
@@ -337,14 +324,7 @@ export function accountMendJobs(db: Db, accountId: string) {
         .limit(limit)
         .then((rows) => rows.map((r) => r.finding));
     },
-    /**
-     * Records how the round ended, only while it is still the run that
-     * claimed it, and what became of each finding it was given: one the
-     * round put off while it committed others keeps waiting, and so the
-     * loop is queued again, as it is for a request made during the round.
-     * The ids of the findings its commit fixed; undefined when the round
-     * was not this run's to record.
-     */
+    /** Records a round's end and item outcomes, re-queuing unless stopped; returns fixed finding ids. */
     async finish(
       id: string,
       attempts: number,
@@ -359,9 +339,9 @@ export function accountMendJobs(db: Db, accountId: string) {
           commitSha: round.commitSha,
           loop: round.loop,
           // Asked again during the round: the next one reads the checks anew.
-          checks: sql`CASE WHEN ${j.again} THEN ${j.checks} ELSE 0 END`,
-          conflicts: sql`CASE WHEN ${j.again} THEN ${j.conflicts} ELSE 0 END`,
-          suggest: sql`CASE WHEN ${j.again} THEN ${j.suggest} ELSE 0 END`,
+          checks: sql`CASE WHEN ${j.again} = 1 THEN ${j.checks} ELSE 0 END`,
+          conflicts: sql`CASE WHEN ${j.again} = 1 THEN ${j.conflicts} ELSE 0 END`,
+          suggest: sql`CASE WHEN ${j.again} = 1 THEN ${j.suggest} ELSE 0 END`,
           checkItems: round.items.flatMap(({ check, outcome, reason, cause }) =>
             check ? [{ check, outcome, reason, cause }] : [],
           ),
@@ -396,7 +376,14 @@ export function accountMendJobs(db: Db, accountId: string) {
       }
       await db
         .update(j)
-        .set({ state: "queued", again: false, attempts: 0, notBefore: null, finishedAt: null })
+        .set({
+          state: "queued",
+          again: false,
+          attempts: 0,
+          notBefore: null,
+          finishedAt: null,
+          createdAt: now,
+        })
         .where(
           and(
             own,
@@ -408,6 +395,11 @@ export function accountMendJobs(db: Db, accountId: string) {
             ),
           ),
         );
+      // If stop() ran during the last round and nothing re-queued for the runner to stop, settle as stopped.
+      await db
+        .update(j)
+        .set({ error: "stopped", stop: false })
+        .where(and(own, eq(j.id, id), eq(j.state, "done"), eq(j.stop, true)));
       return fixed;
     },
     /**

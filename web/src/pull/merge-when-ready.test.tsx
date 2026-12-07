@@ -86,4 +86,43 @@ describe("merge when ready", () => {
     );
     expect(await screen.findByText(/Auto-merge is off for this repository/)).toBeTruthy();
   });
+
+  it("resets prior error when switching pull requests and notifies when arming merges immediately", async () => {
+    const onMerged = vi.fn();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (!init?.method) return Response.json({ intent: null, server: true });
+        if (String(init.body).includes('"number":7')) {
+          return Response.json({ outcome: "unavailable", intent: null });
+        }
+        return Response.json({ outcome: "done", intent: { ...armed, state: "merged" } });
+      }),
+    );
+    const label = { squash: "Squash and merge", merge: "Merge commit", rebase: "Rebase and merge" };
+    const { rerender } = render(
+      <MergeWhenReady pull={pull} head={HEAD} method="merge" label={label} onMerged={onMerged} />,
+    );
+    await act(
+      async () =>
+        void fireEvent.click(await screen.findByRole("button", { name: "Merge when ready" })),
+    );
+    expect(await screen.findByText(/Auto-merge is off for this repository/)).toBeTruthy();
+
+    rerender(
+      <MergeWhenReady
+        pull={{ ...pull, number: 8 }}
+        head={HEAD}
+        method="merge"
+        label={label}
+        onMerged={onMerged}
+      />,
+    );
+    expect(screen.queryByText(/Auto-merge is off for this repository/)).toBeNull();
+    await act(
+      async () =>
+        void fireEvent.click(await screen.findByRole("button", { name: "Merge when ready" })),
+    );
+    expect(onMerged).toHaveBeenCalledTimes(1);
+  });
 });

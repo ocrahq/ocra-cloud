@@ -23,7 +23,14 @@ import { severe } from "./ship-work.js";
 const idleLoop = (job: Row<"mendJobs"> | undefined) => {
   if (!job) return true;
   const facts = loopFacts(job);
-  return !job.stop && !facts.running && !facts.failed && !facts.capped && !facts.conflicts;
+  return (
+    !job.stop &&
+    job.error !== "stopped" &&
+    !facts.running &&
+    !facts.failed &&
+    !facts.capped &&
+    !facts.conflicts
+  );
 };
 
 /** Arms merge when ready on one pull request Ship is done with, where it may; whether it did. */

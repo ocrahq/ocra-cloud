@@ -19,6 +19,7 @@ export function MergeSlot(props: {
   readiness: PullReadinessView | undefined;
   queue: { data: MergeQueueView | undefined; loading: boolean; reload: () => void };
   step: NextStep;
+  rev?: number | undefined;
   onDone: (what: "Merge" | "Merge queue", o: PullActionOutcome) => void;
   onLeft: () => void;
 }) {
@@ -47,6 +48,7 @@ export function MergeSlot(props: {
             unmet={readiness?.ready === "unmet"}
             conflicts={conflicts(readiness)}
             far={unmet.length > 1 || unmet.some((i) => i.kind === "draft")}
+            rev={props.rev}
             onDone={(o) => props.onDone("Merge", o)}
           />
         )

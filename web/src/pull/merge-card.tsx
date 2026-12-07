@@ -33,12 +33,30 @@ export function MergeCard(props: {
   conflicts: boolean;
   /** Whether more than one step stands before the merge: arming it is not the next thing to do. */
   far: boolean;
+  rev?: number | undefined;
   onDone: (o: PullActionOutcome) => void;
 }) {
   const { data, pull } = props;
   const label = methodLabels(pull.platform);
-  const [method, setMethod] = useState<MergeMethod>(data.mergeMethods[0] ?? "merge");
-  const [picked, setPicked] = useState<"now" | "wait" | null>(null);
+  const pullKey = `${pull.platform}:${pull.repo}:${pull.number}`;
+  const [choice, setChoice] = useState<{
+    key: string;
+    method: MergeMethod;
+    picked: "now" | "wait" | null;
+  }>({ key: pullKey, method: data.mergeMethods[0] ?? "merge", picked: null });
+  const method =
+    choice.key === pullKey && data.mergeMethods.includes(choice.method)
+      ? choice.method
+      : (data.mergeMethods[0] ?? "merge");
+  const picked = choice.key === pullKey ? choice.picked : null;
+  const setMethod = (next: MergeMethod) =>
+    setChoice((c) => ({ key: pullKey, method: next, picked: c.key === pullKey ? c.picked : null }));
+  const setPicked = (next: "now" | "wait") =>
+    setChoice((c) => ({
+      key: pullKey,
+      method: c.key === pullKey ? c.method : method,
+      picked: next,
+    }));
   const now = (picked ?? (props.unmet && !props.ready ? "wait" : "now")) === "now";
   const options = (
     <>
@@ -68,6 +86,8 @@ export function MergeCard(props: {
         arm={false}
         options={options}
         compact
+        rev={props.rev}
+        onMerged={() => props.onDone("done")}
       />
     );
   return (
@@ -92,6 +112,8 @@ export function MergeCard(props: {
         arm={!now}
         options={options}
         compact
+        rev={props.rev}
+        onMerged={() => props.onDone("done")}
       />
     </section>
   );

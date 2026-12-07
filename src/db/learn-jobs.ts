@@ -23,10 +23,17 @@ export function accountLearnJobs(db: Db, accountId: string) {
   const claimedBy = (id: string, attempts: number) =>
     and(own, eq(j.id, id), eq(j.state, "running"), eq(j.attempts, attempts));
   /** The run's end when a thread was answered during it: queued once more, at once. */
-  const runAgain = async (id: string, attempts: number) => {
+  const runAgain = async (id: string, attempts: number, now: Date) => {
     const result = await db
       .update(j)
-      .set({ state: "queued", again: false, attempts: 0, notBefore: null, leaseUntil: null })
+      .set({
+        state: "queued",
+        again: false,
+        attempts: 0,
+        notBefore: null,
+        leaseUntil: null,
+        createdAt: now,
+      })
       .where(and(claimedBy(id, attempts), eq(j.again, true)));
     return changedRows(result) > 0;
   };
@@ -45,6 +52,7 @@ export function accountLearnJobs(db: Db, accountId: string) {
             state: idle(j.state, sql`'queued'`),
             attempts: idle(j.attempts, sql`0`),
             notBefore: idle(j.notBefore, sql`${at.getTime()}`),
+            createdAt: idle(j.createdAt, sql`${at.getTime()}`),
             error: idle(j.error, sql`NULL`),
             finishedAt: idle(j.finishedAt, sql`NULL`),
           },
@@ -67,7 +75,7 @@ export function accountLearnJobs(db: Db, accountId: string) {
     },
     /** Records the run's end, only while it is still the run that claimed it. */
     async finish(id: string, attempts: number, now: Date) {
-      if (await runAgain(id, attempts)) return;
+      if (await runAgain(id, attempts, now)) return;
       await db
         .update(j)
         .set({ state: "done", error: null, leaseUntil: null, finishedAt: now })
@@ -75,7 +83,7 @@ export function accountLearnJobs(db: Db, accountId: string) {
     },
     /** Queues it again at retryAt, or gives it up with the error when retryAt is null. */
     async release(id: string, attempts: number, error: string, retryAt: Date | null, now: Date) {
-      if (!retryAt && (await runAgain(id, attempts))) return;
+      if (!retryAt && (await runAgain(id, attempts, now))) return;
       await db
         .update(j)
         .set(
