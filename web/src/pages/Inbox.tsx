@@ -55,13 +55,21 @@ const refreshing = (at: number | undefined) =>
     ? `Refreshing, read ${ago(new Date(at).toISOString())}`
     : "Refreshing…";
 
+const readInbox = () => api<InboxAnswer>("/platforms/pulls");
+
 export function Inbox(props: { me?: Me }) {
-  const { data, error, reload, stale, change, readAt } = useCached("/platforms/pulls", () =>
-    api<InboxAnswer>("/platforms/pulls"),
-  );
-  usePullsChanged(data && !stale ? (data.changedAt ?? null) : undefined, reload);
+  const {
+    data: cached,
+    error,
+    reload,
+    stale,
+    change,
+    readAt,
+  } = useCached("/platforms/pulls", readInbox);
+  usePullsChanged(cached && !stale ? (cached.changedAt ?? null) : undefined, reload);
   const views = usePullViews();
-  const marks = useUnreadMarks(change);
+  const marks = useUnreadMarks(cached, change, readInbox);
+  const { data } = marks;
   const [filters, setFilters] = useState<Filters>({ text: "", repo: "" });
   const [editing, setEditing] = useState<Editing | null>(null);
   const [offered, setOffered] = useState(() => sharedView(location.search));

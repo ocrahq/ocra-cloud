@@ -39,6 +39,7 @@ The web console (`web/src/`) is its own program: it sees the server only through
 | No D1 migration drops a table that another references: D1 keeps foreign keys on, so the rebuild would delete the children's rows | `test-node/migration-drops.test.ts` |
 | No source file over 500 lines, tests and stylesheets included; the ones already over may only shrink | `test-node/file-size.test.ts` |
 | The console reads through `useCached` or `useRead` (a kept answer first, then a fresh one); `useLoad` is for what must start from nothing, in the places the test lists | `web/src/cache.test.tsx` |
+| The inbox settles optimistic unread marks per row and checks server state when a bulk write reports partial success | `web/src/inbox-unread.test.tsx` |
 | The console's tokens, type, spacing, motion and contrast (`web/DESIGN.md`) | `web/src/styles.test.ts`, `web/src/contrast.test.ts` |
 
 ## Naming
