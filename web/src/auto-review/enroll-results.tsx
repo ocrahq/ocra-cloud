@@ -21,6 +21,7 @@ const UNREACHED: Record<CodePlatformKind, string> = {
 const REFUSED: Record<Exclude<EnrollRefusal, "not_found">, string> = {
   taken: "another account reviews it",
   limit: "this account reviews as many as it may",
+  unavailable: "the platform could not answer; try again later",
 };
 
 const repos = (n: number) => count(n, "repository", "repositories");

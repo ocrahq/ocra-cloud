@@ -108,6 +108,8 @@ async function sweepGroup(
         turn.automatic,
       );
       if (callsRefused()) return "cut";
+      // Keep the claim for the usual daily pacing, but leave this project above the mark.
+      if (enrolled.outcome === "refused" && enrolled.reason === "unavailable") return "done";
       if (enrolled.outcome === "refused" && enrolled.reason === "limit") {
         // The account is full: the projects made until now are passed over.
         await moveTo(listed[0]?.id ?? project.id);

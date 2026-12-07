@@ -29,6 +29,7 @@ The web console (`web/src/`) is its own program: it sees the server only through
 | `src/shared/` imports only itself and the contract's types; the web imports `src/` only from there | `test/shared-boundary.test.ts` |
 | A git object id's shape (`COMMIT_ID`) and a bot account's login (`isBot`, `isBotLogin`) are spelled once, in `src/platforms/` | `test/layers.test.ts` |
 | OAuth refresh deletes a platform link only when the provider explicitly refuses the stored grant, and only if that grant is still current | `test/platforms.test.ts` |
+| GitLab group enrollment stops before a project whose read can be retried, without releasing the sweep's daily claim | `test-node/gitlab-groups.test.ts` |
 | No import cycle between files | Biome `noImportCycles` |
 | Request bodies are read by `jsonBody(schema)` alone | `test/boundary.test.ts` |
 | Hosted review runners report structured answers and failure codes, never raw subprocess diagnostics; the server discards legacy runner stderr | `test-node/fix-loop-runner.test.ts` |

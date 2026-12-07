@@ -138,6 +138,7 @@ export function autoReviewRoute(service: AutoReviewService) {
         webhookSecretHash: secret ? await sha256Hex(secret) : null,
       });
       if (enrolled.outcome === "refused") {
+        if (enrolled.reason === "unavailable") return apiError(c, "upstream_unreachable");
         if (enrolled.reason === "not_found") return apiError(c, "not_found");
         return apiError(c, "invalid_body", {
           issues: [

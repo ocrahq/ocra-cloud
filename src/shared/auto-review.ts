@@ -149,9 +149,9 @@ export const MAX_BULK_ENROLL_GITLAB = 10;
 /**
  * Why a repository of a bulk enrollment was not enrolled: the user does not
  * reach it through the App, another account enrolls it, or this account has
- * as many as it may.
+ * as many as it may, or the platform could not answer.
  */
-export type EnrollRefusal = "not_found" | "taken" | "limit";
+export type EnrollRefusal = "not_found" | "taken" | "limit" | "unavailable";
 
 /** One repository of a bulk enrollment: enrolled now, enrolled before, or refused. */
 export type BulkEnrollResult =

@@ -25,6 +25,7 @@ export async function enrollRepo(
   settings: { automatic: boolean; webhookSecretHash?: string | null },
 ): Promise<Enrolled> {
   const head = await platform.contents.head(token, fullName);
+  if (head === "unavailable") return { outcome: "refused", reason: "unavailable" };
   if (!head) return { outcome: "refused", reason: "not_found" };
   const where = { platform: platform.kind, host: platform.host };
   const before = await data.findOne("reviewRepos", {

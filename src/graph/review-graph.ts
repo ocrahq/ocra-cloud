@@ -26,7 +26,12 @@ export async function reviewGraphRepo(
   });
   if (kept || service.policy !== "keep") return kept?.id;
   const head = await platform.contents.head(bot.token, repo.fullName);
-  if (!head || head.platformRepoId !== repo.platformRepoId || !COMMIT_ID.test(head.commit)) {
+  if (
+    !head ||
+    head === "unavailable" ||
+    head.platformRepoId !== repo.platformRepoId ||
+    !COMMIT_ID.test(head.commit)
+  ) {
     return undefined;
   }
   const id = await data.graphs.addRepo(

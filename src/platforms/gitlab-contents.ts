@@ -1,30 +1,44 @@
 import type { RepoContents, TreeEntry } from "./contents.js";
 import { gitlabHeaders } from "./gitlab-changes.js";
-import { boundedBytes, platformCall, platformRead } from "./http.js";
+import { boundedBytes, platformJson, platformRead } from "./http.js";
 
 type Project = { id: number; path_with_namespace: string; default_branch?: string | null };
 type Branch = { commit: { id: string } };
 type Node = { id: string; path: string; type: string; mode: string };
 
 const PER_PAGE = 100;
+const MAX_HEAD_BYTES = 1024 * 1024;
 /** 50,000 files: past it the tree is reported truncated rather than read on. */
 const MAX_TREE_PAGES = 500;
 const REGULAR = new Set(["100644", "100755"]);
+
+async function readHeadPart<T>(url: string, token: string): Promise<T | "unavailable" | null> {
+  const answer = await platformJson<T>(url, { headers: gitlabHeaders(token) }, MAX_HEAD_BYTES);
+  if (answer?.body != null) return answer.body;
+  if (answer && [400, 401, 403, 404, 410].includes(answer.status)) return null;
+  return "unavailable";
+}
 
 export function gitlabContents(origin: string): RepoContents {
   const api = `${origin}/api/v4`;
   return {
     async head(token, fullName) {
-      const project = await platformCall<Project>(
+      const project = await readHeadPart<Project>(
         `${api}/projects/${encodeURIComponent(fullName)}`,
-        { headers: gitlabHeaders(token) },
+        token,
       );
-      if (!project?.default_branch) return null;
-      const branch = await platformCall<Branch>(
+      if (!project || project === "unavailable") return project;
+      if (!Number.isSafeInteger(project.id) || typeof project.path_with_namespace !== "string") {
+        return "unavailable";
+      }
+      if (!project.default_branch) return null;
+      if (typeof project.default_branch !== "string") return "unavailable";
+      const branch = await readHeadPart<Branch>(
         `${api}/projects/${project.id}/repository/branches/${encodeURIComponent(project.default_branch)}`,
-        { headers: gitlabHeaders(token) },
+        token,
       );
-      if (!branch) return null;
+      if (!branch || branch === "unavailable") return branch;
+      if (typeof branch.commit?.id !== "string" || !branch.commit.id) return "unavailable";
       return {
         platformRepoId: String(project.id),
         fullName: project.path_with_namespace,

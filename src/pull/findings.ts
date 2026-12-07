@@ -74,7 +74,7 @@ pullFindings.get("/findings/earlier", requireSession(["web"]), perMinute("platfo
   if (earlier.length === 0) return c.json({ findings: [] } satisfies EarlierFindingsView);
   const where = await platform.contents.head(token, repo);
   const outdated = await outdatedOf(earlier, head, (commit, paths) =>
-    where
+    where && where !== "unavailable"
       ? platform.files.read(
           token,
           { platformRepoId: where.platformRepoId, fullName: where.fullName },
