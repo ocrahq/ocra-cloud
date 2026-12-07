@@ -318,22 +318,20 @@ describe("a fix's run", () => {
     expect((await stored())?.fixReplacement).toBeNull();
   });
 
-  it("logs the end of a run's stderr, redacted, on the machine and the server", async () => {
+  it("reports a failed run without logging model output from stderr", async () => {
     await ask({ finding: findingId });
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const infos = vi.spyOn(console, "log").mockImplementation(() => {});
     const secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789AB";
-    const stderr = `${"x\n".repeat(50)}\x1b[31mone\x1b[0m\ntwo\nrequest failed with ${secret}\n`;
+    const source = "return privatePricingRule(customer);";
+    const stderr = `model response contained ${source}\nrequest failed with ${secret}\n`;
     await runFix(fakeExec("", 2, stderr).exec);
-    const detail = "one\ntwo\nrequest failed with [redacted]";
     expect(errors).toHaveBeenCalledWith(
-      expect.objectContaining({ event: "review_run_failed", code: 2, stderr: detail }),
-    );
-    expect(infos).toHaveBeenCalledWith(
-      expect.objectContaining({ event: "answered_run_detail", kind: "fix", detail }),
+      expect.objectContaining({ event: "review_run_failed", code: 2, reason: "review_failed" }),
     );
     const logged = JSON.stringify([...errors.mock.calls, ...infos.mock.calls]);
     expect(logged).not.toContain(secret);
+    expect(logged).not.toContain(source);
     expect((await jobs())[0]).toMatchObject({ state: "queued", error: "review_failed" });
   });
 

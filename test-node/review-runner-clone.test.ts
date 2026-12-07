@@ -60,8 +60,9 @@ describe("a review job whose clone fails", () => {
       expect.objectContaining({
         event: "review_run_failed",
         reason: "clone_failed",
-        stderr: said,
+        code: 128,
       }),
     );
+    expect(JSON.stringify(logged.mock.calls)).not.toContain(said);
   });
 });

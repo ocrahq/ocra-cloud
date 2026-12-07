@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { runRunner } from "../src/node/remote-runner.js";
 import { fakeExec, fixLoop, RUNNER_TOKEN, round } from "./fix-loop-fakes.js";
 import { ORIGIN } from "./graph-server.js";
@@ -10,9 +10,10 @@ const t = fixLoop();
 const { setLevel, loop, data } = t;
 const hello = { name: "mini", version: "0.22.0" };
 
-async function runOnce(exec: ReturnType<typeof fakeExec>["exec"]) {
+async function runOnce(exec: ReturnType<typeof fakeExec>["exec"], legacyDetail?: string) {
   const stop = new AbortController();
   let settled = false;
+  let report: unknown;
   await runRunner(
     {
       server: ORIGIN,
@@ -22,6 +23,17 @@ async function runOnce(exec: ReturnType<typeof fakeExec>["exec"]) {
       cli: "/opt/ocra/main.js",
       pollMs: 5,
       fetch: async (input, init) => {
+        const url = String(input);
+        if (url.endsWith("/settle-answer")) {
+          report = JSON.parse(String(init?.body));
+          if (legacyDetail) {
+            const sent = report as { ran: Record<string, unknown> };
+            init = {
+              ...init,
+              body: JSON.stringify({ ...sent, ran: { ...sent.ran, detail: legacyDetail } }),
+            };
+          }
+        }
         const res = await t.s.host.fetch(new Request(input, init));
         // The runner asks again after its report, or after a claim it could not read.
         if (settled || String(input).endsWith("/claim")) stop.abort();
@@ -31,6 +43,7 @@ async function runOnce(exec: ReturnType<typeof fakeExec>["exec"]) {
     },
     stop.signal,
   );
+  return report;
 }
 
 describe("a remote runner", () => {
@@ -62,5 +75,30 @@ describe("a remote runner", () => {
     await runOnce(exec);
     expect(seen.args.slice(9)).toEqual(["--conflicts", "--config", expect.any(String)]);
     expect(await loop()).toMatchObject({ state: "done", outcome: "committed" });
+  });
+
+  it("sends no CLI stderr and ignores stderr sent by older runners", async () => {
+    await setLevel("commit");
+    await t.ask([t.first]);
+    await data().update("mendJobs", (await loop())?.id ?? "", { notBefore: null });
+    const { exec } = fakeExec("", 2);
+    const source = "return internalPrice(customer);";
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const report = await runOnce(
+        async (command, args, options) => ({
+          ...(await exec(command, args, options)),
+          ...(options.stderr ? { stderr: source } : {}),
+        }),
+        source,
+      );
+      expect(report).toMatchObject({ ran: { failure: "review_failed" } });
+      expect(JSON.stringify(report)).not.toContain(source);
+      expect(JSON.stringify([...log.mock.calls, ...error.mock.calls])).not.toContain(source);
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
   });
 });

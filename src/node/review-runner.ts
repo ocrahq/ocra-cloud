@@ -19,7 +19,6 @@ import { githubHost } from "../platforms/github-host.js";
 import { baseEnv, cloneAsBot, type Exec, spawnExec } from "./checkout.js";
 import { errorDetail } from "./error-detail.js";
 import { keepReviewImpact, type ReviewGraphs, writeReviewGraph } from "./review-graph.js";
-import { runDetail } from "./run-detail.js";
 
 // The machine's half of a hosted job (ADR-0046, 4): clones the repository's
 // default branch into a new directory and runs the released CLI there on
@@ -44,8 +43,6 @@ class RunFailed extends Error {
     readonly reason: RunFailure,
     /** What the command exited with; null when it was killed at the lease. */
     readonly code?: number | null,
-    /** The end of what it wrote to stderr (./run-detail.ts). */
-    readonly detail: string | null = null,
   ) {
     super(reason);
   }
@@ -80,16 +77,13 @@ export async function runAnswered(
   stop?: AbortSignal,
 ): Promise<Answered> {
   const ran = await runCli(machine, work, now, stop);
-  const detail = ran.detail ? { detail: ran.detail } : {};
-  if ("failure" in ran) return { failure: ran.failure, ...detail };
-  // A run can answer and still have gone wrong, a fix whose model call failed among them.
-  if (ran.detail) console.log({ level: "info", event: "run_stderr", job: work.id, ...detail });
+  if ("failure" in ran) return ran;
   const line = ran.stdout?.trim().split("\n").at(-1) ?? "";
   try {
-    return { answer: JSON.parse(line), ...detail };
+    return { answer: JSON.parse(line) };
   } catch {
     logError("run_answer_unreadable", { job: work.id, kind: work.kind });
-    return { failure: "review_failed", ...detail };
+    return { failure: "review_failed" };
   }
 }
 
@@ -98,7 +92,7 @@ async function runCli(
   work: Assignment,
   now: Date,
   stop: AbortSignal | undefined,
-): Promise<({ failure: RunFailure } | { stdout: string | undefined }) & { detail: string | null }> {
+): Promise<{ failure: RunFailure } | { stdout: string | undefined }> {
   const lease = AbortSignal.timeout(Math.max(work.leaseUntil.getTime() - now.getTime(), 0));
   const signal = stop ? AbortSignal.any([lease, stop]) : lease;
   try {
@@ -106,11 +100,11 @@ async function runCli(
   } catch (e) {
     if (!(e instanceof RunFailed)) {
       logError("review_run_failed", { job: work.id, ...errorDetail(e) });
-      return { failure: "review_failed", detail: null };
+      return { failure: "review_failed" };
     }
-    const { reason, code, detail } = e;
-    logError("review_run_failed", { job: work.id, reason, code: code ?? null, stderr: detail });
-    return { failure: reason, detail };
+    const { reason, code } = e;
+    logError("review_run_failed", { job: work.id, reason, code: code ?? null });
+    return { failure: reason };
   }
 }
 
@@ -152,13 +146,13 @@ async function runNextOf(runner: ReviewRunner, kind: AnsweredKind): Promise<bool
 
 /**
  * Clones the repository and runs the CLI there, signed in and posting as
- * the bot; what an answered kind's run printed, and the end of its stderr.
+ * the bot; returns only the structured answer's stdout, not diagnostics.
  */
 async function inCheckout(
   machine: Machine,
   work: Assignment,
   signal: AbortSignal,
-): Promise<{ stdout: string | undefined; detail: string | null }> {
+): Promise<{ stdout: string | undefined }> {
   const exec = machine.exec ?? spawnExec;
   const { repo, bot } = work;
   const dir = await mkdtemp(join(tmpdir(), "ocra-review-"));
@@ -177,7 +171,7 @@ async function inCheckout(
     await writeFile(join(credentials, "share-findings"), "on\n", { mode: 0o600 });
     const cloned = await cloneAsBot(exec, { repo, bot, dir, home, checkout }, signal);
     if (cloned.code !== 0) {
-      throw new RunFailed("clone_failed", cloned.code, runDetail(cloned.stderr));
+      throw new RunFailed("clone_failed", cloned.code);
     }
     const kept = work.graph && machine.keptGraphs && { graphs: machine.keptGraphs, at: work.graph };
     const graph = kept
@@ -212,17 +206,15 @@ async function inCheckout(
         cwd: checkout,
         env: { ...baseEnv(home), OCRA_CLOUD_URL: work.cloudUrl, ...botEnv(repo, bot) },
         signal,
-        stderr: true,
         ...(answered ? { stdout: true as const, stdoutLimit: MAX_ANSWER } : {}),
       },
     );
-    const detail = runDetail(ran.stderr);
     if (ran.code !== null && work.settled.includes(ran.code))
-      throw new RunFailed("not_committed", ran.code, detail);
+      throw new RunFailed("not_committed", ran.code);
     if (ran.code === null || !work.ok.includes(ran.code))
-      throw new RunFailed("review_failed", ran.code, detail);
+      throw new RunFailed("review_failed", ran.code);
     if (kept && graph) await keepReviewImpact(kept, work, { checkout, home }, graph);
-    return { stdout: ran.stdout, detail };
+    return { stdout: ran.stdout };
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }

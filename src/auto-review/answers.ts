@@ -1,4 +1,3 @@
-import { redactField } from "@open-cr-agent/cloud-contract";
 import { unlabelJob } from "./fix-label.js";
 import { settleFixAnswer } from "./fix-work.js";
 import { settleMendAnswer } from "./mend-work.js";
@@ -18,12 +17,9 @@ import {
 
 /**
  * How an answered run ended: the last line it printed, parsed as JSON, or
- * the failure to retry; with `detail`, the end of what it wrote to stderr.
+ * the failure to retry.
  */
-export type Answered = ({ answer: unknown } | { failure: RunFailure }) & { detail?: string };
-
-/** The most of a run's stderr a runner sends, redacted on the machine (src/node/run-detail.ts). */
-export const MAX_RUN_DETAIL = 602;
+export type Answered = { answer: unknown } | { failure: RunFailure };
 
 type Settler = (
   source: Pick<WorkSource, "db" | "dailyCalls"> & Partial<Pick<WorkSource, "platforms" | "bots">>,
@@ -47,17 +43,6 @@ export async function settleAnswered(
   ran: Answered,
   now: Date,
 ): Promise<void> {
-  // Redacted again here: a remote runner's text is not trusted to have been.
-  if (ran.detail) {
-    const detail = redactField(ran.detail, MAX_RUN_DETAIL).text;
-    console.log({
-      level: "info",
-      event: "answered_run_detail",
-      job: ref.id,
-      kind: ref.kind,
-      detail,
-    });
-  }
   if ("failure" in ran) await settle(source, ref, ran.failure, now);
   else await SETTLERS[ref.kind](source, ref, ran.answer, now);
   if (ref.kind === "mend") await unlabelJob(source, ref.accountId, ref.id);
