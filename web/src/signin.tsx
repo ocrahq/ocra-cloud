@@ -1,7 +1,7 @@
 import { OcraLogo } from "./eyes.js";
 import { useInstance } from "./instance.js";
 import { anyProvider } from "./site.js";
-import { signInHref, useProviders, useSignInMethods } from "./ui.js";
+import { LoadError, signInHref, useProviders, useSignInMethods } from "./ui.js";
 import "./signin.css";
 
 // The signed-out screen: the headline and, beside it, a panel with the one
@@ -43,7 +43,7 @@ export function SignIn(props: { next?: string | undefined }) {
   const own = instance != null;
   const name = instance?.instanceName;
   const providers = useProviders();
-  const methods = useSignInMethods();
+  const { data: methods, error, reload } = useSignInMethods();
   if (instance === undefined) return null;
   return (
     <div className="si">
@@ -78,6 +78,7 @@ export function SignIn(props: { next?: string | undefined }) {
               ? "Sign in with your company account. Read what ocra found beside the diff, reply to it, apply a fix and merge."
               : "Sign in to review pull requests with ocra: read what it found beside the diff, reply to it, apply a fix and merge."}
         </p>
+        {error !== null && <LoadError what="sign-in methods" error={error} retry={reload} inCard />}
         {methods?.map((method) => (
           <a key={method.id} className="si-btn" href={signInHref(method, props.next)}>
             {method.id === "github" && (

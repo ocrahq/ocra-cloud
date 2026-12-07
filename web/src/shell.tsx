@@ -7,7 +7,7 @@ import { type ReactElement, type ReactNode, useRef, useState } from "react";
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { CodePlatformKind } from "../../src/shared/index.js";
 import type { Me } from "./api.js";
-import { AccountMenu } from "./chrome.js";
+import { AccountMenu, useSignOut } from "./chrome.js";
 import { CommandMenu } from "./command-menu.js";
 import { OcraLogo } from "./eyes.js";
 import { useHoverGlide, usePickedGlide } from "./glide.js";
@@ -272,6 +272,7 @@ export function Frame(props: {
   const [shortcuts, setShortcuts] = useState(false);
   const showShortcuts = () => setShortcuts(true);
   const theme = useThemeChoice();
+  const signOut = useSignOut();
   const ship = useShip(props.me.autoReview);
   useGlobalKeys(showShortcuts);
   return (
@@ -293,7 +294,7 @@ export function Frame(props: {
           </main>
         </div>
       </div>
-      <CommandMenu sections={commandSections(props.me, showShortcuts, theme)} />
+      <CommandMenu sections={commandSections(props.me, showShortcuts, theme, signOut)} />
       {shortcuts && <ShortcutsDrawer onClose={() => setShortcuts(false)} />}
       {ship.setup && ship.settings && <ShipSetup settings={ship.settings} />}
       <ModeWave beat={ship.beat} />

@@ -1,4 +1,4 @@
-import { StrictMode, Suspense, useEffect, useState } from "react";
+import { StrictMode, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { completeAgents } from "./agent-prefs.js";
 import { ApiError, api, type Me, prefetch } from "./api.js";
@@ -18,15 +18,29 @@ import { reloadOnMissingChunks } from "./stale-build.js";
 import { followTheme } from "./theme.js";
 import { setRouteTitle } from "./title.js";
 import { ToastProvider } from "./toast.js";
-import { Loading, NotFound } from "./ui.js";
+import { LoadError, Loading, NotFound, useLoad } from "./ui.js";
 import "./styles.css";
 
 const Privacy = lazyPage(() => import("./pages/Privacy.js"), "Privacy");
 const Demo = lazyPage(() => import("./pages/Demo.js"), "Demo");
 const Setup = lazyPage(() => import("./setup/Setup.js"), "Setup");
 
+async function loadSession(): Promise<Me | null> {
+  let me: Me;
+  try {
+    me = await api<Me>("/me");
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    rememberSignedIn(false);
+    void clearCache();
+    return null;
+  }
+  rememberSignedIn(true);
+  await cacheFor(me.login);
+  return me;
+}
+
 function App() {
-  const [me, setMe] = useState<Me | null | undefined>(undefined);
   const path = usePath();
   useEffect(() => {
     // With /me, not after it, in a browser that was signed in: the first
@@ -36,20 +50,8 @@ function App() {
       for (const load of found?.route.loads ?? []) load().catch(() => {});
       for (const read of found?.route.reads?.(found.params) ?? []) prefetch(read);
     }
-    api<Me>("/me").then(
-      (m) => {
-        rememberSignedIn(true);
-        cacheFor(m.login).then(() => setMe(m));
-      },
-      (e: unknown) => {
-        if (e instanceof ApiError && e.status === 401) {
-          rememberSignedIn(false);
-          void clearCache();
-        }
-        setMe(null);
-      },
-    );
   }, []);
+  const { data: me, error, reload } = useLoad(loadSession);
   useEffect(() => {
     if (!me) return;
     prepareWith((to, intent) => prefetchRoute(to, me, intent));
@@ -104,12 +106,23 @@ function App() {
       </>
     );
   }
+  if (error)
+    return (
+      <>
+        <TopBar me={null} />
+        <main className="content solo">
+          <LoadError what="your session" error={error} retry={reload} />
+        </main>
+        <Footer />
+      </>
+    );
   if (me === undefined || (me === null && setupNeeded === undefined)) return <TopBar me={null} />;
+  const next = location.pathname + location.search + location.hash;
   if (me === null)
     return (
       <>
         <TopBar me={null} />
-        <SignIn next={path === "/" ? undefined : location.pathname + location.search} />
+        <SignIn next={next === "/" ? undefined : next} />
         <Footer />
       </>
     );

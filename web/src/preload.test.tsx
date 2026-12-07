@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 // The first page's reads start along with /me only in a browser that was
@@ -62,6 +62,26 @@ it("does not read the first page's data on the sign-in screen", async () => {
   await screen.findByRole("link", { name: /Continue with GitHub/ });
   expect(asked).toContain("/me");
   expect(asked).not.toContain("/keys");
+});
+
+it("lets a failed session read be retried without prompting for a fresh sign-in", async () => {
+  let failing = true;
+  await load(() =>
+    failing ? Response.json({ error: "internal" }, { status: 503 }) : Response.json(me),
+  );
+  expect(await screen.findByText("Could not load your session")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Continue with GitHub/ })).toBeNull();
+  failing = false;
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("heading", { name: "Usage", level: 1 })).toBeTruthy();
+});
+
+it("carries a finding fragment and query through sign-in", async () => {
+  await load(signedOut, "/reviews/review?source=sample#finding-f1");
+  const link = await screen.findByRole("link", { name: /Continue with GitHub/ });
+  expect(link.getAttribute("href")).toBe(
+    "/api/auth/github/login?next=%2Freviews%2Freview%3Fsource%3Dsample%23finding-f1",
+  );
 });
 
 it("starts the first page's reads with /me once this browser was signed in", async () => {

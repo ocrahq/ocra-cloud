@@ -254,8 +254,8 @@ function loadSignInMethods(): Promise<SignInMethod[]> {
   return methodsOnce;
 }
 
-export function useSignInMethods(): SignInMethod[] | undefined {
-  return useLoad(loadSignInMethods).data;
+export function useSignInMethods() {
+  return useLoad(loadSignInMethods);
 }
 
 /** Where a sign-in through `method` starts, coming back to `next`. */
@@ -334,7 +334,7 @@ export function LoadError(props: {
  * it needs (audit C7), which comes back to this page.
  */
 export function ActionError(props: { what: string; error: unknown }) {
-  const method = useSignInMethods()?.[0];
+  const method = useSignInMethods().data?.[0];
   return (
     <p className="error" role="alert">
       Could not {props.what}: {why(props.error)}.{" "}

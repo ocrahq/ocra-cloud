@@ -10,7 +10,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { api, type Me } from "./api.js";
+import { api, type Me, why } from "./api.js";
 import { clearCache } from "./cache.js";
 import { OcraLogo } from "./eyes.js";
 import { useInstance } from "./instance.js";
@@ -18,6 +18,7 @@ import { Link } from "./router.js";
 import { rememberSignedIn } from "./signed-in.js";
 import { brandTag, DOCS, GITHUB } from "./site.js";
 import { chooseTheme, THEMES, type ThemeChoice, useThemeChoice } from "./theme.js";
+import { useToast } from "./toast.js";
 
 // The bar across the top of the signed-out pages, the account menu, the footer.
 
@@ -55,23 +56,32 @@ function Avatar(props: { me: Me }) {
   );
 }
 
-/**
- * The account button and the few links it shows; compact: the avatar alone, as in the rail.
- * side: where the links open, beside the rail or below a bar.
- */
-export async function signOut(): Promise<void> {
-  rememberSignedIn(false);
-  await clearCache();
-  await api("/auth/logout", { method: "POST" }).catch(() => {});
-  location.href = "/";
+export function useSignOut() {
+  const toast = useToast();
+  return async () => {
+    try {
+      await api("/auth/logout", { method: "POST" });
+    } catch (error) {
+      toast(`Could not sign out: ${why(error)}.`, "error");
+      return;
+    }
+    rememberSignedIn(false);
+    await clearCache();
+    location.href = "/";
+  };
 }
 
 /** A rail menu closed with the pointer leaves focus alone: focus back on its button would hold the rail open over the page. */
 const focusBackForKeys = (closedWith: string) => closedWith === "keyboard";
 
+/**
+ * The account button and the few links it shows; compact: the avatar alone, as in the rail.
+ * side: where the links open, beside the rail or below a bar.
+ */
 export function AccountMenu(props: { me: Me; compact?: boolean; side?: "bottom" | "right" }) {
   const { me } = props;
   const theme = useThemeChoice();
+  const signOut = useSignOut();
   return (
     <Menu>
       <MenuTrigger
