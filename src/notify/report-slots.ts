@@ -57,15 +57,25 @@ const offsetAt = (t: number, timeZone: string) =>
 
 /**
  * The first instant the wall clock in timeZone reads day at hour; in a
- * clock change's gap, the hour after it. The offsets half a day either side
- * are the two any change that day moves between.
+ * clock change's gap, the instant it ends.
  */
 function instantOf(day: Day, hour: number, timeZone: string): number {
   const wall = day + hour * HOUR;
-  const before = wall - offsetAt(wall - DAY / 2, timeZone);
-  const after = wall - offsetAt(wall + DAY / 2, timeZone);
+  const candidate = wall - offsetAt(wall, timeZone);
+  const before = wall - offsetAt(candidate - DAY / 2, timeZone);
+  const after = wall - offsetAt(candidate + DAY / 2, timeZone);
   const valid = [before, after].filter((t) => wallClock(t, timeZone) === wall);
-  return valid.length > 0 ? Math.min(...valid) : before;
+  if (valid.length > 0) return Math.min(...valid);
+
+  // In a gap, the old offset projects past the jump and the new one before it.
+  let lo = after;
+  let hi = before;
+  while (hi - lo > 1) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (wallClock(mid, timeZone) < wall) lo = mid;
+    else hi = mid;
+  }
+  return hi;
 }
 
 const localDay = (t: number, timeZone: string): Day => {
