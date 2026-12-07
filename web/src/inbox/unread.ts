@@ -119,21 +119,23 @@ export function useUnreadMarks(
           lanes.current.set(key, lane);
           return { key, value, lane, opened: lane.opened };
         });
-        const body = request(
-          held.map(({ value }) => value.row),
-          read,
-        );
         const done: Promise<void> = Promise.all(held.map(({ lane }) => lane.tail)).then(
           async () => {
             try {
+              const active = held.filter(({ lane, opened }) => lane.opened === opened);
+              if (active.length === 0) return;
+              const body = request(
+                active.map(({ value }) => value.row),
+                read,
+              );
               const { changed } = await api<{ changed: number }>("/pulls/seen/bulk", {
                 method: "POST",
                 body: JSON.stringify(body),
               });
               // A count alone cannot tell which rows an older read mark skipped.
-              const listed = changed !== batch.length ? await readInbox() : null;
+              const listed = changed !== active.length ? await readInbox() : null;
               const confirmed = new Map(
-                held
+                active
                   .filter(({ lane, opened }) => lane.opened === opened)
                   .map(({ key, value }) => [key, value]),
               );
