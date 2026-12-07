@@ -31,6 +31,7 @@ The web console (`web/src/`) is its own program: it sees the server only through
 | No import cycle between files | Biome `noImportCycles` |
 | Request bodies are read by `jsonBody(schema)` alone | `test/boundary.test.ts` |
 | Hosted review runners report structured answers and failure codes, never raw subprocess diagnostics; the server discards legacy runner stderr | `test-node/fix-loop-runner.test.ts` |
+| Hosted runners send impact locations and symbol metadata, not source previews; the server discards previews from older runners | `test-node/remote-graphs.test.ts` |
 | The console reads and writes the browser's storage only through `web/src/stored.ts` | `web/src/stored.test.tsx` |
 | No D1 migration drops a table that another references: D1 keeps foreign keys on, so the rebuild would delete the children's rows | `test-node/migration-drops.test.ts` |
 | No source file over 500 lines, tests and stylesheets included; the ones already over may only shrink | `test-node/file-size.test.ts` |
