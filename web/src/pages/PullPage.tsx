@@ -5,7 +5,6 @@ import type {
   LineComment,
   MergeQueueView,
   PullActionOutcome,
-  PullDescriptionDraftView,
   PullFilesView,
   ReadinessItem,
 } from "../../../src/shared/index.js";
@@ -27,7 +26,7 @@ import { CompactBar } from "../pull/compact-bar.js";
 import { commentsByFile, conversationOf, jumpOf } from "../pull/conversation.js";
 import { ConversationColumn, useConversationOpen } from "../pull/conversation-column.js";
 import { useDecided } from "../pull/decided.js";
-import { DescriptionBox } from "../pull/description-box.js";
+import { DescriptionBox, useDescriptionDraft } from "../pull/description-box.js";
 import { PullDetails } from "../pull/details.js";
 import { DiffBar } from "../pull/diff-bar.js";
 import { useDiffLayout, useDiffWhitespace, useDiffWrap, useHeld } from "../pull/diff-layout.js";
@@ -57,7 +56,7 @@ import { PullPageNotes } from "../pull/page-notes.js";
 import { pullPath } from "../pull/path.js";
 import { usePullPeople } from "../pull/people.js";
 import { AskOcraButton, AskOcraDrawer } from "../pull/pull-chat.js";
-import { ReadinessBox, useReadiness } from "../pull/readiness-box.js";
+import { ReadinessBox, useReadinessRead } from "../pull/readiness-box.js";
 import { ReviewBox } from "../pull/review-box.js";
 import { ReviewNowBox } from "../pull/review-now-box.js";
 import { ReviewerStack } from "../pull/reviewer-stack.js";
@@ -76,7 +75,6 @@ import { ShipBox } from "../ship/ship-box.js";
 import { useShip } from "../ship/state.js";
 import { usePageTitle } from "../title.js";
 import { useToast } from "../toast.js";
-import { useLoad } from "../ui.js";
 
 // A pull request in the console: its changed files read live from the
 // platform as the signed-in user, and their review, comment and merge sent
@@ -141,13 +139,7 @@ export function PullPage(props: {
   const people = usePullPeople(ref, peopleRev);
   const [asking, ask] = useReadingPlace(false);
   const [readinessRev, setReadinessRev] = useState(0);
-  const description = useLoad(
-    () =>
-      head
-        ? api<PullDescriptionDraftView>(`/pulls/description-draft?${q}`)
-        : Promise.resolve(undefined),
-    [q, head],
-  );
+  const description = useDescriptionDraft(q, head);
   const { ship } = useShip(props.runner === true);
   const live = data !== undefined && data.state !== "merged" && data.state !== "closed";
   const generate = useGenerate(ref, head, props.runner === true && live);
@@ -176,7 +168,8 @@ export function PullPage(props: {
   const otherLayout = layout.picked === "split" ? "unified" : "split";
   const threads = usePullThreads(ref, () => setReadinessRev((n) => n + 1));
   const liveRev = usePullLive(number, reload, reviewed, threads.read.reload);
-  const readiness = useReadiness(ref, head, readinessRev + liveRev);
+  const ready = useReadinessRead(ref, head, readinessRev + liveRev);
+  const readiness = ready.data;
   const convo = useConversationOpen();
   // A conversation's line being shown, for the files as drawn when it was asked for.
   const [jump, setJump] = useState<(SearchFocus & { drawn: string }) | null>(null);
@@ -247,10 +240,10 @@ export function PullPage(props: {
     return on && { count: on.count, open: () => goTo(on.first) };
   };
   const queues = queue.data?.enabled === true;
-  const step = nextStep(
-    readiness,
-    queues ? queue.data?.entry === null : data.mergeMethods.length > 0,
-  );
+  const step =
+    !settled && ready.loading
+      ? null
+      : nextStep(readiness, queues ? queue.data?.entry === null : data.mergeMethods.length > 0);
   const status = (
     <PullStatus
       state={data.state}
@@ -370,9 +363,10 @@ export function PullPage(props: {
         </div>
         <aside className="pull-rail" aria-label="Status">
           <div className="pull-ship">
-            {!settled && readiness?.ready ? (
+            {!settled && (ready.loading || readiness?.ready) ? (
               <ReadinessBox
                 view={readiness}
+                loading={ready.loading}
                 compact={asking}
                 sources={{
                   critical_findings: (i) => ocra(i),
@@ -431,9 +425,10 @@ export function PullPage(props: {
           )}
           <FixJobsOf query={query.toString()} onProposed={fixProposed}>
             <ThreadsOnDiff threads={threads}>
-              {shown.map((f) => (
+              {shown.map((f, i) => (
                 <FileDiff
                   key={`${drawnAs}:${f.path}`}
+                  eager={i < 3}
                   hideWhitespace={drawn?.filter !== ""}
                   layout={layout.drawn}
                   wrap={wrap.drawn}
@@ -474,7 +469,13 @@ export function PullPage(props: {
             </ThreadsOnDiff>
           </FixJobsOf>
         </div>
-        <ConversationColumn items={items} open={convo.open} onToggle={convo.toggle} onJump={goTo} />
+        <ConversationColumn
+          items={items}
+          loading={threads.read.loading}
+          open={convo.open}
+          onToggle={convo.toggle}
+          onJump={goTo}
+        />
       </div>
       <ReviewBox
         data={data}

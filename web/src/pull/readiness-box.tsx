@@ -1,5 +1,5 @@
 import Clock from "lucide-react/icons/clock";
-import { Fragment, type ReactNode, useEffect, useRef } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Status } from "@/components/status";
 import type {
   CodeOwnerGroupView,
@@ -8,11 +8,12 @@ import type {
   ReadinessKind,
   ReadinessState,
 } from "../../../src/shared/index.js";
-import { api } from "../api.js";
+import { useRead } from "../cache.js";
 import { count } from "../format.js";
 import { CloseGlyph, DoneGlyph } from "../glyphs.js";
-import { useLoad } from "../ui.js";
+import { Loading } from "../ui.js";
 import { NarrowFold } from "./narrow-fold.js";
+import { useReloadOn } from "./reads.js";
 
 // What still stands between this pull request and its merge, one line per
 // requirement, read live as the user. A requirement the user's token cannot
@@ -84,24 +85,38 @@ function Owners(props: { groups: CodeOwnerGroupView[] }) {
 type Pull = { platform: string; repo: string; number: number };
 
 /** What stands between the pull request and its merge, read again when its head moves. */
+export function useReadinessRead(
+  pull: Pull,
+  head: string | undefined,
+  /** Counts up to read again at the same head. */
+  rev = 0,
+): { data: PullReadinessView | undefined; loading: boolean } {
+  const q = new URLSearchParams({ ...pull, number: String(pull.number) }).toString();
+  const read = useRead<PullReadinessView>(`/pulls/readiness?${q}`);
+  useReloadOn(head, read.reload, q);
+  useReloadOn(rev, read.reload, q);
+  return { data: read.data, loading: read.loading };
+}
+
 export function useReadiness(
   pull: Pull,
   head: string | undefined,
   /** Counts up to read again at the same head. */
   rev = 0,
 ): PullReadinessView | undefined {
-  const q = new URLSearchParams({ ...pull, number: String(pull.number) }).toString();
-  const { data, reload } = useLoad(
-    () => (head ? api<PullReadinessView>(`/pulls/readiness?${q}`) : Promise.resolve(undefined)),
-    [q, head],
+  return useReadinessRead(pull, head, rev).data;
+}
+
+/** Placeholder matching ReadinessBox while readiness loads on an open pull request. */
+function ReadinessLoading() {
+  return (
+    <section className="card card-pad stack" aria-label="Merge readiness">
+      <div className="row-gap checks-head">
+        <h2 className="card-title grow">Merge readiness</h2>
+      </div>
+      <Loading what="merge readiness" inCard rows={4} />
+    </section>
   );
-  const seen = useRef(rev);
-  useEffect(() => {
-    if (seen.current === rev) return;
-    seen.current = rev;
-    reload();
-  }, [rev, reload]);
-  return data;
 }
 
 /** What is in the way first: it is what the user came to find. */
@@ -182,6 +197,8 @@ export type Sources = Partial<Record<ReadinessKind, (item: ReadinessItem) => Rea
 
 export function ReadinessBox(props: {
   view: PullReadinessView | undefined;
+  /** Shows a placeholder card matching ReadinessBox while readiness is loading. */
+  loading?: boolean;
   sources?: Sources;
   /** Rows after the requirements: a source that decides none yet. */
   extra?: ReactNode;
@@ -194,6 +211,7 @@ export function ReadinessBox(props: {
   /** What the user can do about it here: updating a branch that fell behind. */
   children?: ReactNode;
 }) {
+  if (props.loading && !props.view) return <ReadinessLoading />;
   const data = props.view;
   if (!data?.ready) return null;
   const items = ORDER.flatMap((state) => data.items.filter((i) => i.state === state));

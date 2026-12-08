@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Status, type StatusTone } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { MenuCheckboxItem, MenuSeparator } from "@/components/ui/menu";
@@ -11,10 +11,12 @@ import type {
   MergeWhenReadyView,
 } from "../../../src/shared/index.js";
 import { api, why } from "../api.js";
+import { useRead } from "../cache.js";
 import { ago } from "../format.js";
-import { useAction, useLoad } from "../ui.js";
+import { useAction } from "../ui.js";
 import { MergeSplit } from "./merge-split.js";
 import { OUTCOME } from "./outcome.js";
+import { useReloadOn } from "./reads.js";
 
 // Merge when ready: the platform's own auto-merge, or this server merging
 // it as the user once the platform, the pre-merge checks and ocra's review
@@ -68,16 +70,9 @@ export function MergeWhenReady(props: {
   onMerged?: (() => void) | undefined;
 }) {
   const q = new URLSearchParams({ ...props.pull, number: String(props.pull.number) }).toString();
-  const { data, reload } = useLoad(
-    () => api<MergeWhenReadyView>(`/pulls/merge-when-ready?${q}`),
-    [q, props.head],
-  );
-  const seenRev = useRef(props.rev);
-  useEffect(() => {
-    if (seenRev.current === props.rev) return;
-    seenRev.current = props.rev;
-    reload();
-  }, [props.rev, reload]);
+  const { data, reload } = useRead<MergeWhenReadyView>(`/pulls/merge-when-ready?${q}`);
+  useReloadOn(props.head, reload, q);
+  useReloadOn(props.rev, reload, q);
   const { method } = props;
   const [local, setLocal] = useState<{
     q: string;

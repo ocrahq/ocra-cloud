@@ -80,9 +80,12 @@ describe("prefetchRoute", () => {
     expect(asked).toEqual(["GET /pulls/files?platform=github&repo=a%2Fb&number=7"]);
     asked = [];
     prefetchRoute(pull, me, "open");
-    expect(asked).toHaveLength(10);
+    expect(asked).toHaveLength(13);
     expect(asked).not.toContain("GET /pulls/files?platform=github&repo=a%2Fb&number=7");
     expect(asked).toContain("GET /pulls/readiness?platform=github&repo=a%2Fb&number=7");
+    expect(asked).toContain("GET /pulls/ci?platform=github&repo=a%2Fb&number=7");
+    expect(asked).toContain("GET /pulls/versions?platform=github&repo=a%2Fb&number=7");
+    expect(asked).toContain("GET /pulls/merge-when-ready?platform=github&repo=a%2Fb&number=7");
   });
 
   it("starts nothing for an unknown path or another site", () => {

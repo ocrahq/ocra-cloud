@@ -2,6 +2,7 @@ import PanelRightClose from "lucide-react/icons/panel-right-close";
 import PanelRightOpen from "lucide-react/icons/panel-right-open";
 import { Button } from "@/components/ui/button";
 import { stored, useStored } from "../stored.js";
+import { Loading } from "../ui.js";
 import {
   type ConversationItem,
   type ConversationState,
@@ -61,6 +62,7 @@ function Item(props: { item: ConversationItem; onJump: (item: ConversationItem) 
 
 export function ConversationColumn(props: {
   items: readonly ConversationItem[];
+  loading?: boolean;
   open: boolean;
   onToggle: () => void;
   onJump: (item: ConversationItem) => void;
@@ -97,7 +99,12 @@ export function ConversationColumn(props: {
           <PanelRightClose aria-hidden="true" />
         </Button>
       </div>
-      {count === 0 && <p className="subtle small m-0">No comments on this diff yet.</p>}
+      {count === 0 &&
+        (props.loading ? (
+          <Loading what="conversations" inCard rows={2} />
+        ) : (
+          <p className="subtle small m-0">No comments on this diff yet.</p>
+        ))}
       {GROUPS.map(
         (g) =>
           groups[g.state].length > 0 && (

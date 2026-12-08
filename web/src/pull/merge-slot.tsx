@@ -18,7 +18,7 @@ export function MergeSlot(props: {
   pull: Pull;
   readiness: PullReadinessView | undefined;
   queue: { data: MergeQueueView | undefined; loading: boolean; reload: () => void };
-  step: NextStep;
+  step: NextStep | null;
   rev?: number | undefined;
   onDone: (what: "Merge" | "Merge queue", o: PullActionOutcome) => void;
   onLeft: () => void;

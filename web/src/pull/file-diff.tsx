@@ -92,6 +92,8 @@ export function FileDiff(props: {
   comments?: { count: number; open: () => void } | undefined;
   /** The file at the head on the platform; null or left out where none can be linked. */
   atHead?: string | null | undefined;
+  /** Draws the opening chunk on first paint without waiting for IntersectionObserver. */
+  eager?: boolean;
 }) {
   const { file, layout } = props;
   const parsed = useMemo(() => (file.patch ? parsePatch(file.patch) : []), [file.patch]);
@@ -109,7 +111,7 @@ export function FileDiff(props: {
   // The line a comment is being written on, by its anchor: opening lines around it moves its index.
   const [openKey, setOpenKey] = useState<string | null>(null);
   const section = useRef<HTMLElement>(null);
-  const [near, setNear] = useState(false);
+  const [near, setNear] = useState(props.eager === true);
   useEffect(() => {
     const el = section.current;
     if (!el || near) return;
@@ -384,6 +386,7 @@ export function FileDiff(props: {
                     key={k}
                     columns={columns}
                     estimate={chunk.length * ROW_PX + noted * NOTE_PX}
+                    eager={props.eager === true && k === 0}
                     pinned={
                       (open !== null && held.includes(open)) ||
                       (sought !== null && held.includes(sought))

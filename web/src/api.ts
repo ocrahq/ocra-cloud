@@ -192,7 +192,8 @@ function codeOf(error: unknown): ErrorCode | undefined {
 // with the navigation), each taken once by the first matching GET within
 // EARLY_MS; one nobody takes is dropped.
 const EARLY_MS = 10_000;
-const early = new Map<string, { at: number; answer: Promise<unknown> }>();
+type EarlyEntry = { at: number; answer: Promise<unknown>; done?: boolean; value?: unknown };
+const early = new Map<string, EarlyEntry>();
 
 /** One spelling for a path whatever order its query was built in. */
 function readKey(path: string): string {
@@ -207,8 +208,22 @@ export function prefetch(path: string): void {
   const was = early.get(key);
   if (was && Date.now() - was.at < EARLY_MS) return;
   const answer = request(path, {});
-  answer.catch(() => {});
-  early.set(key, { at: Date.now(), answer });
+  const entry: EarlyEntry = { at: Date.now(), answer };
+  answer.then(
+    (value) => {
+      entry.done = true;
+      entry.value = value;
+    },
+    () => {},
+  );
+  early.set(key, entry);
+}
+
+/** The prefetched value if it already arrived; leaves the entry for `api()` to consume. */
+export function peekPrefetched<T>(path: string): T | undefined {
+  const was = early.get(readKey(path));
+  if (!was?.done || Date.now() - was.at >= EARLY_MS) return undefined;
+  return was.value as T;
 }
 
 function takeEarly(path: string): Promise<unknown> | undefined {

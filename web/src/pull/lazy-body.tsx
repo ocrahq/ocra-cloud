@@ -33,12 +33,14 @@ export function LazyBody(props: {
   estimate: number;
   /** Keeps the run drawn, as while it holds a comment being written. */
   pinned: boolean;
+  /** Draws immediately on first paint (for the first visible chunks), then lets the observer manage it. */
+  eager?: boolean;
   columns: number;
   children: () => ReactNode;
 }) {
   const ref = useRef<HTMLTableSectionElement>(null);
   const height = useRef<number | null>(null);
-  const [near, setNear] = useState(false);
+  const [near, setNear] = useState(props.eager === true);
   const [focused, setFocused] = useState(false);
   const drawn = near || props.pinned || focused;
   useEffect(() => {
