@@ -13,6 +13,7 @@ import { count } from "../format.js";
 import { CloseGlyph, DoneGlyph } from "../glyphs.js";
 import { useLoad } from "../ui.js";
 import { NarrowFold } from "./narrow-fold.js";
+import { rememberReadiness } from "./readiness-observed.js";
 
 // What still stands between this pull request and its merge, one line per
 // requirement, read live as the user. A requirement the user's token cannot
@@ -91,17 +92,29 @@ export function useReadiness(
   rev = 0,
 ): PullReadinessView | undefined {
   const q = new URLSearchParams({ ...pull, number: String(pull.number) }).toString();
-  const { data, reload } = useLoad(
-    () => (head ? api<PullReadinessView>(`/pulls/readiness?${q}`) : Promise.resolve(undefined)),
-    [q, head],
-  );
+  const { data, reload } = useLoad(async () => {
+    if (!head) return undefined;
+    const askedAt = Date.now();
+    const view = await api<PullReadinessView>(`/pulls/readiness?${q}`);
+    return { view, askedAt };
+  }, [q, head]);
+  const current =
+    data?.view.head === head &&
+    data?.view.platform === pull.platform &&
+    data?.view.repo.toLowerCase() === pull.repo.toLowerCase() &&
+    data?.view.number === pull.number
+      ? data
+      : undefined;
+  useEffect(() => {
+    if (current) rememberReadiness(current.view, current.askedAt);
+  }, [current]);
   const seen = useRef(rev);
   useEffect(() => {
     if (seen.current === rev) return;
     seen.current = rev;
     reload();
   }, [rev, reload]);
-  return data;
+  return data?.view;
 }
 
 /** What is in the way first: it is what the user came to find. */

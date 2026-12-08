@@ -1,6 +1,7 @@
 import type { PullChecks, PullReview } from "../shared/index.js";
 import { avatarOf } from "./changes.js";
 import type { GithubGraphql } from "./github-host.js";
+import { githubCanMerge } from "./github-merge-graphql.js";
 import { queueStateOf } from "./github-queue.js";
 import {
   type ListedPull,
@@ -39,6 +40,7 @@ export const pullFragment = (
   labels(first: ${MAX_LABELS}) { nodes { name } }
   ${checks ? "commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }" : ""}
   ${queue ? "mergeQueueEntry { state }" : ""}
+  ${threads ? "mergeStateStatus" : ""}
   ${threads ? `reviewThreads(first: ${THREADS_READ}) { totalCount nodes { isResolved } }` : ""}
 }`;
 
@@ -55,6 +57,7 @@ export type PullNode = {
   additions: number;
   deletions: number;
   reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
+  mergeStateStatus?: string;
   headRefOid?: string | null;
   headRefName?: string;
   baseRefName?: string;
@@ -105,6 +108,17 @@ export function pullNodeItem(n: PullNode): ListedPull {
     updatedAt: n.updatedAt,
     mergedAt: n.mergedAt,
     checks: (rollup && CHECKS[rollup]) || null,
+    ...(n.mergeStateStatus && {
+      mergeGate: githubCanMerge(n.mergeStateStatus)
+        ? "mergeable"
+        : n.mergeStateStatus === "DIRTY"
+          ? "conflicts"
+          : n.mergeStateStatus === "BEHIND"
+            ? "behind"
+            : n.mergeStateStatus === "BLOCKED"
+              ? "blocked"
+              : "unknown",
+    }),
     review: (n.reviewDecision && REVIEW[n.reviewDecision]) || null,
     labels: labelsOf((n.labels?.nodes ?? []).flatMap((l) => (l ? [l.name] : []))),
     additions: n.additions,

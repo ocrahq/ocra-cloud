@@ -6,6 +6,10 @@ import { platformSend } from "./http.js";
 type Answer<T> = { data?: T | null; errors?: { type?: string }[] };
 type Variables = Record<string, unknown>;
 
+/** UNSTABLE means a non-required check failed; GitHub can still merge. */
+export const githubCanMerge = (state: string) =>
+  state === "CLEAN" || state === "HAS_HOOKS" || state === "UNSTABLE";
+
 export function githubMergeGraphql(host: GithubHost) {
   const request = <T>(token: string, query: string, variables: Variables) =>
     platformSend<Answer<T>>(host.graphql, {

@@ -136,6 +136,7 @@ function listedOf(platform: CodePlatform, row: IndexRow, repo: IndexedRepo): Lis
     updatedAt: time(row.changedAt),
     mergedAt: row.mergedAt ? time(row.mergedAt) : null,
     checks: row.checks,
+    ...(row.mergeGate && { mergeGate: row.mergeGate }),
     review: row.review,
     labels: row.labels,
     additions: row.additions,
@@ -180,6 +181,7 @@ function liveFacts(
     head: p.head,
     branches: p.branches,
     checks: p.checks,
+    mergeGate: p.mergeGate ?? null,
     review: p.review,
     // Asked through a team is the team's ask (review_requests), not the user's own.
     reviewerIds: throughTeam ? reviewers : withMe(reviewers, me, p.roles.includes("reviewer")),
@@ -230,8 +232,8 @@ export async function verifyListing(
     if (!facts || !mergeFacts(held.get(`${repo.id}#${p.number}`), facts)) continue;
     await applyFacts(data, repo.id, p.number, (read) => liveFacts(p, read, me.id, through));
   }
-  // A merge queue moves without a pull request webhook: the index never holds it.
-  if (listing.more || listing.pulls.some((p) => p.queued)) return;
+  // Queue entries and review thread counts are not in the index.
+  if (listing.more || listing.pulls.some((p) => p.queued || p.threads)) return;
   const live = rolesOf(listing.pulls);
   const before = await indexView(data, platform, me.id, asks, now);
   for (const { row, repo } of before?.rows ?? []) {

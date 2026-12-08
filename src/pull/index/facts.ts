@@ -31,6 +31,7 @@ export type PullFacts = {
   reviewerIds?: string[];
   assigneeIds?: string[];
   checks?: PullChecks;
+  mergeGate?: IndexRow["mergeGate"];
   review?: PullReview;
 };
 
@@ -65,6 +66,7 @@ export function mergeFacts(read: IndexRow | undefined, f: PullFacts): IndexValue
     reviewerIds: [],
     assigneeIds: [],
     checks: null,
+    mergeGate: null,
     review: null,
   };
   const next: IndexValues = {
@@ -91,6 +93,7 @@ export function mergeFacts(read: IndexRow | undefined, f: PullFacts): IndexValue
     reviewerIds: known(f.reviewerIds, before.reviewerIds),
     assigneeIds: known(f.assigneeIds, before.assigneeIds),
     checks: known(f.checks, headMoved ? null : before.checks),
+    mergeGate: known(f.mergeGate, headMoved ? null : before.mergeGate),
     review: known(f.review, headMoved ? null : before.review),
   };
   if (read && JSON.stringify(next) === JSON.stringify(pick(read))) return null;

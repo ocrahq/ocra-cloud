@@ -1,10 +1,20 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PULL_VIEWS, type PullItem, type PullStanding } from "../../src/shared/index.js";
 import type { Me } from "./api.js";
 import { clearCache } from "./cache.js";
 import { rowsOf, statusSections } from "./inbox/sections.js";
 import { Inbox } from "./pages/Inbox.js";
+import { useReadiness } from "./pull/readiness-box.js";
 import { forgetShip } from "./ship/state.js";
 
 afterEach(async () => {
@@ -78,6 +88,46 @@ describe("the inbox grouped by status", () => {
       ["stage:waiting", [1]],
     ]);
     expect(statusSections(rowsOf(answer), { text: "refunds", repo: "" })).toHaveLength(1);
+  });
+
+  it("reuses readiness read on detail until the inbox learns of a newer change", async () => {
+    const head = "a".repeat(40);
+    const ref = { platform: "github", repo: "octo/api", number: 1 };
+    const listed = {
+      platforms: answer.platforms.map((platform) => ({
+        ...platform,
+        pulls: [
+          pull(1, { stage: "needs_you", reason: "checks_failing" }, { head, checks: "failing" }),
+        ],
+      })),
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          ...ref,
+          head,
+          state: "open",
+          ready: "met",
+          items: [{ kind: "required_checks", state: "met", detail: "Required checks passed" }],
+          codeOwners: [],
+          staleApprovals: [],
+          otherRules: [],
+          canUpdateBranch: false,
+        }),
+      ),
+    );
+    const detail = renderHook(() => useReadiness(ref, head));
+    await waitFor(() => expect(detail.result.current?.ready).toBe("met"));
+    detail.unmount();
+    expect(rowsOf(listed)[0]).toMatchObject({
+      checks: "failing",
+      standing: { stage: "ready", reason: null },
+    });
+    const changedAt = new Date(Date.now() + 1_000).toISOString();
+    expect(rowsOf({ ...listed, changedAt })[0]?.standing.reason).toBe("checks_failing");
+    await clearCache();
+    expect(rowsOf(listed)[0]?.standing.reason).toBe("checks_failing");
   });
 
   const me: Me = {

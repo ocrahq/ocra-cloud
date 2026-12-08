@@ -1,6 +1,7 @@
 import { outcomeOf } from "./actions.js";
 import { githubHeaders, githubRepoPath } from "./github-changes.js";
 import type { GithubGraphql, GithubHost } from "./github-host.js";
+import { githubCanMerge } from "./github-merge-graphql.js";
 import { CHECKS, REVIEW } from "./github-pulls.js";
 import { type Context, runOf } from "./github-readiness.js";
 import { platformCall, platformSend } from "./http.js";
@@ -132,9 +133,6 @@ const openPull = (n: Node): OpenPull => {
   };
 };
 
-/** UNSTABLE is a failing check that is not required: GitHub merges it. */
-const MERGEABLE = new Set(["CLEAN", "HAS_HOOKS", "UNSTABLE"]);
-
 /**
  * The head's required checks as one state, as merge readiness counts them: a
  * failing check the base branch does not require blocks nothing. Null when
@@ -149,7 +147,7 @@ function requiredChecks(layer: Layer): "failing" | "pending" | "passing" | null 
 }
 
 function blockerOf(layer: Layer): LayerStanding["blocker"] {
-  if (MERGEABLE.has(layer.mergeStateStatus)) return null;
+  if (githubCanMerge(layer.mergeStateStatus)) return null;
   if (layer.mergeStateStatus === "BEHIND") return "behind";
   if (layer.mergeStateStatus === "DIRTY") return "conflicts";
   const required = requiredChecks(layer);

@@ -63,6 +63,9 @@ const REASON: Record<PullStageReason, Standing> = {
   draft: { label: "Draft", tone: "quiet" },
   checks_pending: { label: "Checks running", tone: "run" },
   review_required: { label: "Review required", tone: "quiet" },
+  merge_blocked: { label: "Not ready to merge", tone: "warn" },
+  merge_pending: { label: "Waiting to merge", tone: "quiet" },
+  merge_unknown: { label: "Merge readiness unknown", tone: "quiet" },
 };
 
 /** The one thing to know before opening it, the same word however the inbox is grouped: where its merge stands, why it is at its stage, then how its review stands. */

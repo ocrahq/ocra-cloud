@@ -57,6 +57,8 @@ export type PullItem = {
   mergedAt: string | null;
   roles: PullRole[];
   checks: PullChecks;
+  /** Merge gate reported by the platform, separate from the all-checks rollup. */
+  mergeGate?: "mergeable" | "blocked" | "conflicts" | "behind" | "unknown";
   review: PullReview;
   /** As the platform lists them; empty where it gives none. */
   labels: string[];

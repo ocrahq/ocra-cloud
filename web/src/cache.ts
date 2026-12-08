@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, forgetPrefetched } from "./api.js";
+import { forgetReadiness } from "./pull/readiness-observed.js";
 import { forgetRecentPulls } from "./recent-pulls.js";
 import { forgetShip } from "./ship/state.js";
 
@@ -60,6 +61,7 @@ export async function cacheFor(login: string): Promise<void> {
 export async function clearCache(): Promise<void> {
   memory.clear();
   forgetPrefetched();
+  forgetReadiness();
   forgetRecentPulls();
   forgetShip();
   owner = undefined;

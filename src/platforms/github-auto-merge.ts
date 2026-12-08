@@ -1,7 +1,7 @@
 import type { MergeMethod } from "../shared/index.js";
 import type { PullAutoMerge } from "./auto-merge.js";
 import type { GithubHost } from "./github-host.js";
-import { githubMergeGraphql } from "./github-merge-graphql.js";
+import { githubCanMerge, githubMergeGraphql } from "./github-merge-graphql.js";
 import { MAX_READINESS_THREADS } from "./readiness.js";
 
 // GitHub's auto-merge (a repository setting, "Allow auto-merge") through
@@ -23,9 +23,6 @@ type MergeState =
   | "HAS_HOOKS"
   | "UNKNOWN"
   | "UNSTABLE";
-
-/** Mergeable now: UNSTABLE is a failing check that is not required. */
-const MERGEABLE = new Set<MergeState>(["CLEAN", "HAS_HOOKS", "UNSTABLE"]);
 
 type Pull = {
   id: string;
@@ -71,7 +68,7 @@ export function githubAutoMerge(host: GithubHost): PullAutoMerge {
       if (r.pull.headRefOid !== merge.head) return "head_moved";
       if (!r.allowed) return "unavailable";
       // GitHub refuses to arm a pull request it would merge now.
-      if (MERGEABLE.has(r.pull.mergeStateStatus)) return "ready";
+      if (githubCanMerge(r.pull.mergeStateStatus)) return "ready";
       return graphql.mutate(token, ENABLE, {
         id: r.pull.id,
         method: METHOD[merge.method],
@@ -92,7 +89,7 @@ export function githubAutoMerge(host: GithubHost): PullAutoMerge {
       return {
         state,
         head: r.pull.headRefOid,
-        mergeable: MERGEABLE.has(r.pull.mergeStateStatus),
+        mergeable: githubCanMerge(r.pull.mergeStateStatus),
         unresolvedThreads: r.pull.reviewThreads.nodes.filter((t) => t && !t.isResolved).length,
       };
     },

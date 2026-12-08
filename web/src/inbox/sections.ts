@@ -8,6 +8,7 @@ import {
   type PullView,
   pullsByView,
 } from "../../../src/shared/index.js";
+import { withReadiness } from "../pull/readiness-observed.js";
 
 type PlatformPulls = {
   platform: CodePlatformKind;
@@ -39,7 +40,10 @@ const matches = (r: Row, f: Filters) => {
 
 export const rowsOf = (answer: InboxAnswer): Row[] =>
   answer.platforms.flatMap((p) =>
-    p.pulls.map((pull) => ({ ...pull, host: p.host, platform: p.platform })),
+    p.pulls.flatMap((pull) => {
+      const current = withReadiness(pull, p.platform, answer.changedAt);
+      return current ? [{ ...current, host: p.host, platform: p.platform }] : [];
+    }),
   );
 
 /** A section of the inbox: one of the account's views, or one group of the inbox grouped by status. */
