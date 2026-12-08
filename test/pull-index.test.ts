@@ -140,7 +140,13 @@ describe("the inbox from the index", () => {
   it("asks GitHub once, then answers from the index, with what webhooks it follows say", async () => {
     const { asked, inbox } = await setUp(() => ({
       review: [node(1)],
-      authored: [node(3, { author: { login: "octo" } })],
+      authored: [
+        node(3, {
+          author: { login: "octo" },
+          reviewDecision: null,
+          mergeStateStatus: "UNSTABLE",
+        }),
+      ],
     }));
     const first = await inbox();
     expect(asked.searches).toBe(4);
@@ -148,6 +154,10 @@ describe("the inbox from the index", () => {
       [3, ["author"]],
       [1, ["reviewer"]],
     ]);
+    expect(first[0]).toMatchObject({
+      checks: "failing",
+      standing: { stage: "ready", reason: null },
+    });
 
     // The same inbox, field for field, with no platform call.
     expect(await inbox()).toEqual(first);
@@ -215,6 +225,26 @@ describe("the inbox from the index", () => {
     }));
     expect((await inbox())[0]?.queued).toBe("waiting");
     expect((await inbox())[0]?.queued).toBe("waiting");
+    expect(asked.searches).toBe(8);
+  });
+
+  it("does not lose thread counts when it switches to the index", async () => {
+    const { asked, inbox } = await setUp(() => ({
+      authored: [
+        node(1, {
+          author: { login: "octo" },
+          reviewDecision: null,
+          mergeStateStatus: "CLEAN",
+          reviewThreads: { totalCount: 1, nodes: [{ isResolved: false }] },
+        }),
+      ],
+    }));
+    const first = await inbox();
+    expect(first[0]).toMatchObject({
+      threads: { total: 1, resolved: 0 },
+      standing: { stage: "needs_you", reason: "threads" },
+    });
+    expect(await inbox()).toEqual(first);
     expect(asked.searches).toBe(8);
   });
 

@@ -91,12 +91,12 @@ export function githubWebhook(host: WebhookHost) {
       if (!received) return c.json({ queued: 0, duplicate: true }, 202);
       const queued = await received.answer(async () => {
         const touched = githubPullsTouched(event, body);
+        if (repo.success && (touched || githubMovesChecks(event))) {
+          await indexGithubEvent(c.var.db, github, event, body);
+        }
         if (repo.success && touched) {
           const id = String(repo.data.repository.id);
           await touchAndPublish(c, "github", github, id, touched);
-        }
-        if (repo.success && (touched || githubMovesChecks(event))) {
-          await indexGithubEvent(c.var.db, github, event, body);
         }
         const site = { kind: "github" as const, host: github, url: githubUrl };
         await githubLifecycle(c.var.db, site, event, body, new Date());

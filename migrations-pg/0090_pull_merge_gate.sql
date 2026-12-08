@@ -1,0 +1,1 @@
+ALTER TABLE "pull_index" ADD COLUMN "merge_gate" text;

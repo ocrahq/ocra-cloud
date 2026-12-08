@@ -31,6 +31,7 @@ export type MergeRequest = {
   author: { username: string; avatar_url?: string | null } | null;
   labels?: string[];
   sha?: string | null;
+  detailed_merge_status?: string;
   source_branch?: string;
   target_branch?: string;
   source_project_id?: number;
@@ -60,6 +61,16 @@ export const mergeRequestItem = (mr: MergeRequest): ListedPull => ({
   mergedAt: mr.merged_at ?? null,
   // The listing has no pipeline, approvals or line counts; one call per MR would.
   checks: null,
+  ...(mr.detailed_merge_status && {
+    mergeGate:
+      mr.detailed_merge_status === "mergeable"
+        ? "mergeable"
+        : mr.detailed_merge_status === "conflict"
+          ? "conflicts"
+          : mr.detailed_merge_status === "need_rebase"
+            ? "behind"
+            : "unknown",
+  }),
   review: null,
   labels: labelsOf(mr.labels ?? []),
   additions: null,
