@@ -9,9 +9,11 @@ import type {
   SuggestedReviewer,
 } from "../../../src/shared/index.js";
 import { api, why } from "../api.js";
+import { useRead } from "../cache.js";
 import { count } from "../format.js";
-import { useAction, useLoad } from "../ui.js";
+import { useAction } from "../ui.js";
 import { OUTCOME } from "./outcome.js";
+import { useReloadOn } from "./reads.js";
 
 // Reviewers suggested for the pull request: the changed files' code owners,
 // who reviewed changes to the same directories and the repository's recent
@@ -46,10 +48,8 @@ export function ReviewersPanel(props: {
 }) {
   const { platform, repo, number } = props.pull;
   const query = new URLSearchParams({ platform, repo, number: String(number) }).toString();
-  const { data, reload } = useLoad(
-    () => api<PullReviewersView>(`/pulls/reviewers?${query}`),
-    [query, props.rev],
-  );
+  const { data, reload } = useRead<PullReviewersView>(`/pulls/reviewers?${query}`);
+  useReloadOn(props.rev, reload, query);
   const ask = useAction((login: string) =>
     api<RequestReviewersView>("/pulls/reviewers", {
       method: "POST",

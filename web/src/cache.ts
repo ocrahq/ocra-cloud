@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, forgetPrefetched } from "./api.js";
+import { api, forgetPrefetched, peekPrefetched } from "./api.js";
 import { forgetRecentPulls } from "./recent-pulls.js";
 import { forgetShip } from "./ship/state.js";
 
@@ -81,6 +81,13 @@ function keep(key: string, data: unknown, memoryOnly = false): void {
   if (!memoryOnly) void run("readwrite", (s) => s.put(e, key));
 }
 
+function initialHit<T>(key: string): { data: T | undefined; at: number | undefined } {
+  const hit = memory.get(key);
+  if (hit) return { data: hit.data as T, at: hit.at };
+  const early = peekPrefetched<T>(key);
+  return early !== undefined ? { data: early, at: Date.now() } : { data: undefined, at: undefined };
+}
+
 /** Shows the cached answer for `key` at once, then refreshes it. `change` is an optimistic edit that returns its undo. */
 export function useCached<T>(
   key: string,
@@ -94,25 +101,14 @@ export function useCached<T>(
     at: number | undefined;
     error: unknown;
     stale: boolean;
-  }>(() => {
-    const hit = memory.get(key);
-    return { key, data: hit?.data as T | undefined, at: hit?.at, error: null, stale: true };
-  });
+  }>(() => ({ key, ...initialHit<T>(key), error: null, stale: true }));
   const [n, setN] = useState(0);
   const loadRef = useRef(load);
   loadRef.current = load;
   const asked = useRef(0);
 
   const current =
-    state.key === key
-      ? state
-      : {
-          key,
-          data: memory.get(key)?.data as T | undefined,
-          at: memory.get(key)?.at,
-          error: null,
-          stale: true,
-        };
+    state.key === key ? state : { key, ...initialHit<T>(key), error: null, stale: true };
   if (current !== state) setState(current);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: n asks for a reload

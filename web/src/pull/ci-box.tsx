@@ -16,10 +16,12 @@ import type {
   ReadinessItem,
 } from "../../../src/shared/index.js";
 import { api, why } from "../api.js";
+import { useRead } from "../cache.js";
 import { count, elapsed } from "../format.js";
-import { useAction, useLoad, usePoll } from "../ui.js";
+import { useAction, usePoll } from "../ui.js";
 import { CiLogDrawer } from "./ci-log.js";
 import { RequirementRow } from "./readiness-box.js";
+import { useReloadOn } from "./reads.js";
 import { SourceFrame } from "./source-frame.js";
 
 // The pull request's CI on its head, read live from the platform: failed
@@ -106,7 +108,8 @@ function Job(props: { job: PullCiJob; onOpen?: (() => void) | undefined }) {
 
 export function CiBox(props: { pull: Pull; head: string; row?: ReadinessItem | undefined }) {
   const q = new URLSearchParams({ ...props.pull, number: String(props.pull.number) }).toString();
-  const { data, reload } = useLoad(() => api<PullCiView>(`/pulls/ci?${q}`), [q, props.head]);
+  const { data, reload } = useRead<PullCiView>(`/pulls/ci?${q}`);
+  useReloadOn(props.head, reload, q);
   const [open, setOpen] = useState<PullCiJob | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const jobs = data?.jobs ?? [];

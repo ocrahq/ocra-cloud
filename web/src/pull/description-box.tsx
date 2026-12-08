@@ -6,10 +6,12 @@ import {
   type PullDescriptionDraftView,
 } from "../../../src/shared/index.js";
 import { ApiError, api, why } from "../api.js";
+import { useRead } from "../cache.js";
 import { Drawer } from "../drawer.js";
 import { num } from "../format.js";
 import { PlatformMarkdown } from "../platform-markdown.js";
-import { useAction } from "../ui.js";
+import { Loading, useAction } from "../ui.js";
+import { useReloadOn } from "./reads.js";
 
 // The pull request's description, read where the diff is, and "Draft with
 // ocra": a draft from ocra's review of it, edited here and saved to the
@@ -23,6 +25,13 @@ const STALE = "someone changed it since this page loaded; reload to see their de
 
 /** A description's markers and notes to tools are not for its reader. */
 const readable = (body: string) => body.replace(/<!--[\s\S]*?-->/g, "").trim();
+
+/** The pull request's description and ocra's draft of it, refreshed when its head moves. */
+export function useDescriptionDraft(q: string, head: string | undefined) {
+  const read = useRead<PullDescriptionDraftView>(`/pulls/description-draft?${q}`);
+  useReloadOn(head, read.reload, q);
+  return read;
+}
 
 export function DescriptionBox(props: {
   pull: Pull;
@@ -52,7 +61,19 @@ export function DescriptionBox(props: {
     if (r.outcome === "done") setEdited(null);
     props.onDone(r.outcome);
   };
-  if (!view) return null;
+  if (!view) {
+    return (
+      <details className="pull-part" open>
+        <summary className="pull-part-head">
+          <span className="fold" aria-hidden="true" />
+          <h2 className="card-title grow">Description</h2>
+        </summary>
+        <div className="pull-description">
+          <Loading what="the description" inCard rows={2} />
+        </div>
+      </details>
+    );
+  }
   const stale = save.error instanceof ApiError && save.error.code === "stale";
   const body = readable(view.body);
   const tooLong = text.length > MAX_DESCRIPTION_CHARS;

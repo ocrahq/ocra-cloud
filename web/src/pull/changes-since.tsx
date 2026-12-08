@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { PullSinceOption, PullSinceView } from "../../../src/shared/index.js";
 import { api } from "../api.js";
+import { useRead } from "../cache.js";
 import { Seg, useLoad } from "../ui.js";
 import { VersionPicker, type Versions } from "./versions.js";
 
@@ -25,7 +26,7 @@ export type Since = ReturnType<typeof useSince>;
  */
 export function useSince(query: string, filter = "") {
   const [picked, pick] = useState<string | null>(null);
-  const first = useLoad(() => api<PullSinceView>(`/pulls/since?${query}`), [query]);
+  const first = useRead<PullSinceView>(`/pulls/since?${query}`);
   const offered = first.data?.since ?? null;
   // The first answer names what can be compared from; a filtered diff is read on its own.
   const other = useLoad(
@@ -42,7 +43,7 @@ export function useSince(query: string, filter = "") {
   const reading = picked !== null && (picked !== offered || filter !== "");
   return {
     /** True once the first answer is in, or failed: the page may mark the pull request seen. */
-    ready: !first.loading,
+    ready: !first.stale,
     options,
     picked,
     pick,

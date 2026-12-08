@@ -5,12 +5,12 @@ import type {
   PullChecksView,
   ReadinessItem,
 } from "../../../src/shared/index.js";
-import { api } from "../api.js";
+import { useRead } from "../cache.js";
 import { ago } from "../format.js";
 import { CloseGlyph, DoneGlyph } from "../glyphs.js";
 import { KIND_LABEL } from "../merge-checks/describe.js";
-import { useLoad } from "../ui.js";
 import { RequirementRow } from "./readiness-box.js";
+import { useReloadOn } from "./reads.js";
 import { SourceFrame } from "./source-frame.js";
 
 // The repository's pre-merge checks on this head, evaluated live: what
@@ -46,11 +46,9 @@ function Mark(props: { r: MergeCheckResultView }) {
 }
 
 export function ChecksBox(props: { pull: Pull; head: string; row?: ReadinessItem | undefined }) {
-  const q = new URLSearchParams({ ...props.pull, number: String(props.pull.number) });
-  const { data } = useLoad(
-    () => api<PullChecksView>(`/pulls/checks?${q}`),
-    [q.toString(), props.head],
-  );
+  const q = new URLSearchParams({ ...props.pull, number: String(props.pull.number) }).toString();
+  const { data, reload } = useRead<PullChecksView>(`/pulls/checks?${q}`);
+  useReloadOn(props.head, reload, q);
   const report = data?.report;
   if (!report) return props.row ? <RequirementRow item={props.row} /> : null;
   const c = CONCLUSION[report.conclusion];

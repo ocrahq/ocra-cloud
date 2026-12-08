@@ -10,11 +10,13 @@ import type {
   ReviewerState,
 } from "../../../src/shared/index.js";
 import { api, why } from "../api.js";
+import { useRead } from "../cache.js";
 import { IconButton } from "../icon-button.js";
 import { PersonMark } from "../person-mark.js";
-import { useAction, useLoad } from "../ui.js";
+import { useAction } from "../ui.js";
 import { OUTCOME } from "./outcome.js";
 import { PeoplePicker } from "./people-picker.js";
+import { useReloadOn } from "./reads.js";
 
 // Who the pull request asks for a review and who it is assigned to, read
 // live and changed as the user: one person at a time, then read again,
@@ -75,7 +77,9 @@ function Person(props: {
 export function usePullPeople(pull: Ref, rev = 0) {
   const { platform, repo, number } = pull;
   const query = new URLSearchParams({ platform, repo, number: String(number) }).toString();
-  return useLoad(() => api<PullPeopleView>(`/pulls/people?${query}`), [query, rev]);
+  const read = useRead<PullPeopleView>(`/pulls/people?${query}`);
+  useReloadOn(rev, read.reload, query);
+  return read;
 }
 
 export function PeopleCard(props: {

@@ -6,8 +6,10 @@ import type {
   PullVersionsView,
 } from "../../../src/shared/index.js";
 import { api } from "../api.js";
+import { useRead } from "../cache.js";
 import { ago } from "../format.js";
 import { useLoad } from "../ui.js";
+import { useReloadOn } from "./reads.js";
 
 // A pull request's versions, one per push, and the diff between any two:
 // what changed from v3 to v5, a force push's included.
@@ -17,10 +19,8 @@ export type Versions = ReturnType<typeof useVersions>;
 type Range = { from: string; to: string };
 
 export function useVersions(query: string, head: string | undefined) {
-  const list = useLoad(
-    () => (head ? api<PullVersionsView>(`/pulls/versions?${query}`) : Promise.resolve(null)),
-    [query, head],
-  );
+  const list = useRead<PullVersionsView>(`/pulls/versions?${query}`);
+  useReloadOn(head, list.reload, query);
   const [range, setRange] = useState<Range | null>(null);
   const compared = useLoad(
     () =>
