@@ -111,4 +111,4 @@ jobs:
     permissions:
       actions: read
       contents: read
-    uses: ocrahq/Open-CR-Agent/.github/workflows/budget.yml@b25d77264617478e15920c7303ad710926f7af79 # fail only on an overrun the last run on main had too
+    uses: ocrahq/Open-CR-Agent/.github/workflows/budget.yml@4a69fb7f409d85640ff74a27a360124862abeb47 # fail only on an overrun the last run on main had too
