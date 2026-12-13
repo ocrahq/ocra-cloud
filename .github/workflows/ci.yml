@@ -100,7 +100,7 @@ jobs:
   # engine's main cannot change what runs here; Dependabot bumps the pin.
   commits:
     if: github.event_name == 'pull_request'
-    uses: ocrahq/Open-CR-Agent/.github/workflows/commits.yml@5e21d4f2227e5d14f517e7bac7f5e5384c24d184 # engine attribution policy (job.workflow_sha)
+    uses: ocrahq/Open-CR-Agent/.github/workflows/commits.yml@4a69fb7f409d85640ff74a27a360124862abeb47 # engine attribution policy (job.workflow_sha)
 
   # CI's time budgets (the engine's docs/ci.md): fails the run when a job
   # set up or ran longer than its ceiling in .github/ci-budgets.json, as it
