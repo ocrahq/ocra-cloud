@@ -1,5 +1,5 @@
 import type { Scoped } from "../db/scoped.js";
-import { holdsMerge, openAtHead } from "../pull/open-findings.js";
+import { holdsMerge } from "../pull/open-findings.js";
 import type { ReadinessItem } from "../shared/index.js";
 
 // ocra's critical findings hold the merge until each is fixed, dismissed or
@@ -14,7 +14,7 @@ export async function openCritical(
 ): Promise<OpenCritical | null> {
   const [newest] = await data.listNewest("reviews", 1, pull);
   if (!newest?.prHeadSha) return null;
-  const { open } = await openAtHead(data, { ...pull, prHeadSha: newest.prHeadSha });
+  const { open } = await data.openAtHead({ ...pull, prHeadSha: newest.prHeadSha });
   const critical = open.filter((f) => f.severity === "critical" && !f.lowConfidence);
   const confirmed = critical.filter(holdsMerge).length;
   return { head: newest.prHeadSha, confirmed, unconfirmed: critical.length - confirmed };

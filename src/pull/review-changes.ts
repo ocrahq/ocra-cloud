@@ -6,7 +6,6 @@ import { perMinute } from "../rate.js";
 import { requireSession } from "../session.js";
 import type { PullReviewChangesView, PullSinceState } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
-import { openAtHead } from "./open-findings.js";
 import { byKind, reach } from "./reach.js";
 import { pullRef, sha } from "./ref.js";
 import { numberVersions } from "./versions/merge.js";
@@ -68,7 +67,7 @@ pullReviewChanges.get(
       } satisfies PullReviewChangesView);
     }
     const [{ open }, diff] = await Promise.all([
-      openAtHead(c.var.data, { prRepository: identity, prNumber: number, prHeadSha: reviewedAt }),
+      c.var.data.openAtHead({ prRepository: identity, prNumber: number, prHeadSha: reviewedAt }),
       reviewed === head ? null : platform.since.diff(token, repo, reviewed, head),
     ]);
     const state: PullSinceState = reviewed === head ? "same" : (diff?.state ?? "unavailable");

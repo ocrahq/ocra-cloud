@@ -2,7 +2,7 @@ import { sha256Hex } from "../crypto.js";
 import type { Row, Scoped } from "../db/scoped.js";
 import type { PostedStatus, PullFacts } from "../platforms/merge-status.js";
 import { type CodePlatform, repoIdentity } from "../platforms/platform.js";
-import { holdsMerge, openAtHead } from "../pull/open-findings.js";
+import { holdsMerge } from "../pull/open-findings.js";
 import {
   type MergeChecksReportView,
   pullPath,
@@ -49,7 +49,7 @@ export async function headReview(
   number: number,
   head: string,
 ): Promise<HeadReview> {
-  const { review, open } = await openAtHead(data, {
+  const { review, open } = await data.openAtHead({
     prRepository: repoIdentity(platform, repo.fullName),
     prNumber: number,
     prHeadSha: head,

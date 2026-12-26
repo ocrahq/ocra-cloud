@@ -33,6 +33,7 @@ The web console (`web/src/`) is its own program: it sees the server only through
 | No import cycle between files | Biome `noImportCycles` |
 | A scheduled report uses the first occurrence of a repeated local hour, or the first valid instant after a clock gap | `test/scheduled-reports.test.ts` |
 | Request bodies are read by `jsonBody(schema)` alone | `test/boundary.test.ts` |
+| A silent re-review cannot clear an earlier finding on the same head. Rank each fingerprint before testing its status. | `test/pull-findings.test.ts` |
 | Hosted review runners report structured answers and failure codes, never raw subprocess diagnostics; the server discards legacy runner stderr | `test-node/fix-loop-runner.test.ts` |
 | Hosted runners send impact locations and symbol metadata, not source previews; the server discards previews from older runners | `test-node/remote-graphs.test.ts` |
 | The console reads and writes the browser's storage only through `web/src/stored.ts` | `web/src/stored.test.tsx` |

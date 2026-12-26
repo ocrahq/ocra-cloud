@@ -14,7 +14,6 @@ import type {
 } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 import { openBefore, outdatedOf } from "./earlier-findings.js";
-import { openAtHead } from "./open-findings.js";
 import { byKind, reach } from "./reach.js";
 import { pullRef, sha } from "./ref.js";
 
@@ -51,7 +50,7 @@ pullFindings.get("/findings", requireSession(["web"]), perMinute("platform"), as
   const { repo, number, head } = ref.data;
   const identity = identityOf(reached.platform, repo);
   const { review, open } = identity
-    ? await openAtHead(c.var.data, { prRepository: identity, prNumber: number, prHeadSha: head })
+    ? await c.var.data.openAtHead({ prRepository: identity, prNumber: number, prHeadSha: head })
     : { review: undefined, open: [] };
   if (!review) return c.json({ review: null, findings: [] } satisfies PullFindingsView);
   return c.json({
