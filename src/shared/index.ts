@@ -60,6 +60,7 @@ export * from "./setup.js";
 export * from "./ship.js";
 export * from "./sign-in.js";
 export * from "./stacks.js";
+export * from "./test-plan.js";
 export * from "./trace.js";
 export * from "./walkthrough.js";
 export * from "./webhooks.js";

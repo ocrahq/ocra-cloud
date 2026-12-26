@@ -27,12 +27,14 @@ const upload = (runId: string, n = 0) => ({
 /** Calls the app with a D1 binding that counts the statements it prepares. */
 async function counted(path: string, init: CallInit) {
   let statements = 0;
+  let planDeletes = 0;
   const DB = new Proxy(env.DB, {
     get(target, prop) {
       const value = Reflect.get(target, prop);
       if (prop === "prepare")
         return (q: string) => {
           statements++;
+          if (/delete from ["`]?review_test_plans\b/i.test(q)) planDeletes++;
           return target.prepare(q);
         };
       return typeof value === "function" ? value.bind(target) : value;
@@ -42,7 +44,7 @@ async function counted(path: string, init: CallInit) {
   const res = await app.fetch(request(path, init), { ...env, DB }, ctx);
   const body = await res.json();
   await waitOnExecutionContext(ctx);
-  return { status: res.status, body, statements };
+  return { status: res.status, body, statements, planDeletes };
 }
 
 async function share(web: { authorization: string }) {
@@ -155,6 +157,8 @@ describe("review uploads", () => {
       json: { enabled: false, deleteExisting: true },
     });
     expect(off.body).toMatchObject({ shareFindings: false, deleted: 120 });
-    expect(off.statements).toBeLessThan(10);
+    // One account-wide delete for evidence, independent of the number of reviews.
+    expect(off.planDeletes).toBe(1);
+    expect(off.statements - off.planDeletes).toBeLessThan(10);
   });
 });

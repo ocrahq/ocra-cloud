@@ -329,7 +329,7 @@ describe("tests to inspect", () => {
       <PullTests pull={{ ...pull, url: "https://elsewhere.test/Acme/Payments/pull/482" }} />,
     );
     await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls.some(([url]) => url.includes("/impact?"))).toBe(false);
     screen.rerender(<PullTests pull={pull} />);
     expect(await screen.findByText("Tests to inspect")).toBeTruthy();
     screen.rerender(<PullTests pull={{ ...pull, base: "a".repeat(40) }} />);

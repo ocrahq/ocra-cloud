@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { GraphRepoView, ImpactView } from "../../../src/shared/index.js";
+import { TEST_RESPONSES } from "../../../src/shared/index.js";
 import { FileTypeIcon } from "../pull/file-icon.js";
 import { lineUrl, short, symbolsOf } from "./select.js";
+import { label } from "./test-labels.js";
 import { evidenceState, type Lead, suggested, testLeads } from "./test-leads.js";
 
 type Props = {
@@ -46,7 +48,7 @@ export function TestPlan({ repo, view, head, base, finding }: Props) {
   );
 }
 
-const responses = ["Relevant", "Not relevant", "Outdated"] as const;
+const responses = TEST_RESPONSES.map((r) => label[r]);
 type Decision = { path: string; response: (typeof responses)[number] };
 function Picks({
   leads,

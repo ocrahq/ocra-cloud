@@ -49,6 +49,7 @@ export const accountTables = {
   reviewTargets: schema.reviewTargets,
   replyJobs: schema.replyJobs,
   reviewWalkthroughs: schema.reviewWalkthroughs,
+  reviewTestPlans: schema.reviewTestPlans,
   reviewTraces: schema.reviewTraces,
   generateJobs: schema.generateJobs,
   restackJobs: schema.restackJobs,

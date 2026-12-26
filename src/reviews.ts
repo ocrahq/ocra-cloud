@@ -27,7 +27,7 @@ import { platformsOf } from "./platforms/registry.js";
 import { publishReview } from "./pull/events/publish.js";
 import { perMinute, retryTomorrow } from "./rate.js";
 import { repoNames } from "./repo-names.js";
-import { pullOfReview, pullOnPlatform } from "./review-pull.js";
+import { pullOfReview, pullOnPlatform, repoOfIdentity } from "./review-pull.js";
 import { requireSession } from "./session.js";
 import type {
   FindingRule,
@@ -154,7 +154,22 @@ reviews.post("/", requireSession(["web", "cli"]), perMinute("upload"), uploadBod
   // per account (audits S3, C1): a loop of uploads cannot fill the database
   // or use up the plan's daily writes.
   const { reviewDailyUploads: limit, reviewMaxFindings, retentionDays } = config(c.env);
+  const pr = upload.pullRequest;
+  const plan =
+    c.var.session.account.shareFindings &&
+    list !== undefined &&
+    pr?.testEvidence &&
+    repoOfIdentity(pr.repository) &&
+    (upload.source === "github" || upload.source === "gitlab")
+      ? {
+          repository: pr.repository,
+          number: pr.number,
+          head: pr.headSha,
+          evidence: pr.testEvidence,
+        }
+      : undefined;
   const stored = await c.var.data.insertReview(row, parsed.rows, {
+    ...(plan ? { plan } : {}),
     dailyUploads: limit,
     maxFindings: reviewMaxFindings,
     findingsDays: retentionDays,
@@ -237,12 +252,15 @@ async function recheckPull(c: Context<AppEnv>, id: string) {
 reviews.get("/:id", requireSession(), async (c) => {
   const review = await c.var.data.get("reviews", c.req.param("id"));
   if (!review) return apiError(c, "not_found");
-  const [list, walkthrough, traced, issues, dismissals] = await Promise.all([
+  const [list, walkthrough, traced, issues, dismissals, plans] = await Promise.all([
     c.var.data.findingsOf(review.id),
     c.var.data.findOne("reviewWalkthroughs", { reviewId: review.id }),
     c.var.data.count("reviewTraces", { reviewId: review.id }),
     c.var.data.findingIssues.ofReview(review.id),
     platformDismissals(c.var.data, review),
+    c.var.session.account.shareFindings && review.prHeadSha
+      ? c.var.data.count("reviewTestPlans", { reviewId: review.id })
+      : 0,
   ]);
   return c.json({
     review: listedReview(review),
@@ -254,6 +272,7 @@ reviews.get("/:id", requireSession(), async (c) => {
     walkthrough: walkthrough ? walkthroughDto(walkthrough) : null,
     // Whether GET /:id/trace has one, so the page asks only then.
     traced: traced > 0,
+    ...(plans ? { hasTestPlan: true } : {}),
   });
 });
 
