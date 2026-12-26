@@ -5,6 +5,7 @@ import type { CodePlatform } from "../src/platforms/platform.js";
 import { HEAD, seed } from "./fix-fakes.js";
 import { resetDb } from "./helpers.js";
 import { githubFake, signInWithGithub } from "./platform-fakes.js";
+import { rows } from "./table-rows.js";
 
 // A pull request's open findings for its page's diff, of the review of the
 // head the page shows.
@@ -78,6 +79,28 @@ describe("a pull request's findings", () => {
       [later.id, later.reviewId],
       [first.id, first.reviewId],
     ]);
+  });
+
+  it("keeps a confirmed blocker after twenty empty re-reviews of the same head", async () => {
+    githubFake();
+    const a = await signInWithGithub();
+    const repository = "https://github.com/octo/api";
+    const first = await seed(repository, 7);
+    for (let i = 1; i <= 20; i++) {
+      await first.data.insert("reviews", {
+        ...rows.reviews(`empty-${i}`),
+        prRepository: repository,
+        prNumber: 7,
+        prHeadSha: HEAD,
+        createdAt: new Date(Date.now() + i * 1000),
+      });
+    }
+    const github = { url: "https://github.com" } as CodePlatform;
+    const repo = { fullName: "octo/api" } as Row<"reviewRepos">;
+    expect((await headReview(first.data, github, repo, 7, HEAD))?.unresolvedCritical).toBe(1);
+    expect(await (await findings(a)).json()).toMatchObject({
+      findings: [{ id: first.id, review: first.reviewId }],
+    });
   });
 
   it("takes the later review's word on a finding both reviews hold", async () => {

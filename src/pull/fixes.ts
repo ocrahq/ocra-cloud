@@ -11,7 +11,6 @@ import { pullOfReview, pullOnPlatform } from "../review-pull.js";
 import { requireSession } from "../session.js";
 import { type FixProposalsView, type FixProposalView, replacementLines } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
-import { openAtHead } from "./open-findings.js";
 import { byKind, reach } from "./reach.js";
 import { pullRef, sha } from "./ref.js";
 
@@ -31,7 +30,7 @@ pullFixes.get("/fixes", requireSession(["web"]), perMinute("platform"), async (c
   const { repo, number, head } = ref.data;
   const identity = identityOf(reached.platform, repo);
   const { review, open } = identity
-    ? await openAtHead(c.var.data, { prRepository: identity, prNumber: number, prHeadSha: head })
+    ? await c.var.data.openAtHead({ prRepository: identity, prNumber: number, prHeadSha: head })
     : { review: undefined, open: [] };
   if (!review) return c.json({ review: null, fixes: [] } satisfies FixProposalsView);
   return c.json(await proposals(reached, repo, review.id, open, head));

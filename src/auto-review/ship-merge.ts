@@ -6,7 +6,6 @@ import { accessToken } from "../platforms/links.js";
 import { repoIdentity } from "../platforms/platform.js";
 import { loopFacts } from "../pull/loops.js";
 import { mergeMethodsOf } from "../pull/merge.js";
-import { openAtHead } from "../pull/open-findings.js";
 import { fixPolicy } from "./ship.js";
 import { type CurrentSignal, pullsOf, shipsCurrent } from "./ship-current.js";
 import { severe } from "./ship-work.js";
@@ -54,7 +53,7 @@ export async function shipMerge(
   const policy = await fixPolicy(runner.db, data, repo, number, { author });
   if (!policy.ship || policy.mend !== "commit") return false;
   if (!idleLoop((await data.mends.forPull(repo.id, number))?.job)) return false;
-  const { review, open } = await openAtHead(data, {
+  const { review, open } = await data.openAtHead({
     prRepository: repoIdentity(platform, repo.fullName),
     prNumber: number,
     prHeadSha: pull.head,

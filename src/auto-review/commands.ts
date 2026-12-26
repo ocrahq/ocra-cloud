@@ -10,7 +10,6 @@ import { COMMIT_ID } from "../platforms/contents.js";
 import { resolveOcraThreads } from "../platforms/own-threads.js";
 import { type CodePlatform, repoIdentity } from "../platforms/platform.js";
 import { platformsOf } from "../platforms/registry.js";
-import { openAtHead } from "../pull/open-findings.js";
 import { type CommentCommand, MAX_DAILY_FIX_REQUESTS, MAX_MEND_REQUEST } from "../shared/index.js";
 import type { AppEnv } from "../types.js";
 import { FIXING_LABEL, unlabelIdle } from "./fix-label.js";
@@ -232,7 +231,7 @@ async function fix(run: Run, number: number): Promise<Answer> {
   }
   const head = await headOf(run, number);
   if (!head) return UNREAD;
-  const { open } = await openAtHead(data, {
+  const { open } = await data.openAtHead({
     prRepository: repoIdentity(platform, repo.fullName),
     prNumber: number,
     prHeadSha: head,

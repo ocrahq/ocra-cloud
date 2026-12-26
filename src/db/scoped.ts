@@ -78,6 +78,7 @@ import { accountReports } from "./reports.js";
 import { nameRepo, nameRepos, pulledRepos, reviewedRepos } from "./repos.js";
 import { accountRestackJobs } from "./restack-jobs.js";
 import { accountReviewChat } from "./review-chat.js";
+import { accountReviewFindings } from "./review-findings.js";
 import { accountReviewJobs } from "./review-jobs.js";
 import { accountReviewLoad } from "./review-load.js";
 import { accountReviewRequests } from "./review-requests.js";
@@ -536,15 +537,7 @@ export function scoped(db: Db, accountId: string) {
     spendByDay: (from: Date) => spendByDay(db, accountId, from),
     /** What this account's model calls used and cost from a time up to another, by UTC day and model. */
     ledger: (from: Date, to: Date) => ledger(db, accountId, from, to),
-    /** The findings of one of this account's reviews. */
-    findingsOf(reviewId: string): Promise<Row<"findings">[]> {
-      const f = accountTables.findings;
-      return db
-        .select()
-        .from(f)
-        .where(and(own("findings"), eq(f.reviewId, reviewId)))
-        .orderBy(f.position);
-    },
+    ...accountReviewFindings(db, accountId),
     /**
      * Gateway calls since a time, summed in SQL: per UTC day, per provider
      * and model, and per day and model. The groups by model are the busiest

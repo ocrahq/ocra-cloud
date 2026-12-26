@@ -1,6 +1,5 @@
 import { audit } from "../audit.js";
 import type { Row, Scoped } from "../db/scoped.js";
-import { openAtHead } from "../pull/open-findings.js";
 import {
   MAX_DAILY_FIX_REQUESTS,
   MAX_MEND_REQUEST,
@@ -54,7 +53,7 @@ export async function shipReviewed(
   if (!platform || !bot) return 0;
   const facts = await platform.mergeStatus.facts(bot.token, repo.fullName, number);
   if (facts?.head !== head || shipOptedOut(facts.description)) return 0;
-  const { open } = await openAtHead(data, {
+  const { open } = await data.openAtHead({
     prRepository: pull.repository,
     prNumber: number,
     prHeadSha: head,
