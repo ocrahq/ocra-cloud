@@ -3,6 +3,7 @@ import MessageSquare from "lucide-react/icons/message-square";
 import { Button } from "@/components/ui/button";
 import { Menu, MenuItem, MenuLinkItem, MenuPopup, MenuTrigger } from "@/components/ui/menu";
 import { useToast } from "../toast.js";
+import { pullRepository } from "./repository.js";
 
 // What a changed file's head offers beside Viewed: how many comments are on
 // it, leading to the first, and a menu of what else can be done with it.
@@ -14,19 +15,10 @@ import { useToast } from "../toast.js";
  */
 export function fileAtHead(pullUrl: string | null, head: string, path: string): string | null {
   if (!pullUrl || !/^[0-9a-f]{7,64}$/i.test(head)) return null;
-  let url: URL;
-  try {
-    url = new URL(pullUrl);
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:") return null;
+  const ref = pullRepository(pullUrl);
+  if (!ref) return null;
   const file = path.split("/").map(encodeURIComponent).join("/");
-  const github = /^(.*)\/pull\/\d+\/?$/.exec(url.pathname);
-  const gitlab = /^(.*)\/-\/merge_requests\/\d+\/?$/.exec(url.pathname);
-  const repo = github?.[1] ?? gitlab?.[1];
-  if (!repo) return null;
-  return `${url.origin}${repo}${github ? "" : "/-"}/blob/${head}/${file}`;
+  return `${ref.repository}${ref.platform === "github" ? "" : "/-"}/blob/${head}/${file}`;
 }
 
 export function FileComments(props: { path: string; count: number; onOpen: () => void }) {

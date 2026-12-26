@@ -2,7 +2,9 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GraphRepoView, ImpactSymbol, ImpactView } from "../../../src/shared/index.js";
 import { clearCache } from "../cache.js";
+import { PullTests } from "../impact/pull-tests.js";
 import { graphRepoOf, lineUrl, symbolsOf } from "../impact/select.js";
+import { evidenceState, testLeads } from "../impact/test-leads.js";
 import { ReviewDetail } from "./ReviewDetail.js";
 
 afterEach(async () => {
@@ -243,5 +245,94 @@ describe("the rail's rules", () => {
         4,
       ),
     ).toBe(`https://example.com:8443/gitlab/g/sub/api/-/blob/${BASE}/a%20b.ts#L4`);
+  });
+});
+
+describe("tests to inspect", () => {
+  const tests = {
+    ...parseAmount,
+    uses: [
+      "a.test.ts",
+      "b.test.ts",
+      "c.test.ts",
+      "d.test.ts",
+      "../unsafe.test.ts",
+      "a.test.ts",
+    ].map((path) => ({ path, line: 18, within: null, code: null })),
+  };
+  it("reallocates a dismissed slot and links to the inspected base", async () => {
+    const data = answers(
+      view({
+        symbols: [
+          tests,
+          { ...formatAmount, uses: [{ path: "z.test.ts", line: 11, within: null, code: null }] },
+        ],
+      }),
+    );
+    Object.assign(data["/api/reviews/r1"].review, { prHeadSha: "c".repeat(40) });
+    fakeApi(data);
+    render(<ReviewDetail id="r1" graphs />);
+    const panel = within(await screen.findByRole("region", { name: "Tests to inspect" }));
+    expect(panel.getAllByRole("listitem")).toHaveLength(3);
+    expect(panel.getAllByRole("listitem")[0]?.textContent).toContain("z.test.ts");
+    expect(panel.queryByText("c.test.ts")).toBeNull();
+    fireEvent.click(panel.getByText("a.test.ts"));
+    expect(panel.getByText("a.test.ts:18").getAttribute("href")).toBe(
+      `${repo.url}/blob/${BASE}/a.test.ts#L18`,
+    );
+    const item = panel.getByText("a.test.ts").closest("li");
+    if (!item) throw Error("missing test row");
+    fireEvent.click(within(item).getByRole("button", { name: "Not relevant" }));
+    expect(panel.getByText("c.test.ts")).toBeTruthy();
+    expect(panel.getByRole("status").textContent).toContain("Not relevant");
+
+    fireEvent.click(panel.getByText("Undo"));
+    expect(panel.queryByText("c.test.ts")).toBeNull();
+  });
+  it("hides evidence from another revision", async () => {
+    const data = answers(view({ symbols: [tests] }));
+    Object.assign(data["/api/reviews/r1"].review, { prHeadSha: "a".repeat(40) });
+    fakeApi(data);
+    render(<ReviewDetail id="r1" graphs />);
+    expect(await screen.findByText(/changed since this review/)).toBeTruthy();
+    expect(screen.queryByText("b.test.ts")).toBeNull();
+  });
+
+  it("excludes unsafe paths and rejects partial or obsolete pull snapshots", () => {
+    expect(testLeads([tests]).map((t) => t.path)).toEqual([
+      "a.test.ts",
+      "b.test.ts",
+      "c.test.ts",
+      "d.test.ts",
+    ]);
+    const head = "c".repeat(40);
+    const v = view();
+    expect(evidenceState(v, head, "old")).toBe("base");
+    if (!v.pull || !v.graph) throw Error("missing fixture");
+    v.pull.truncated = true;
+    expect(evidenceState(v, head)).toBe("partial");
+    v.graph.current = false;
+    expect(evidenceState(v, head)).toBe("base");
+  });
+  it("matches a live pull by host, repo, number and revision", async () => {
+    const fetch = fakeApi(answers(view({ symbols: [tests] })));
+    const pull = {
+      platform: "github",
+      repo: repo.fullName,
+      url: `${repo.url}/pull/482`,
+      number: 482,
+      head: "c".repeat(40),
+      base: BASE,
+      truncated: false,
+    } as const;
+    const screen = render(
+      <PullTests pull={{ ...pull, url: "https://elsewhere.test/Acme/Payments/pull/482" }} />,
+    );
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(fetch).toHaveBeenCalledTimes(1);
+    screen.rerender(<PullTests pull={pull} />);
+    expect(await screen.findByText("Tests to inspect")).toBeTruthy();
+    screen.rerender(<PullTests pull={{ ...pull, base: "a".repeat(40) }} />);
+    expect(await screen.findByText(/until the graph matches/)).toBeTruthy();
   });
 });

@@ -127,6 +127,7 @@ const ROUTES: readonly Route[] = [
     reads: ([platform = "", repo = "", number = ""]) => pullReads({ platform, repo, number }),
     page: (me, [platform, repo, number]) => (
       <PullPage
+        graphs={graphsKept(me)}
         platform={platform ?? ""}
         repo={repo ?? ""}
         number={number ?? ""}

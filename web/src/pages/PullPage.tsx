@@ -14,6 +14,7 @@ import { useRead } from "../cache.js";
 import { FixJobsOf } from "../fixes/fix-jobs.js";
 import { ResolveConflicts } from "../fixes/resolve-conflicts.js";
 import { useFixesRead } from "../fixes/use-fixes.js";
+import { PullTests } from "../impact/pull-tests.js";
 import { useBeside } from "../inbox/queue.js";
 import { usePageCommands } from "../page-commands.js";
 import { pullNumber } from "../platform-names.js";
@@ -58,6 +59,7 @@ import { pullPath } from "../pull/path.js";
 import { usePullPeople } from "../pull/people.js";
 import { AskOcraButton, AskOcraDrawer } from "../pull/pull-chat.js";
 import { ReadinessBox, useReadiness } from "../pull/readiness-box.js";
+import { type PullRoute, pullQuery } from "../pull/reads.js";
 import { ReviewBox } from "../pull/review-box.js";
 import { ReviewNowBox } from "../pull/review-now-box.js";
 import { ReviewerStack } from "../pull/reviewer-stack.js";
@@ -85,19 +87,17 @@ import { useLoad } from "../ui.js";
 
 const NO_FILES: PullFilesView["files"] = [];
 
-export function PullPage(props: {
-  platform: string;
-  repo: string;
-  number: string;
-  /** Whether this server runs ocra itself, which writing tests and docstrings needs. */
-  runner?: boolean;
-  githubLogin?: string;
-}) {
+export function PullPage(
+  props: PullRoute & {
+    graphs?: boolean;
+    runner?: boolean;
+    githubLogin?: string;
+  },
+) {
   const platform = props.platform as CodePlatformKind;
   const number = Number(props.number);
   const ref = { platform, repo: props.repo, number };
-  const query = new URLSearchParams({ platform, repo: props.repo, number: props.number });
-  const q = query.toString();
+  const q = pullQuery(props);
   const whitespace = useDiffWhitespace();
   const filter = whitespace.hidden ? "&whitespace=ignore" : "";
   const read = useRead<PullFilesView>(`/pulls/files?${q}${filter}`, { memoryOnly: true });
@@ -180,7 +180,7 @@ export function PullPage(props: {
   const convo = useConversationOpen();
   // A conversation's line being shown, for the files as drawn when it was asked for.
   const [jump, setJump] = useState<(SearchFocus & { drawn: string }) | null>(null);
-  const fileViews = useFileViews(query.toString());
+  const fileViews = useFileViews(q);
   const isViewed = (f: { path: string }) => viewed.isViewed(f.path);
   const search = useDiffSearch(
     useSameList(
@@ -361,6 +361,7 @@ export function PullPage(props: {
               if (o === "done") description.reload();
             }}
           />
+          {props.graphs && !stale && !error && <PullTests pull={data} />}
           <ThreadsPanel
             pull={ref}
             threads={threads}
@@ -429,7 +430,7 @@ export function PullPage(props: {
           {shown.length === 0 && listed.length > 0 && (
             <NoFileShown onShowAll={() => fileViews.pick(null)} />
           )}
-          <FixJobsOf query={query.toString()} onProposed={fixProposed}>
+          <FixJobsOf query={q} onProposed={fixProposed}>
             <ThreadsOnDiff threads={threads}>
               {shown.map((f) => (
                 <FileDiff

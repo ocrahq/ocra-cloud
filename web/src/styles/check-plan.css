@@ -1,0 +1,73 @@
+.check-plan {
+  padding: 12px var(--gutter);
+  margin-block: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.check-label,
+.check-plan summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.check-label {
+  justify-content: space-between;
+}
+.check-plan h2 {
+  font-size: var(--text-base);
+  font-weight: 500;
+  margin: 0;
+}
+.check-plan p {
+  margin: 4px 0 0;
+}
+.check-plan ol {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.check-plan li {
+  border-top: 0.5px solid var(--hair2);
+}
+.check-plan summary {
+  cursor: pointer;
+  min-height: 40px;
+  padding-block: 8px;
+  font-size: var(--text-sm);
+}
+.check-plan summary:hover {
+  background: var(--fill);
+}
+.check-plan summary::after {
+  content: "+";
+  color: var(--t2);
+}
+.check-plan details[open] summary::after {
+  content: "−";
+}
+.check-file {
+  flex: 1;
+  min-width: 96px;
+}
+.check-symbol {
+  color: var(--blue);
+}
+.check-proof {
+  padding: 0 0 12px 24px;
+}
+.check-proof [data-slot="button"] {
+  margin-top: 8px;
+}
+.check-proof a {
+  text-decoration: underline;
+}
+.check-stale {
+  margin-block: 12px;
+}
+
+.check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

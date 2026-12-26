@@ -35,6 +35,7 @@ The web console (`web/src/`) is its own program: it sees the server only through
 | Request bodies are read by `jsonBody(schema)` alone | `test/boundary.test.ts` |
 | A silent re-review cannot clear an earlier finding on the same head. Rank each fingerprint before testing its status. | `test/pull-findings.test.ts` |
 | Hosted review runners report structured answers and failure codes, never raw subprocess diagnostics; the server discards legacy runner stderr | `test-node/fix-loop-runner.test.ts` |
+| Test suggestions require a refreshed impact result with the same PR head, a current base graph and a complete file list. Dismissals stay within the mounted view. | `web/src/pages/impact.test.tsx` |
 | Hosted runners send impact locations and symbol metadata, not source previews; the server discards previews from older runners | `test-node/remote-graphs.test.ts` |
 | The console reads and writes the browser's storage only through `web/src/stored.ts` | `web/src/stored.test.tsx` |
 | No D1 migration drops a table that another references: D1 keeps foreign keys on, so the rebuild would delete the children's rows | `test-node/migration-drops.test.ts` |
