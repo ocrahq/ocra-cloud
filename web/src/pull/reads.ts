@@ -4,7 +4,10 @@
 const FIRST = ["files", "since", "queue", "description-draft"] as const;
 const BOXES = ["stack", "checks", "threads", "labels", "people", "reviewers", "readiness"] as const;
 
-export function pullReads(ref: { platform: string; repo: string; number: string }): string[] {
-  const query = new URLSearchParams(ref).toString();
+export type PullRoute = { platform: string; repo: string; number: string };
+export const pullQuery = ({ platform, repo, number }: PullRoute) =>
+  new URLSearchParams({ platform, repo, number }).toString();
+export function pullReads(ref: PullRoute): string[] {
+  const query = pullQuery(ref);
   return [...FIRST, ...BOXES].map((read) => `/pulls/${read}?${query}`);
 }

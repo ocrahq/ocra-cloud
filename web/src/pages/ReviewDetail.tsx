@@ -15,6 +15,7 @@ import { CopyButton } from "../copy-button.js";
 import { useFixes } from "../fixes/use-fixes.js";
 import { ago, sourceLabel, time } from "../format.js";
 import { type FocusedFinding, ImpactRail } from "../impact/rail.js";
+import { TestPlan } from "../impact/test-plan.js";
 import { useImpact } from "../impact/use-impact.js";
 import { useListCursor } from "../list-cursor.js";
 import { usePageCommands } from "../page-commands.js";
@@ -72,13 +73,14 @@ const SEVERITY_LABEL = {
 } as const;
 
 export function ReviewDetail(props: { id: string; graphs: boolean }) {
-  const { data, error, reload } = useCached(`/reviews/${props.id}`, () =>
+  const { data, error, reload, stale } = useCached(`/reviews/${props.id}`, () =>
     api<Detail>(`/reviews/${encodeURIComponent(props.id)}`),
   );
   const pr = data?.review;
   const impact = useImpact(
     pr?.prRepository && pr.prNumber ? { repository: pr.prRepository, number: pr.prNumber } : null,
     props.graphs,
+    pr?.prHeadSha ?? "",
   );
   const pull = pr ? pullOf(pr) : null;
   usePageTitle(pr ? titleOf(pr) : undefined);
@@ -237,6 +239,15 @@ export function ReviewDetail(props: { id: string; graphs: boolean }) {
             />
           ))}
         </ol>
+        {!stale && impact.state === "ready" && impact.fresh && r.prHeadSha && (
+          <TestPlan
+            key={r.id}
+            repo={impact.repo}
+            view={impact.view}
+            head={r.prHeadSha}
+            finding={focused}
+          />
+        )}
         {data.findings.length === 0 && (
           <div className="card">
             <EmptyState

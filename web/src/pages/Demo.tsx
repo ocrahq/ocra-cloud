@@ -10,7 +10,9 @@ import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import type { LiveEventView } from "../../../src/shared/index.js";
 import { DEMO_SCENARIOS, type DemoScenario } from "../demo/scenarios.js";
+import { sampleGraph } from "../demo/test-plan.js";
 import { sourceLabel, usd, verdictLabel } from "../format.js";
+import { TestPlan } from "../impact/test-plan.js";
 import { LiveFindingEvent } from "../live/finding.js";
 import { emptyProgress, fold, shownFindings } from "../live/fold.js";
 import { LiveStages } from "../live/progress.js";
@@ -223,6 +225,10 @@ export function Demo(props: { signedIn?: boolean }) {
             </span>
             <h1>{scenario.title}</h1>
           </div>
+          {scenario.id === "session-ttl" &&
+            seenEvents.some((e) => e.kind === "stage" && e.data.stage === "plan") && (
+              <TestPlan view={sampleGraph} head={sampleGraph.pull.head} />
+            )}
           <div className="review-tabs">
             <span className="quiet-label" role="status">
               {ended
