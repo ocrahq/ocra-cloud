@@ -192,7 +192,7 @@ export function Demo(props: { signedIn?: boolean }) {
 
       <Tabs.Panel className="demo-frame" value={scenario.id}>
         <aside className="live-side" aria-label="Progress">
-          <div className="live-state">
+          <div className="stack-tight">
             <Status tone={ended ? "ok" : "run"}>{ended ? "Finished" : "Running"}</Status>
             {progress.ending?.kind === "finished" && (
               <span>{verdictLabel(progress.ending.verdict)}</span>

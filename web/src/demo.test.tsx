@@ -92,6 +92,9 @@ describe("Demo page", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /Quiet pass/i }));
     fireEvent.click(screen.getByRole("button", { name: /Skip/i }));
+    expect(screen.getByText("Finished").parentElement?.classList.contains("stack-tight")).toBe(
+      true,
+    );
     expect(screen.getByText("No findings")).toBeTruthy();
   });
 });
