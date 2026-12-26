@@ -95,6 +95,7 @@ account.put(
 async function deleteFindings(data: Scoped): Promise<number> {
   const deleted = await data.removeWhere("findings", {});
   await data.removeWhere("reviewWalkthroughs", {});
+  await data.removeWhere("reviewTestPlans", {});
   await data.removeWhere("reviewTraces", {});
   await data.removeWhere("reviewChatMessages", {});
   await data.removeWhere("pullChatMessages", {});

@@ -56,6 +56,13 @@ export function Privacy() {
           and deleting findings does not give that room back.
         </li>
         <li>
+          <b>Optional test suggestions.</b> With findings sharing enabled and explicit CLI opt-in, a
+          review can include test paths, import paths, revision identifiers, co-change counts and
+          age, and line estimates. We keep your feedback with the review. Later reviews of that
+          repository can show how often you marked the same relationship relevant. Undo removes the
+          last decision. Deleting the review or purging shared findings deletes these records.
+        </li>
+        <li>
           <b>Questions you ask ocra about a review</b> on its page, and the answers, kept with the
           review (at most 100) and deleted with it, when you clear them, or when you stop sending
           findings and delete what you sent. To answer, the review's stored data and, if you

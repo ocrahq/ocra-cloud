@@ -15,6 +15,7 @@ import { CopyButton } from "../copy-button.js";
 import { useFixes } from "../fixes/use-fixes.js";
 import { ago, sourceLabel, time } from "../format.js";
 import { type FocusedFinding, ImpactRail } from "../impact/rail.js";
+import { SavedTests } from "../impact/saved-tests.js";
 import { TestPlan } from "../impact/test-plan.js";
 import { useImpact } from "../impact/use-impact.js";
 import { useListCursor } from "../list-cursor.js";
@@ -60,6 +61,7 @@ type Detail = {
   findings: Finding[];
   walkthrough: ReviewWalkthroughView | null;
   /** Whether the review kept its trace (ADR-0081 of the engine). */
+  hasTestPlan?: boolean;
   traced?: boolean;
 };
 type Review = Detail["review"];
@@ -239,14 +241,25 @@ export function ReviewDetail(props: { id: string; graphs: boolean }) {
             />
           ))}
         </ol>
-        {!stale && impact.state === "ready" && impact.fresh && r.prHeadSha && (
-          <TestPlan
+        {!stale && data.hasTestPlan && r.prHeadSha ? (
+          <SavedTests
             key={r.id}
-            repo={impact.repo}
-            view={impact.view}
+            path={`/reviews/${encodeURIComponent(r.id)}/tests`}
             head={r.prHeadSha}
-            finding={focused}
           />
+        ) : (
+          !stale &&
+          impact.state === "ready" &&
+          impact.fresh &&
+          r.prHeadSha && (
+            <TestPlan
+              key={r.id}
+              repo={impact.repo}
+              view={impact.view}
+              head={r.prHeadSha}
+              finding={focused}
+            />
+          )
         )}
         {data.findings.length === 0 && (
           <div className="card">

@@ -267,6 +267,12 @@ function Sharing({ load }: { load: SharingLoad }) {
           reviews stop reporting them. Kept 90 days with their review.
         </p>
         <p className="subtle small m-0">
+          For PR and MR reviews, set <span className="mono">OCRA_SHARE_TEST_EVIDENCE=1</span> on an
+          authorized machine with both commits. The CLI can then send up to three test paths with
+          imports, co-change history or line estimates. Deleting shared findings also clears test
+          suggestions and feedback.
+        </p>
+        <p className="subtle small m-0">
           A machine sends findings only once it agrees: after turning this on, or off and on again,
           run <span className="mono">ocra login</span> on each machine. Up to{" "}
           {num(data.findingsAllowance)} findings can be sent in any 90 days; deleting findings does

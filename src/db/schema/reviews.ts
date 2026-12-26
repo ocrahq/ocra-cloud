@@ -17,6 +17,7 @@ import {
   type ReviewerCounts,
   type ReviewTraceView,
   type ReviewWalkthroughView,
+  type TestPlanView,
 } from "../../shared/index.js";
 import { accountId, createdAt } from "./accounts.js";
 
@@ -268,5 +269,38 @@ export const reviewChatMessages = sqliteTable(
   (t) => [
     index("review_chat_messages_review").on(t.reviewId),
     index("review_chat_messages_account_review").on(t.accountId, t.reviewId, t.createdAt),
+  ],
+);
+
+// One immutable snapshot per stored review. Decisions address a position
+// in this snapshot and change only with a successful revision check.
+export const reviewTestPlans = sqliteTable(
+  "review_test_plans",
+  {
+    id: text("id").primaryKey(),
+    accountId: accountId(),
+    reviewId: text("review_id")
+      .notNull()
+      .references(() => reviews.id, { onDelete: "cascade" }),
+    repository: text("repository").notNull(),
+    number: integer("pr_number").notNull(),
+    head: text("head").notNull(),
+    base: text("base").notNull(),
+    evidence: text("evidence", { mode: "json" }).$type<TestPlanView["evidence"]>().notNull(),
+    decisions: text("decisions", { mode: "json" }).$type<TestPlanView["decisions"]>().notNull(),
+    revision: integer("revision").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("review_test_plans_review").on(t.reviewId),
+    index("review_test_plans_recent").on(t.accountId, t.repository, t.createdAt),
+    index("review_test_plans_pull").on(
+      t.accountId,
+      t.repository,
+      t.number,
+      t.head,
+      t.base,
+      t.createdAt,
+    ),
   ],
 );

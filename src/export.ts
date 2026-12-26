@@ -67,6 +67,7 @@ export const EXPORTED = {
   reviewTargets: "reviewTargets",
   replyJobs: "replyJobs",
   reviewWalkthroughs: "walkthroughs",
+  reviewTestPlans: "reviewTestPlans",
   reviewTraces: "traces",
   generateJobs: "generateJobs",
   restackJobs: "restackJobs",

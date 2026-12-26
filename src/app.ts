@@ -84,6 +84,7 @@ import { sessions } from "./sessions.js";
 import { ledgerRoute } from "./spend-ledger.js";
 import { restackAsk } from "./stack-merge/restack-ask.js";
 import { stackMerge } from "./stack-merge/routes.js";
+import { testPlans } from "./test-plan-routes.js";
 import type { AppEnv } from "./types.js";
 import { usage } from "./usage.js";
 import { githubWebhook } from "./webhooks.js";
@@ -175,6 +176,7 @@ export function createApp<E extends AppBindings>(host: Host<E>) {
   app.route("/audit", auditLog);
   app.route("/admin", adminRoute);
   app.route("/reviews", reviews);
+  app.route("/reviews", testPlans);
   app.route("/reviews", reviewChat);
   app.route("/live", liveRoute);
   app.route("/findings", inbox);

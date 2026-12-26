@@ -118,6 +118,7 @@ describe("deleting an account", () => {
           "reviews",
           "findings",
           "reviewWalkthroughs",
+          "reviewTestPlans",
           "reviewTraces",
           "reviewChatMessages",
           "findingIssues",
@@ -158,6 +159,10 @@ describe("deleting an account", () => {
     await d.insert("findings", { ...rows.findings(id("findings")), reviewId: id("reviews") });
     await d.insert("reviewWalkthroughs", {
       ...rows.reviewWalkthroughs(id("reviewWalkthroughs")),
+      reviewId: id("reviews"),
+    });
+    await d.insert("reviewTestPlans", {
+      ...rows.reviewTestPlans(id("reviewTestPlans")),
       reviewId: id("reviews"),
     });
     await d.insert("reviewTraces", {

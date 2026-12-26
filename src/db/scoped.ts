@@ -10,6 +10,7 @@ import {
   type InferInsertModel,
   type InferSelectModel,
   isNull,
+  lt,
   sql,
 } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
@@ -34,6 +35,7 @@ import {
   uncountOne,
 } from "./counters.js";
 import { countWhere, jsonMembers, jsonNumber, jsonRecords, utcDayOf } from "./dialect.js";
+import { FINDING_FIELDS } from "./finding-fields.js";
 import { accountFindingIssues } from "./finding-issues.js";
 import { accountFindingOutcomes } from "./finding-outcomes.js";
 import { accountFindingThreads } from "./finding-threads.js";
@@ -84,6 +86,7 @@ import { accountReviewLoad } from "./review-load.js";
 import { accountReviewRequests } from "./review-requests.js";
 import { accountReviewTargets } from "./review-targets.js";
 import { accountReviewTeams } from "./review-teams.js";
+import { planInsert, type UploadedPlan } from "./review-test-plans.js";
 import { accountReviewThreads } from "./review-threads.js";
 import { accountScheduledReports } from "./scheduled-reports.js";
 import { accountSearch } from "./search.js";
@@ -105,33 +108,6 @@ export type Where<N extends Name> = { [K in keyof Row<N>]?: Row<N>[K] };
 
 /** A new row's id. */
 export const newId = (): string => crypto.randomUUID();
-
-/** An uploaded finding's fields, as insertReview reads them from its JSON. */
-const FINDING_FIELDS = {
-  id: "text",
-  fingerprint: "text",
-  reviewer: "text",
-  severity: "text",
-  category: "text",
-  verification: "text",
-  file: "text",
-  lineStart: "bigint",
-  lineEnd: "bigint",
-  title: "text",
-  body: "text",
-  suggestion: "text",
-  code: "text",
-  redacted: "bigint",
-  truncated: "bigint",
-  position: "bigint",
-  fixStartLine: "bigint",
-  fixEndLine: "bigint",
-  fixReplacement: "text",
-  lowConfidence: "bigint",
-  evidence: "text",
-  ruleKind: "text",
-  ruleId: "text",
-} as const;
 
 /** Where a page of rows ends: the last row's primary key, column by column. */
 export type PageKey = unknown[];
@@ -241,12 +217,17 @@ export function scoped(db: Db, accountId: string) {
       return row?.n ?? 0;
     },
     /** This account's newest rows whose columns equal where's values, newest first. */
-    listNewest<N extends IdName>(name: N, limit: number, where: Where<N> = {}): Promise<Row<N>[]> {
+    listNewest<N extends IdName>(
+      name: N,
+      limit: number,
+      where: Where<N> = {},
+      before?: Date,
+    ): Promise<Row<N>[]> {
       const t = accountTables[name];
       return db
         .select()
         .from(t)
-        .where(matching(name, where))
+        .where(and(matching(name, where), before && lt(t.createdAt, before)))
         .orderBy(desc(t.createdAt))
         .limit(limit) as Promise<Row<N>[]>;
     },
@@ -361,7 +342,12 @@ export function scoped(db: Db, accountId: string) {
     async insertReview(
       counts: Omit<NewRow<"reviews">, "id">,
       list: Omit<NewRow<"findings">, "id" | "reviewId">[],
-      limits: { dailyUploads: number; maxFindings: number; findingsDays?: number },
+      limits: {
+        dailyUploads: number;
+        maxFindings: number;
+        findingsDays?: number;
+        plan?: UploadedPlan;
+      },
       now = new Date(),
     ): Promise<StoredUpload> {
       const r = accountTables.reviews;
@@ -408,7 +394,11 @@ export function scoped(db: Db, accountId: string) {
         WHERE EXISTS (SELECT 1 FROM reviews WHERE id = ${review.id} AND account_id = ${accountId})
           AND ${findingsCounted(accountId, now, limits.findingsDays)} + ${list.length} <= ${limits.maxFindings}`);
       const spend = countSpendOf(db, accountId, review.id, counts.costUsd ?? 0, now);
-      const counted = spend ? [spend] : [];
+      const counted: BatchItem<"sqlite">[] = spend ? [spend] : [];
+      if (limits.plan)
+        counted.push(
+          planInsert(db, accountId, newId(), review.id, limits.plan, now, list.length > 0),
+        );
       const [stored, kept] =
         list.length > 0
           ? await db.batch([

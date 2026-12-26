@@ -361,7 +361,7 @@ export function PullPage(
               if (o === "done") description.reload();
             }}
           />
-          {props.graphs && !stale && !error && <PullTests pull={data} />}
+          {!stale && !error && <PullTests pull={data} graphs={!!props.graphs} />}
           <ThreadsPanel
             pull={ref}
             threads={threads}

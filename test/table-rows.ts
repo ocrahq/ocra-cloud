@@ -1,5 +1,6 @@
 import type { accountTables } from "../src/db/account-tables.js";
 import { DAY } from "../src/time.js";
+import { reviewRows } from "./review-rows.js";
 
 // One row per account-scoped table. A table added to the schema without a
 // case here fails to compile (and the isolation test).
@@ -317,24 +318,7 @@ export const rows = {
   // The enrolled repository it belongs to is made in beforeEach (the foreign key needs one).
   pausedPulls: (id: string) => ({ id, reviewRepoId: "review-repo-of-a", number: 1 }),
   // The review it belongs to is made in beforeEach (the foreign key needs one).
-  reviewWalkthroughs: (id: string) => ({
-    id,
-    reviewId: "review-of-a",
-    overview: "o",
-    groups: [{ title: "g", files: ["a.ts"], note: "n" }],
-  }),
-  reviewTraces: (id: string) => ({
-    id,
-    reviewId: "review-of-a",
-    trace: {
-      startedAt: "2026-11-24T08:00:00.000Z",
-      ms: 1,
-      stages: [],
-      tasks: [],
-      calls: [],
-      findings: [],
-    },
-  }),
+  ...reviewRows,
   automationRules: (id: string) => ({
     id,
     name: `rule ${id}`,

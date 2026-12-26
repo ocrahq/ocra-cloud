@@ -1,0 +1,186 @@
+import { beforeEach, expect, it } from "vitest";
+import type { Row } from "../src/db/scoped.js";
+import { scoped } from "../src/db/scoped.js";
+import type { TestPlanView } from "../src/shared/index.js";
+import { priorRelevant } from "../src/test-plan-history.js";
+import { DAY } from "../src/time.js";
+import { call, db, ORIGIN, resetDb, signIn, signInCli } from "./helpers.js";
+import { rows } from "./table-rows.js";
+
+beforeEach(resetDb);
+const repository = "https://github.com/acme/app",
+  head = "a".repeat(40),
+  base = "b".repeat(40);
+const evidence = {
+  version: 1,
+  baseSha: base,
+  historyDepth: 6,
+  suggestions: [
+    { path: "a.test.ts", history: { source: "a.ts", commits: 2, lastSharedAgo: 1 } },
+    { path: "other.test.ts", via: ["other.ts"] },
+  ],
+};
+const body = {
+  runId: "run1",
+  repoHash: "b".repeat(64),
+  source: "github",
+  durationMs: 32,
+  findings: { critical: 0, warning: 0, suggestion: 0 },
+  findingList: [],
+  pullRequest: { repository, number: 5, headSha: head, testEvidence: evidence },
+};
+const headers = { origin: ORIGIN };
+async function setup() {
+  const cli = await signInCli(1, "one");
+  const web = await signIn(1, "one");
+  const auth = web.auth;
+  const post = async (json: unknown) =>
+    (await (await call("/api/reviews", { method: "POST", auth: cli.auth, json })).json()) as {
+      id: string;
+      duplicate?: true;
+    };
+  const sharing = (enabled: boolean) =>
+    call("/api/account/sharing", {
+      method: "PUT",
+      auth,
+      headers,
+      json: { enabled, deleteExisting: !enabled },
+    });
+  const get = async (path: string) =>
+    (await (await call(path, { auth })).json()) as { plan: TestPlanView | null };
+  const read = async (id: string) => (await get(`/api/reviews/${id}/tests`)).plan;
+  const respond = (
+    id: string,
+    response: string,
+    revision = 0,
+    over: Record<string, unknown> = {},
+  ) =>
+    call(`/api/reviews/${id}/tests`, {
+      method: "POST",
+      auth,
+      headers,
+      json: { head, base, response, index: 0, revision, ...over },
+    });
+  return { web, post, sharing, read, respond, get };
+}
+it("commits the exact plan once, protects feedback with a revision, and undoes it", async () => {
+  const { post, sharing, respond, read, get, web } = await setup();
+  await sharing(true);
+  const pair = await Promise.all([post(body), post(body)]);
+  expect(pair.filter((r) => r.duplicate)).toHaveLength(1);
+  const id = pair[0]?.id ?? "";
+  expect(id).toBeTruthy();
+  expect(await read(id)).toMatchObject({ evidence, revision: 0, decisions: [] });
+  const query = new URLSearchParams({ repository, number: "5", head, base });
+  expect((await get(`/api/reviews/tests/pull/current?${query}`)).plan?.reviewId).toBe(id);
+  query.set("base", "d".repeat(40));
+  expect((await get(`/api/reviews/tests/pull/current?${query}`)).plan).toBeNull();
+  expect((await respond(id, "relevant", 0, { head: "wrong" })).status).toBe(409);
+  expect((await respond(id, "relevant", 0, { index: 3 })).status).toBe(400);
+  const attempts = await Promise.all([respond(id, "relevant"), respond(id, "unrelated")]);
+  expect(attempts.map((r) => r.status).sort()).toEqual([200, 409]);
+  expect((await read(id))?.decisions).toHaveLength(1);
+  expect((await respond(id, "undo", 1, { index: 1 })).status).toBe(409);
+  expect((await respond(id, "undo", 1)).status).toBe(200);
+  expect(await read(id)).toMatchObject({ decisions: [], revision: 2 });
+  expect(await post(body)).toEqual({ id, duplicate: true });
+  expect((await read(id))?.revision).toBe(2);
+  const other = await signIn(2, "two");
+  expect(await (await call(`/api/reviews/${id}/tests`, { auth: other.auth })).json()).toEqual({
+    plan: null,
+  });
+  await sharing(false);
+  expect(await scoped(db, web.account.id).count("reviewTestPlans")).toBe(0);
+});
+it("does not store evidence without consent, shared findings or a valid projection", async () => {
+  const { post, sharing, web } = await setup();
+  await post(body);
+  await sharing(true);
+  await post({ ...body, runId: "missing", findingList: undefined });
+  await post({
+    ...body,
+    runId: "invalid",
+    pullRequest: { ...body.pullRequest, testEvidence: { ...evidence, version: 99 } },
+  });
+  expect(await scoped(db, web.account.id).count("reviewTestPlans")).toBe(0);
+});
+it("only carries an explicit vote to a freshly retrieved pair in another PR", async () => {
+  const { post, sharing, read, respond } = await setup();
+  await sharing(true);
+  const first = await post(body);
+  expect((await respond(first.id, "relevant")).status).toBe(200);
+  const next = await post({
+    ...body,
+    runId: "next",
+    pullRequest: { ...body.pullRequest, number: 6, headSha: "c".repeat(40) },
+  });
+  expect((await read(next.id))?.priorRelevant).toEqual([1, 0]);
+  expect((await respond(first.id, "undo", 1)).status).toBe(200);
+  expect((await read(next.id))?.priorRelevant).toEqual([0, 0]);
+});
+it("stops reusing a relationship after an explicit rejection and restores it after undo", async () => {
+  const { post, sharing, read, respond, web } = await setup();
+  await sharing(true);
+  const add = (number: number, headSha: string, repo = repository) =>
+    post({
+      ...body,
+      runId: `run-${number}`,
+      pullRequest: { ...body.pullRequest, repository: repo, number, headSha },
+    });
+  const first = await post(body);
+  await respond(first.id, "relevant");
+  const second = await add(7, "c".repeat(40));
+  expect((await respond(second.id, "outdated", 0, { head: "c".repeat(40) })).status).toBe(200);
+  const third = await add(8, "d".repeat(40));
+  const data = scoped(db, web.account.id);
+  const snapshot = await data.findOne("reviewTestPlans", { reviewId: third.id });
+  if (!snapshot) throw Error("missing snapshot");
+  const prior = await data.listNewest("reviewTestPlans", 1, { repository }, snapshot.createdAt);
+  expect(prior.map((p) => p.reviewId)).toEqual([second.id]);
+  expect((await read(third.id))?.priorRelevant).toEqual([0, 0]);
+  await respond(second.id, "undo", 1, { head: "c".repeat(40) });
+  expect((await read(third.id))?.priorRelevant).toEqual([1, 0]);
+  expect(
+    (await read((await add(9, "f".repeat(40), "https://github.com/acme/other")).id))?.priorRelevant,
+  ).toEqual([0, 0]);
+});
+
+it("expires history, deduplicates repeated votes and rejects changed thresholds", () => {
+  const at = 100 * DAY;
+  const current: Row<"reviewTestPlans"> = {
+    ...rows.reviewTestPlans("focus"),
+    accountId: "one",
+    createdAt: new Date(at),
+    revision: 0,
+  };
+  const earlier: typeof current = {
+    ...current,
+    number: 9,
+    head: "c".repeat(40),
+    createdAt: new Date(at - 100),
+    decisions: [{ at: at - 50, index: 0, response: "relevant" }],
+  };
+  expect(priorRelevant(current, [earlier, earlier])).toEqual([1]);
+  for (const change of [
+    { createdAt: new Date(0) },
+    { accountId: "two" },
+    { number: current.number },
+    { head: current.head },
+    { decisions: [] },
+    { decisions: [{ at: at + 1, index: 0, response: "relevant" as const }] },
+  ]) {
+    expect(priorRelevant(current, [{ ...earlier, ...change }])).toEqual([0]);
+  }
+  const rule = (limit: number) => ({
+    ...current.evidence,
+    suggestions: [
+      {
+        path: "a.test.ts",
+        rule: { kind: "line_limit" as const, source: "a.ts", lines: 480, limit },
+      },
+    ],
+  });
+  expect(
+    priorRelevant({ ...current, evidence: rule(500) }, [{ ...earlier, evidence: rule(450) }]),
+  ).toEqual([0]);
+});
