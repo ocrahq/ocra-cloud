@@ -17,6 +17,7 @@ export type TestPlanView = {
 
 type Observation = Pick<TestDecision, "response" | "at"> & { number: number; head: string };
 export type FeedbackHistory = {
+  reset?: { number: number; reason: "changed" | "expired" };
   count: number;
   latest?: number;
   stopped?: { number: number; response: Exclude<TestDecision["response"], "relevant"> };
@@ -29,7 +30,10 @@ export function summarizeTestFeedback(observations: Observation[]): FeedbackHist
   const pulls = new Set<number>();
   const summary: FeedbackHistory = { count: 0 };
   for (const vote of [...observations].sort(
-    (a, b) => b.at - a.at || Number(a.response === "relevant") - Number(b.response === "relevant"),
+    (a, b) =>
+      b.at - a.at ||
+      Number(a.response === "relevant") - Number(b.response === "relevant") ||
+      a.number - b.number,
   )) {
     if (vote.response !== "relevant") {
       summary.stopped = { number: vote.number, response: vote.response };
@@ -42,4 +46,63 @@ export function summarizeTestFeedback(observations: Observation[]): FeedbackHist
     summary.count++;
   }
   return summary;
+}
+
+type PriorCheck = Pick<Observation, "number" | "head"> & {
+  created: number;
+  ageDays: number;
+  changed: boolean;
+  decision?: Pick<Observation, "response" | "at"> | undefined;
+};
+
+// Snapshot order establishes continuity. A late vote on an older snapshot
+// cannot cross a break, even if the original route has since returned.
+const TEST_HISTORY_DAYS = 90;
+export function assessHistory(prior: PriorCheck[]): FeedbackHistory {
+  const boundary = prior
+    .filter((p) => p.changed || p.ageDays > TEST_HISTORY_DAYS)
+    .sort((a, b) => b.created - a.created || a.number - b.number)[0];
+  const votes = prior.flatMap((p) =>
+    p.decision && (!boundary || p.created > boundary.created)
+      ? [{ number: p.number, head: p.head, at: p.decision.at, response: p.decision.response }]
+      : [],
+  );
+  const result = summarizeTestFeedback(votes);
+  if (
+    boundary &&
+    !result.stopped &&
+    prior.some((p) => p.created <= boundary.created && p.decision)
+  ) {
+    result.reset = {
+      number: boundary.number,
+      reason: boundary.ageDays > TEST_HISTORY_DAYS ? "expired" : "changed",
+    };
+  }
+  return result;
+}
+
+// A manual inspection decision, never a change to the engine's test budget.
+const inspectionOrder = ["recheck", "history", "fresh", "once", "repeated"] as const;
+export function inspection(
+  summary: FeedbackHistory,
+  structural: boolean,
+): (typeof inspectionOrder)[number] {
+  if (!summary.count && (summary.stopped || summary.reset)) return "recheck";
+  if (!structural) return "history";
+  if (summary.count >= 2 && summary.latest !== undefined) return "repeated";
+  if (summary.count && summary.latest !== undefined) return "once";
+  return "fresh";
+}
+
+export function nextInspection(
+  checks: { reviewed: boolean; summary: FeedbackHistory; structural: boolean }[],
+) {
+  const remaining = checks.flatMap(({ reviewed, summary, structural }, index) =>
+    reviewed ? [] : [{ index, mode: inspection(summary, structural) }],
+  );
+  // Least supported first. Preserve the recorded order within each group.
+  for (const mode of inspectionOrder) {
+    const next = remaining.find((r) => r.mode === mode);
+    if (next) return next;
+  }
 }

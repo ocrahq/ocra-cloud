@@ -1,47 +1,57 @@
 import type { Row } from "./db/scoped.js";
-import { summarizeTestFeedback, type TestPlanView } from "./shared/index.js";
+import { assessHistory, type TestPlanView } from "./shared/index.js";
 import { DAY } from "./time.js";
 
 type Plan = Row<"reviewTestPlans">;
 type Suggestion = TestPlanView["evidence"]["suggestions"][number];
 
-function sources(s: Suggestion) {
-  return [
-    s.history?.source,
-    s.via?.at(-1),
-    s.rule && JSON.stringify([s.rule.source, s.rule.limit]),
-  ].filter((p) => p !== undefined);
+// One test can independently cover many unrelated changes.
+function targets(s: Suggestion) {
+  return [s.via?.at(-1), s.history?.source, s.rule?.source].filter((p) => p !== undefined);
 }
 
-// Observation only. Require the relationship to be independently retrieved
-// in the new snapshot. A negative or expired decision ends the streak.
+// Feedback is for the whole suggestion. One surviving edge cannot vouch for
+// a different route or rule. Measurements can change between snapshots.
+function identity(s: Suggestion) {
+  return JSON.stringify([s.via, s.history?.source, s.rule?.kind, s.rule?.source, s.rule?.limit]);
+}
+
 export function feedbackHistory(plan: Plan, recent: Plan[]) {
+  const prior = recent.filter(
+    (other) =>
+      other.accountId === plan.accountId &&
+      other.repository === plan.repository &&
+      other.number !== plan.number &&
+      other.head !== plan.head &&
+      other.createdAt < plan.createdAt,
+  );
   return plan.evidence.suggestions.map((s) => {
-    const current = sources(s);
-    const observations = [];
-    for (const other of recent) {
-      if (
-        other.accountId !== plan.accountId ||
-        other.repository !== plan.repository ||
-        other.number === plan.number ||
-        other.head === plan.head ||
-        other.createdAt >= plan.createdAt ||
-        plan.createdAt.getTime() - other.createdAt.getTime() > 90 * DAY
-      )
-        continue;
-      const index = other.evidence.suggestions.findIndex(
-        (p) => p.path === s.path && sources(p).some((source) => current.includes(source)),
-      );
-      if (index < 0) continue;
-      const decision = other.decisions.find((d) => d.index === index);
-      if (!decision || decision.at > plan.createdAt.getTime()) continue;
-      observations.push({
-        number: other.number,
-        head: other.head,
-        at: decision.at,
-        response: decision.response,
-      });
-    }
-    return summarizeTestFeedback(observations);
+    const current = identity(s);
+    const endpoints = targets(s);
+    return assessHistory(
+      prior.flatMap((other) => {
+        const index = other.evidence.suggestions.findIndex((p) => p.path === s.path);
+        const match = other.evidence.suggestions[index];
+        if (!match || !targets(match).some((path) => endpoints.includes(path))) return [];
+        const decision = other.decisions.find((d) => d.index === index);
+        const ageDays = (plan.createdAt.getTime() - other.createdAt.getTime()) / DAY;
+        const changed = current !== identity(match);
+        return [
+          {
+            number: other.number,
+            head: other.head,
+            created: other.createdAt.getTime(),
+            ageDays,
+            changed,
+            decision:
+              decision &&
+              decision.at <= plan.createdAt.getTime() &&
+              decision.at >= other.createdAt.getTime()
+                ? decision
+                : undefined,
+          },
+        ];
+      }),
+    );
   });
 }

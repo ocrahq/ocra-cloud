@@ -126,6 +126,19 @@ it("replays both Hono revisions and distinguishes the co-edited test", () => {
     history.replaceState(null, "", "/demo?view=evidence&repo=hono");
     render(<Demo />);
     const tests = screen.getByRole("region", { name: "Recorded test plans" }).querySelector("ol");
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("Inspect next · linear-router/router.test.ts");
+    for (const [action, reason] of [
+      ["Advance 91 days", "90-day window"],
+      ["Change import path", "differs from this review"],
+      ["Mark #5541 outdated", "Outdated"],
+    ] as const) {
+      fireEvent.click(screen.getByRole("button", { name: action }));
+      expect(status.textContent).toContain(reason);
+      expect(status.textContent).toContain("Inspect next · node/index.test.ts");
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      expect(status.textContent).toContain("Inspect next · linear-router/router.test.ts");
+    }
     expect(tests?.textContent).toContain("linear-router/router.test.ts");
     expect(screen.getByRole("link", { name: "View on GitHub" }).getAttribute("href")).toBe(
       "https://github.com/honojs/hono/pull/5674",

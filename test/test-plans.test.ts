@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from "vitest";
 import type { Row } from "../src/db/scoped.js";
 import { scoped } from "../src/db/scoped.js";
 import type { TestPlanView } from "../src/shared/index.js";
-import { summarizeTestFeedback } from "../src/shared/index.js";
+import { assessHistory, nextInspection, summarizeTestFeedback } from "../src/shared/index.js";
 import { feedbackHistory } from "../src/test-plan-history.js";
 import { DAY } from "../src/time.js";
 import { call, db, ORIGIN, resetDb, signIn, signInCli } from "./helpers.js";
@@ -204,4 +204,125 @@ it("breaks ties between a confirmation and a veto conservatively", () => {
       count: 0,
       stopped: { number: 2, response: "outdated" },
     });
+});
+
+it("resets a changed chain even when the endpoint or another signal survives", () => {
+  const at = 100 * DAY;
+  const row = rows.reviewTestPlans("focus");
+  const item = {
+    path: "a.test.ts",
+    via: ["b.ts", "a.ts"],
+    history: { source: "a.ts", commits: 2, lastSharedAgo: 1 },
+  };
+  const current: Row<"reviewTestPlans"> = {
+    ...row,
+    revision: 0,
+    accountId: "one",
+    number: 10,
+    head: "a".repeat(40),
+    createdAt: new Date(at),
+    evidence: { ...row.evidence, suggestions: [item] },
+  };
+  const earlier = {
+    ...current,
+    number: 8,
+    head: "b".repeat(40),
+    createdAt: new Date(at - 300),
+    decisions: [{ index: 0, at: at - 200, response: "relevant" as const }],
+  };
+  const changed = {
+    ...earlier,
+    number: 9,
+    head: "c".repeat(40),
+    createdAt: new Date(at - 100),
+    decisions: [],
+    evidence: { ...row.evidence, suggestions: [{ ...item, via: ["c.ts", "a.ts"] }] },
+  };
+  const otherTarget = {
+    ...changed,
+    evidence: {
+      ...row.evidence,
+      suggestions: [{ path: item.path, via: ["b.ts", "different.ts"] }],
+    },
+  };
+  expect(feedbackHistory(current, [earlier, otherTarget])).toEqual([{ count: 1, latest: 8 }]);
+  expect(feedbackHistory(current, [{ ...earlier, evidence: otherTarget.evidence }])).toEqual([
+    { count: 0 },
+  ]);
+  expect(feedbackHistory(current, [earlier, changed])[0]?.count).toBe(0);
+  expect(
+    feedbackHistory(current, [
+      { ...changed, decisions: [{ index: 0, response: "relevant", at: at - 50 }] },
+    ])[0]?.count,
+  ).toBe(0);
+  expect(
+    feedbackHistory(current, [{ ...earlier, createdAt: new Date(at - 91 * DAY) }])[0],
+  ).toMatchObject({ count: 0, reset: { reason: "expired" } });
+  expect(
+    feedbackHistory(current, [
+      {
+        ...earlier,
+        evidence: {
+          ...row.evidence,
+          suggestions: [{ ...item, history: { ...item.history, commits: 3 } }],
+        },
+      },
+    ])[0]?.count,
+  ).toBe(1);
+});
+
+it("restarts support after a break without resurrecting a late vote or expiring day 90", () => {
+  const vote = {
+    number: 1,
+    head: "a",
+    created: 1,
+    ageDays: 90,
+    changed: false,
+    decision: { at: 8, response: "relevant" as const },
+  };
+  expect(assessHistory([vote])).toEqual({ count: 1, latest: 1 });
+  const reset = {
+    ...vote,
+    number: 2,
+    head: "b",
+    created: 2,
+    ageDays: 2,
+    changed: true,
+    decision: undefined,
+  };
+  const next = {
+    ...vote,
+    number: 3,
+    head: "c",
+    created: 3,
+    ageDays: 1,
+    decision: { ...vote.decision, at: 4 },
+  };
+  for (const entries of [
+    [vote, reset, next],
+    [next, vote, reset],
+  ]) {
+    expect(assessHistory(entries)).toEqual({
+      count: 1,
+      latest: 3,
+      reset: { number: 2, reason: "changed" },
+    });
+  }
+});
+
+it("keeps co-edits provisional and resolves uncertainty before repeated confirmations", () => {
+  const item = { structural: true, reviewed: false, summary: { count: 2, latest: 11 } };
+  const checks = [
+    item,
+    { ...item, summary: { count: 1, latest: 10 } },
+    { ...item, summary: { count: 0 } },
+    { ...item, structural: false },
+  ];
+  for (const mode of ["history", "fresh", "once", "repeated"]) {
+    const choice = nextInspection(checks);
+    expect(choice?.mode).toBe(mode);
+    const check = choice && checks[choice.index];
+    if (check) check.reviewed = true;
+  }
+  expect(nextInspection(checks)).toBeUndefined();
 });

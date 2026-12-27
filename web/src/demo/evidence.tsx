@@ -3,8 +3,8 @@ import ArrowRight from "lucide-react/icons/arrow-right";
 import RotateCcw from "lucide-react/icons/rotate-ccw";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { summarizeTestFeedback } from "../../../src/shared/index.js";
-import { FeedbackNote } from "../impact/evidence-trace.js";
+import { assessHistory, nextInspection } from "../../../src/shared/index.js";
+import { FeedbackNote, inspectionText } from "../impact/evidence-trace.js";
 import { FileTypeIcon } from "../pull/file-icon.js";
 import { searchParam } from "../router.js";
 
@@ -59,10 +59,29 @@ export function EvidenceDemo() {
   const [pr, setPr] = useState<keyof typeof order>(later);
   const oldTest = hono ? checks.common[0] : checks.history[0];
   const newTest = hono ? checks.router[0] : checks.workflow[0];
-  const [outdated, setOutdated] = useState(false);
-  const history = summarizeTestFeedback([
-    { number: earlier, head: "sample", at: 1, response: outdated ? "outdated" : "relevant" },
+  const [scenario, setScenario] = useState<"confirmed" | "outdated" | "changed" | "expired">(
+    "confirmed",
+  );
+  const history = assessHistory([
+    {
+      number: earlier,
+      head: "sample",
+      created: 0,
+      changed: scenario === "changed",
+      ageDays: scenario === "expired" ? 91 : 1,
+      decision: { at: 1, response: scenario === "outdated" ? "outdated" : "relevant" },
+    },
   ]);
+  const next = nextInspection(
+    order[later].map((key, index) => ({
+      reviewed: false,
+      structural: checks[key][1] !== "Git history",
+      summary: index === 0 ? history : { count: 0 },
+    })),
+  );
+  const pick = next && order[later][next.index];
+  if (!next || !pick) return null;
+  const [action, reason] = inspectionText[next.mode];
   return (
     <section className="evidence-demo">
       <a className="small muted" href="/demo">
@@ -139,28 +158,43 @@ export function EvidenceDemo() {
           </div>
         </section>
         <section className="card check-plan" aria-label="Simulated feedback">
-          <p className="small muted">Try it · Simulated feedback</p>
-          <h2>What if feedback changes?</h2>
+          <p className="small muted">Try it · Simulated scenarios</p>
+          <h2>What should I check in #{later}?</h2>
           <p>
             Suppose you marked{" "}
             <span className="mono">{hono ? checks.node[0] : checks.commands[0]}</span> relevant in #
-            {earlier}. Change that vote and see what #{later} would show.
+            {earlier}. Start with the least supported test. Try a change to see which test comes
+            first.
           </p>
           <div className="evidence-vote" role="status">
-            <span className="small muted">#{later} · Earlier confirmations</span>
-            <strong>{history.count}</strong>
-            <FeedbackNote summary={history} />
+            <strong>{action}</strong>
+            <p className="mono small">Inspect next · {checks[pick][0]}</p>
+            <p>{reason}</p>
+            <FeedbackNote summary={history} subject={checks[order[later][0]][0]} />
           </div>
-          <Button onClick={() => setOutdated((v) => !v)} variant={outdated ? "outline" : "default"}>
-            {outdated ? (
+          <div className="check-actions">
+            {scenario === "confirmed" ? (
               <>
-                <RotateCcw size={14} aria-hidden="true" /> Undo
+                <Button size="sm" onClick={() => setScenario("outdated")}>
+                  Mark #{earlier} outdated
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setScenario("changed")}>
+                  Change import path
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setScenario("expired")}>
+                  Advance 91 days
+                </Button>
               </>
             ) : (
-              `Mark #${earlier} outdated`
+              <Button size="sm" variant="outline" onClick={() => setScenario("confirmed")}>
+                <RotateCcw size={14} aria-hidden="true" /> Undo
+              </Button>
             )}
-          </Button>
-          <p className="small muted">Sample only. Nothing is saved or sent to GitHub.</p>
+          </div>
+          <p className="small muted">
+            Nothing is saved or sent to GitHub.{" "}
+            {hono && "This replay includes a local multi-file co-edit omitted from shared plans."}
+          </p>
         </section>
       </div>
       <details className="evidence-more">
