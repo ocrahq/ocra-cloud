@@ -184,3 +184,10 @@
   color: var(--t1);
   font-weight: 500;
 }
+
+.inspection-next {
+  background: var(--fill);
+  border-radius: var(--r-ctl);
+  margin-block: 12px;
+  padding: 12px;
+}

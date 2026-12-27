@@ -1,15 +1,55 @@
-import type { FeedbackHistory, TestPlanView } from "../../../src/shared/index.js";
+import type { FeedbackHistory, inspection, TestPlanView } from "../../../src/shared/index.js";
 import { label } from "./test-labels.js";
 
-export function FeedbackNote({ summary }: { summary: FeedbackHistory }) {
-  const { count, latest, stopped } = summary;
-  if (!count && !stopped) return null;
+export const inspectionText = {
+  recheck: [
+    "Recheck",
+    "Earlier feedback no longer supports this test. Check the current link again.",
+  ],
+  history: [
+    "Check coverage",
+    "Only co-edits connect these files. Read the assertions before relying on this test.",
+  ],
+  repeated: [
+    "Repeated support",
+    "The link is present again and was confirmed in multiple PRs. Verify the changed behavior.",
+  ],
+  once: [
+    "One confirmation",
+    "One earlier PR supports this link. Check whether the same behavior changed.",
+  ],
+  fresh: [
+    "Check relevance",
+    "No prior confirmation supports this test. Check the current evidence.",
+  ],
+} satisfies Record<ReturnType<typeof inspection>, [string, string]>;
+
+export function FeedbackNote({ summary, subject }: { summary: FeedbackHistory; subject?: string }) {
+  const { count, latest, stopped, reset } = summary;
+  if (!count && !stopped && !reset) return null;
   return (
     <div className="evidence-note small">
+      {subject && (
+        <span className="mono">
+          {subject} · {count} prior {count === 1 ? "confirmation" : "confirmations"}
+        </span>
+      )}
       {count > 0 && (
         <p>
           Marked relevant for the same file pair in {count} earlier {count === 1 ? "PR" : "PRs"}.
           {latest !== undefined && <> Latest confirmation in #{latest}.</>}
+        </p>
+      )}
+      {reset && (
+        <p>
+          {reset.reason === "expired" ? (
+            <>The snapshot at #{reset.number} falls outside the 90-day window.</>
+          ) : (
+            <>
+              The evidence in #{reset.number} differs from this review. Earlier feedback stops
+              there.
+            </>
+          )}
         </p>
       )}
       {stopped && (

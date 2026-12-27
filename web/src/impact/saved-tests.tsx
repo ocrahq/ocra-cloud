@@ -1,11 +1,16 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { TEST_RESPONSES, type TestDecision, type TestPlanView } from "../../../src/shared/index.js";
+import {
+  nextInspection,
+  TEST_RESPONSES,
+  type TestDecision,
+  type TestPlanView,
+} from "../../../src/shared/index.js";
 import { ApiError, api } from "../api.js";
 import { useRead } from "../cache.js";
 import { FileTypeIcon } from "../pull/file-icon.js";
 import { fileAtHead } from "../pull/file-menu.js";
-import { EvidenceTrace, FeedbackNote } from "./evidence-trace.js";
+import { EvidenceTrace, FeedbackNote, inspectionText } from "./evidence-trace.js";
 import { short } from "./select.js";
 import { label } from "./test-labels.js";
 
@@ -27,12 +32,27 @@ export function SavedTests({
   const read = useRead<Answer>(path, { memoryOnly: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const list = useRef<HTMLOListElement>(null);
   const plan = read.data?.plan;
   if (read.error || (!read.stale && !plan)) return <>{children}</>;
   if (!plan || read.stale) return null;
   const { evidence, decisions, reviewId, revision } = plan;
   if (plan.head !== head || (base && base !== evidence.baseSha)) return <>{children}</>;
   const last = decisions.at(-1);
+  const next = nextInspection(
+    evidence.suggestions.map((item, index) => ({
+      reviewed: decisions.some((d) => d.index === index),
+      structural: Boolean(item.rule || item.via),
+      summary: plan.feedbackHistory?.[index] ?? { count: 0 },
+    })),
+  );
+  const inspect = () => {
+    if (!next) return;
+    const panel = list.current?.children[next.index]?.querySelector("details");
+    if (!panel) return;
+    panel.open = true;
+    panel.querySelector("summary")?.focus();
+  };
   const post = async (index: number, response: Choice | "undo") => {
     if (busy) return;
     setBusy(true);
@@ -61,12 +81,30 @@ export function SavedTests({
         </span>
       </div>
       <p className="small muted">
-        From the reviewed commits. No tests run. Feedback is saved to this review.{" "}
+        No tests run. Inspect next starts with the least supported suggestion. Feedback is saved to
+        this review.{" "}
         <a href="/demo?view=evidence" target="_blank" rel="noreferrer">
           How feedback works
         </a>
       </p>
-      <ol>
+      {next ? (
+        <div className="inspection-next">
+          <div className="check-label">
+            <span className="small muted">
+              {decisions.length} of {evidence.suggestions.length} reviewed ·{" "}
+              {inspectionText[next.mode][0]}
+            </span>
+            <Button variant="outline" size="sm" onClick={inspect} disabled={busy}>
+              Inspect next
+            </Button>
+          </div>
+          <p className="mono small">{evidence.suggestions[next.index]?.path}</p>
+          <p className="small">{inspectionText[next.mode][1]}</p>
+        </div>
+      ) : (
+        evidence.suggestions.length > 0 && <p>All suggestions reviewed. No tests were run.</p>
+      )}
+      <ol ref={list}>
         {evidence.suggestions.map((item, index) => {
           const { path: file, history, rule, via } = item;
           const decision = decisions.find((d) => d.index === index);
@@ -115,7 +153,7 @@ export function SavedTests({
                   {decision && (
                     <p className="small muted">
                       {decision.response === "relevant"
-                        ? "A later review can show this confirmation if it finds the same pair."
+                        ? "Later reviews can use this if the same evidence returns within 90 days."
                         : "Later reviews will stop counting earlier confirmations for this pair."}
                     </p>
                   )}

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { TestPlanView } from "../../../src/shared/index.js";
 import { clearCache } from "../cache.js";
@@ -93,4 +93,43 @@ it("explains a break in prior confirmations without treating it as a verdict", a
   expect(screen.getByText(/stop at #42/)).toBeTruthy();
   expect(screen.getByText(/does not change the verdict/)).toBeTruthy();
   expect(screen.queryByText(/earlier PRs/)).toBeNull();
+});
+
+it("opens the weakest unchecked suggestion and advances after feedback without moving rows", async () => {
+  const current = {
+    ...plan,
+    evidence: {
+      ...plan.evidence,
+      suggestions: [
+        ...plan.evidence.suggestions,
+        { path: "test/cart.test.ts", history: { source: "cart.ts", commits: 2, lastSharedAgo: 1 } },
+        { path: "test/search.test.ts", via: ["search.ts"] },
+      ],
+    },
+    feedbackHistory: [
+      { count: 2, latest: 3 },
+      { count: 0 },
+      { count: 0, reset: { number: 2, reason: "changed" } },
+    ],
+  };
+  vi.stubGlobal("fetch", async (_: string, init: RequestInit) =>
+    Response.json({
+      plan:
+        init.method === "POST"
+          ? { ...current, revision: 1, decisions: [{ index: 2, at: 1, response: "relevant" }] }
+          : current,
+    }),
+  );
+  show();
+  const next = await screen.findByRole("button", { name: "Inspect next" });
+  fireEvent.click(next);
+  const rows = screen.getByRole("list").querySelectorAll("details");
+  expect(rows.item(2).open).toBe(true);
+  expect(document.activeElement).toBe(rows.item(2).querySelector("summary"));
+  fireEvent.click(within(rows.item(2)).getByRole("button", { name: "Relevant" }));
+  await screen.findByText("Undo");
+  fireEvent.click(next);
+  expect(rows.item(1).open).toBe(true);
+  expect(rows.item(0).open).toBe(false);
+  expect(rows.item(0).textContent).toContain("login.test.ts");
 });
