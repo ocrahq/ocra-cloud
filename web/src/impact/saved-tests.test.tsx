@@ -78,3 +78,19 @@ it("reloads a conflicting vote without claiming it was saved", async () => {
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(screen.queryByText("Undo")).toBeNull();
 });
+it("explains a break in prior confirmations without treating it as a verdict", async () => {
+  vi.stubGlobal("fetch", async () =>
+    Response.json({
+      plan: {
+        ...plan,
+        priorRelevant: [0],
+        feedbackHistory: [{ count: 0, stopped: { number: 42, response: "outdated" } }],
+      },
+    }),
+  );
+  show();
+  fireEvent.click(await screen.findByText("login.test.ts"));
+  expect(screen.getByText(/stop at #42/)).toBeTruthy();
+  expect(screen.getByText(/does not change the verdict/)).toBeTruthy();
+  expect(screen.queryByText(/earlier PRs/)).toBeNull();
+});

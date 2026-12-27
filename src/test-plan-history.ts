@@ -1,5 +1,5 @@
 import type { Row } from "./db/scoped.js";
-import type { TestPlanView } from "./shared/index.js";
+import { summarizeTestFeedback, type TestPlanView } from "./shared/index.js";
 import { DAY } from "./time.js";
 
 type Plan = Row<"reviewTestPlans">;
@@ -15,10 +15,8 @@ function sources(s: Suggestion) {
 
 // Observation only. Require the relationship to be independently retrieved
 // in the new snapshot. A negative or expired decision ends the streak.
-export function priorRelevant(plan: Plan, recent: Plan[]) {
+export function feedbackHistory(plan: Plan, recent: Plan[]) {
   return plan.evidence.suggestions.map((s) => {
-    const supported = new Set<string>();
-    const pulls = new Set<number>();
     const current = sources(s);
     const observations = [];
     for (const other of recent) {
@@ -37,16 +35,13 @@ export function priorRelevant(plan: Plan, recent: Plan[]) {
       if (index < 0) continue;
       const decision = other.decisions.find((d) => d.index === index);
       if (!decision || decision.at > plan.createdAt.getTime()) continue;
-      observations.push({ decision, other });
+      observations.push({
+        number: other.number,
+        head: other.head,
+        at: decision.at,
+        response: decision.response,
+      });
     }
-    observations.sort((a, b) => b.decision.at - a.decision.at);
-    for (const { decision, other } of observations) {
-      if (decision.response !== "relevant") break;
-      if (!pulls.has(other.number) && !supported.has(other.head)) {
-        pulls.add(other.number);
-        supported.add(other.head);
-      }
-    }
-    return supported.size;
+    return summarizeTestFeedback(observations);
   });
 }

@@ -39,13 +39,6 @@
 .check-plan summary:hover {
   background: var(--fill);
 }
-.check-plan summary::after {
-  content: "+";
-  color: var(--t2);
-}
-.check-plan details[open] summary::after {
-  content: "−";
-}
 .check-file {
   flex: 1;
   min-width: 96px;
@@ -70,4 +63,124 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.evidence-trace {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 12px 0;
+}
+.evidence-trace dt {
+  color: var(--t3);
+}
+.evidence-trace dd {
+  margin: 0;
+}
+.evidence-note {
+  border-inline-start: 2px solid var(--hair2);
+  padding-inline-start: 12px;
+  margin: 12px 0;
+}
+.evidence-demo {
+  max-width: 960px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+.evidence-demo a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.evidence-demo header {
+  margin: 32px 0 24px;
+}
+.evidence-demo h1 {
+  margin: 8px 0;
+}
+.evidence-demo header p {
+  margin: 0;
+}
+.evidence-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+.evidence-demo .check-plan {
+  margin: 0;
+  padding: 24px;
+}
+.evidence-demo h2 {
+  font-size: var(--text-lg);
+  margin: 8px 0;
+}
+.evidence-demo .evidence-pick {
+  padding: 16px 0;
+}
+.evidence-demo .evidence-pick p {
+  margin-inline-start: 24px;
+}
+.evidence-demo .evidence-delta {
+  border-top: 0.5px solid var(--hair2);
+  padding-top: 12px;
+}
+.evidence-vote {
+  background: var(--fill);
+  padding: 12px;
+  border-radius: var(--r-ctl);
+  margin: 16px 0;
+}
+.evidence-vote strong {
+  display: block;
+  font-size: var(--text-xl);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.evidence-vote .evidence-note {
+  margin: 8px 0 0;
+}
+.evidence-more {
+  margin-top: 24px;
+}
+.evidence-more summary {
+  cursor: pointer;
+}
+.evidence-demo fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.evidence-more .fold {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .evidence-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .evidence-demo header {
+    margin: 16px 0;
+  }
+  .evidence-demo .check-plan {
+    padding: 16px;
+  }
+  .evidence-trace {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+.evidence-demo nav a {
+  padding: 6px 12px;
+  color: var(--t2);
+  text-decoration: none;
+  border-radius: var(--r-ctl);
+}
+.evidence-demo nav a:hover {
+  background: var(--fill);
+}
+.evidence-demo nav a[aria-current] {
+  background: var(--fill2);
+  color: var(--t1);
+  font-weight: 500;
 }
