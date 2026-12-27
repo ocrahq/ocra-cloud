@@ -2,6 +2,7 @@ import { type FeedbackHistory, inspection, type TestDecision } from "./test-plan
 
 export type KnowledgeEntry = {
   preview: ReturnType<typeof agentContext>;
+  at?: string;
   reviewId: string;
   number: number;
   test: string;
@@ -28,7 +29,7 @@ export function knowledgeState(
   return history.stopped || history.reset ? "stopped" : "unrated";
 }
 
-// Replay only. Never send the suggestion or its historical feedback to a model.
+// Never send the suggestion or its historical feedback to a model.
 // Current votes can veto reuse, but cannot make a past review eligible.
 export function agentContext(
   history: FeedbackHistory,

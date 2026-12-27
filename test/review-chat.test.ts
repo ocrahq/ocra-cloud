@@ -379,11 +379,19 @@ describe("the pull request's diff", () => {
           return Response.json({
             base: { sha: "c".repeat(40) },
             head: { sha: HEAD },
-            changed_files: 1,
+            changed_files: 2,
           });
         }
         if (req.url === `${PULL}/files?per_page=100&page=1`) {
           return Response.json([
+            {
+              filename: "src/other.ts",
+              status: "modified",
+              additions: 1,
+              deletions: 1,
+              changes: 2,
+              patch: "@@ -1 +1 @@\n-x\n+y",
+            },
             {
               filename: "src/refund.ts",
               status: "modified",
@@ -417,6 +425,39 @@ describe("the pull request's diff", () => {
       prNumber: 7,
       prHeadSha: HEAD,
     });
+    await setSharing(db, accountId, true);
+    const scopedData = scoped(db, accountId);
+    const repository = "https://github.com/octo/api",
+      base = "c".repeat(40);
+    const now = Date.now();
+    for (const number of [5, 6, 7]) {
+      const head = number === 7 ? HEAD : String(number).repeat(40);
+      const reviewId =
+        number === 7
+          ? id
+          : await scopedData.insert("reviews", {
+              ...rows.reviews(`focus-${number}`),
+              prRepository: repository,
+              prNumber: number,
+              prHeadSha: head,
+            });
+      const at = now - (8 - number) * 1000;
+      await scopedData.insert("reviewTestPlans", {
+        reviewId,
+        repository,
+        number,
+        head,
+        base,
+        createdAt: new Date(at),
+        evidence: {
+          version: 1,
+          baseSha: base,
+          historyDepth: 1,
+          suggestions: [{ path: "private.test.ts", via: ["src/refund.ts"] }],
+        },
+        decisions: number === 7 ? [] : [{ index: 0, response: "relevant", at: at + 1 }],
+      });
+    }
     const res = await gh.send(`/api/reviews/${id}/chat`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -427,6 +468,18 @@ describe("the pull request's diff", () => {
     const system = systemOf(sent);
     expect(system).toContain("File src/refund.ts (modified, +1 -1)");
     expect(system).toContain("+‹ocra_review>b");
+    expect(system.indexOf("File src/other")).toBeLessThan(system.indexOf("File src/refund"));
+    const focused = await gh.send(`/api/reviews/${id}/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "Why?", focus: "src/refund.ts" }),
+    });
+    await focused.text();
+    expect(focused.headers.get("X-Ocra-Focus")).toBe("moved");
+    const after = systemOf(sent.slice(1));
+    expect(after.indexOf("File src/refund")).toBeLessThan(after.indexOf("File src/other"));
+    expect(after).not.toContain("private.test.ts");
+    expect(new TextEncoder().encode(after).length).toBe(new TextEncoder().encode(system).length);
     expect(system).toMatch(/<ocra_diff_[0-9a-f]{32}>/);
   });
 });

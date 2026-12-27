@@ -5,23 +5,11 @@ import { apiError, jsonBody } from "./http.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
 import { TEST_RESPONSES, type TestPlanView } from "./shared/index.js";
-import { feedbackHistory, HISTORY_LIMIT } from "./test-plan-history.js";
+import { bound, feedbackHistory, HISTORY_LIMIT } from "./test-plan-history.js";
 import type { AppEnv } from "./types.js";
 
 export const testPlans = new Hono<AppEnv>();
 type Plan = Row<"reviewTestPlans">;
-
-async function bound(data: Scoped, plan: Plan | undefined) {
-  if (!plan) return;
-  const review = await data.get("reviews", plan.reviewId);
-  if (
-    review?.prRepository === plan.repository &&
-    review.prNumber === plan.number &&
-    review.prHeadSha === plan.head &&
-    plan.base === plan.evidence.baseSha
-  )
-    return plan;
-}
 
 async function view(data: Scoped, plan: Plan) {
   const { reviewId, repository, number, head, evidence, revision, decisions } = plan;

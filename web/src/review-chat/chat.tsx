@@ -18,7 +18,7 @@ type Pending = { question: string; answer: string; askedAt: number };
 
 export function ReviewChat(props: { reviewId: string }) {
   const path = `/reviews/${encodeURIComponent(props.reviewId)}/chat`;
-  return <Chat read={path} ask={path} subject="this review" />;
+  return <Chat key={path} read={path} ask={path} subject="this review" />;
 }
 
 export function Chat<M extends ReviewChatMessageView>(props: {
@@ -43,6 +43,8 @@ export function Chat<M extends ReviewChatMessageView>(props: {
   );
   const [loadError, setLoadError] = useState<unknown>(null);
   const [open, setOpen] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [result, setResult] = useState("");
   const [question, setQuestion] = useState("");
   const [model, setModel] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -77,15 +79,33 @@ export function Chat<M extends ReviewChatMessageView>(props: {
     const message = text.trim();
     if (!message || pending || !view) return;
     setError(null);
+    setResult("");
     setPending({ question: message, answer: "", askedAt: Date.now() });
     try {
-      const body = { ...props.extra, message, ...(model ? { model } : {}) };
-      const answer = await askReview<M>(props.ask, body, (piece) =>
-        setPending((p) => p && { ...p, answer: p.answer + piece }),
+      const requested = focus && view.sharing ? view.focus?.source : undefined;
+      const body = {
+        ...props.extra,
+        ...(requested ? { focus: requested } : {}),
+        message,
+        ...(model ? { model } : {}),
+      };
+      const answer = await askReview<M>(
+        props.ask,
+        body,
+        (piece) => setPending((p) => p && { ...p, answer: p.answer + piece }),
+        requested
+          ? (moved) =>
+              setResult(
+                moved
+                  ? `Read first · ${requested}`
+                  : "Kept the original diff order. The file was already first or could not be moved.",
+              )
+          : undefined,
       );
       // The thread is read again for the question as kept, with what it was about.
       setView((v) => v && { ...v, messages: [...v.messages, asked(message) as M, answer] });
       if (props.labelOf) load();
+      setFocus(false);
       setQuestion("");
     } catch (e) {
       // The question stays in the box, to send again once what refused it is lifted.
@@ -153,6 +173,23 @@ export function Chat<M extends ReviewChatMessageView>(props: {
           )}
           {!view.model && <NoModel />}
           {error !== null && <Refusal error={error} limit={view.limit} onClear={clear} />}
+          {view.focus && view.sharing && view.model && (
+            <label className="small">
+              <input
+                type="checkbox"
+                disabled={!!pending}
+                checked={focus}
+                onChange={(e) => setFocus(e.target.checked)}
+              />{" "}
+              Read <code>{view.focus.source}</code> first for this question · supported in{" "}
+              {view.focus.count} earlier PRs. Only changes the order of included patches.
+            </label>
+          )}
+          {result && (
+            <p className="small muted" role="status">
+              {result}
+            </p>
+          )}
           <Composer
             field={field}
             label={`Question about ${props.subject}`}

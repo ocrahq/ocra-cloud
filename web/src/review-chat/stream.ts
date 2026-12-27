@@ -26,6 +26,7 @@ export async function askReview<M extends ReviewChatMessageView = ReviewChatMess
   path: string,
   body: { message: string; model?: string },
   onText: (text: string) => void,
+  onFocus?: (moved: boolean) => void,
 ): Promise<M> {
   const res = await fetch(`/api${path}`, {
     method: "POST",
@@ -33,6 +34,7 @@ export async function askReview<M extends ReviewChatMessageView = ReviewChatMess
     body: JSON.stringify(body),
   });
   if (!res.ok) throw await refusal(res);
+  onFocus?.(res.headers.get("X-Ocra-Focus") === "moved");
   const reader = res.body?.getReader();
   if (!reader) throw new ChatRefusal(502, "upstream_unreachable");
   const decoder = new TextDecoder();

@@ -164,3 +164,17 @@ describe("Ask ocra", () => {
     ).toBeNull();
   });
 });
+
+it("requests a trusted path only for the selected question", async () => {
+  const sent = serve(view({ focus: { source: "src/refund.ts", count: 2 } }), () =>
+    sse([{ type: "done", message: stored }]),
+  );
+  const { container } = render(<ReviewChat reviewId="r" />);
+  await unfold(container);
+  const option = screen.getByRole("checkbox", { name: /Read src\/refund.ts first/ });
+  fireEvent.click(option);
+  fireEvent.change(await box(), { target: { value: "Why?" } });
+  await act(async () => void fireEvent.keyDown(await box(), { key: "Enter" }));
+  expect(sent[0]?.body).toEqual({ message: "Why?", focus: "src/refund.ts" });
+  expect((option as HTMLInputElement).checked).toBe(false);
+});

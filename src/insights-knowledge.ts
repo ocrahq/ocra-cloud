@@ -45,6 +45,7 @@ knowledge.get("/", requireSession(["web"]), async (c) => {
       const state = knowledgeState(response, history);
       return {
         preview: agentContext(history, Boolean(suggestion.via || suggestion.rule), response),
+        at: plan.createdAt.toISOString(),
         reviewId: plan.reviewId,
         number: plan.number,
         test: suggestion.path,
