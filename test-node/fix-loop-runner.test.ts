@@ -12,7 +12,7 @@ const hello = { name: "mini", version: "0.22.0" };
 
 async function runOnce(exec: ReturnType<typeof fakeExec>["exec"], legacyDetail?: string) {
   const stop = new AbortController();
-  let settled = false;
+  let claimed = false;
   let report: unknown;
   await runRunner(
     {
@@ -24,6 +24,14 @@ async function runOnce(exec: ReturnType<typeof fakeExec>["exec"], legacyDetail?:
       pollMs: 5,
       fetch: async (input, init) => {
         const url = String(input);
+        // A second claim would mean the first assignment could not be read.
+        if (url.endsWith("/claim")) {
+          if (claimed) {
+            stop.abort();
+            return Response.json({ assignment: null });
+          }
+          claimed = true;
+        }
         if (url.endsWith("/settle-answer")) {
           report = JSON.parse(String(init?.body));
           if (legacyDetail) {
@@ -35,9 +43,7 @@ async function runOnce(exec: ReturnType<typeof fakeExec>["exec"], legacyDetail?:
           }
         }
         const res = await t.s.host.fetch(new Request(input, init));
-        // The runner asks again after its report, or after a claim it could not read.
-        if (settled || String(input).endsWith("/claim")) stop.abort();
-        if (String(input).endsWith("/settle-answer")) settled = true;
+        if (url.endsWith("/settle-answer")) stop.abort();
         return res;
       },
     },

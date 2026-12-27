@@ -22,6 +22,11 @@
 .check-plan p {
   margin: 4px 0 0;
 }
+.simulation p,
+.queue-decision p,
+.priority-setup p {
+  margin: 0;
+}
 .check-plan ol {
   list-style: none;
   margin: 8px 0 0;
@@ -52,7 +57,9 @@
 .check-proof [data-slot="button"] {
   margin-top: 8px;
 }
-.check-proof a {
+.priority-setup a,
+.knowledge a,
+.check-plan a {
   text-decoration: underline;
 }
 .check-stale {
@@ -239,6 +246,7 @@
   overflow: auto;
 }
 .knowledge-items summary {
+  flex-wrap: wrap;
   border-top: 0.5px solid var(--hair2);
   display: flex;
   align-items: center;
@@ -275,4 +283,99 @@
 .evolution li[aria-current="step"] {
   background: var(--fill);
   box-shadow: inset 2px 0 var(--t1);
+}
+
+.queue-decision,
+.priority-setup {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.queue-decision {
+  margin-block: 12px;
+  border-inline-start: 2px solid var(--t1);
+  padding-inline-start: 12px;
+}
+.priority-setup strong {
+  color: var(--t1);
+  font-weight: 500;
+}
+.knowledge-priority {
+  margin-block: 12px;
+}
+
+.simulation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px;
+}
+.simulation-controls .check-actions {
+  margin-block-start: 12px;
+}
+.simulation-order {
+  border-inline-start: 0.5px solid var(--hair2);
+  padding-inline-start: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.simulation-order ol {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+}
+.simulation-order li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-top: 0.5px solid var(--hair2);
+}
+.queue-source {
+  background: var(--fill);
+  box-shadow: inset 2px 0 var(--t1);
+}
+.evidence-demo .plan-origin {
+  margin: 32px 0 16px;
+}
+.plan-comparison,
+.evidence-more .priority-setup {
+  margin-block-start: 12px;
+}
+@media (max-width: 760px) {
+  .simulation {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 16px;
+  }
+  .simulation-order {
+    border-inline-start: 0;
+    border-block-start: 0.5px solid var(--hair2);
+    padding: 16px 0 0;
+  }
+}
+
+.priority-setup .mono {
+  min-width: 0;
+  white-space: normal;
+  user-select: all;
+}
+.evidence-more summary,
+.inspection-next label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.inspection-next label {
+  cursor: pointer;
+}
+@media (max-width: 580px) {
+  .knowledge-priority [data-slot="button"] {
+    white-space: normal;
+    max-width: 100%;
+    height: auto;
+    min-height: var(--ctl-h);
+  }
 }

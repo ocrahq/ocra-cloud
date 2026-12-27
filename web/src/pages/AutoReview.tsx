@@ -21,6 +21,7 @@ import { jobError, pausedWhy } from "../auto-review/job-error.js";
 import { LimitReachedNotice } from "../auto-review/limit-reached.js";
 import { NoKeyNotice } from "../auto-review/no-key.js";
 import { RepoMend } from "../auto-review/repo-mend.js";
+import { RepoPriority } from "../auto-review/repo-priority.js";
 import { RepoRestack } from "../auto-review/repo-restack.js";
 import { RepoWebhook } from "../auto-review/repo-webhook.js";
 import { RunnerStatus } from "../auto-review/runner-status.js";
@@ -50,7 +51,7 @@ import { ActionError, EmptyState, LoadError, Loading, PageHead, useAction } from
 type Repos = { repos: AutoReviewRepoView[] };
 type Job = NonNullable<AutoReviewRepoView["latest"]>;
 /** What a repository's row opens under itself. */
-type Panel = "checks" | "fixes" | "ship" | "restack" | "token" | "webhook";
+type Panel = "priority" | "checks" | "fixes" | "ship" | "restack" | "token" | "webhook";
 
 const STATE: Record<Job["state"], { label: string; tone: StatusTone }> = {
   queued: { label: "Queued", tone: "run" },
@@ -185,6 +186,7 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
                         </div>
                         <div className="subtle small">
                           {platformOn(r.platform, r.host)}
+                          {r.firstPass && " · Initial review priority on"}
                           {r.accessTokenBot && ` · as ${r.accessTokenBot}`}
                         </div>
                         {r.paused && (
@@ -212,6 +214,7 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
                         <RowMenu
                           label={`Actions for ${r.fullName}`}
                           actions={[
+                            panelAction(r.id, "priority", "Initial review priority"),
                             panelAction(r.id, "checks", "Checks"),
                             ship
                               ? panelAction(r.id, "ship", "Ship options")
@@ -242,6 +245,7 @@ export function AutoReview(props: { platforms: readonly CodePlatformKind[] }) {
                             icon={X}
                             onClick={() => setOpen(null)}
                           />
+                          {open.panel === "priority" && <RepoPriority r={r} onChanged={reload} />}
                           {open.panel === "checks" && (
                             <RepoChecks repoId={r.id} fullName={r.fullName} />
                           )}

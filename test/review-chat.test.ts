@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { data } from "../src/chat/prompt.js";
-import { setSharing } from "../src/db/accounts.js";
 import { accounts } from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
 import { MAX_CHAT_MESSAGES } from "../src/review-chat.js";
@@ -100,7 +99,7 @@ async function events(res: Response): Promise<ReviewChatEvent[]> {
 describe("asking about a review", () => {
   it("streams the account's model's answer, fenced data in its prompt, and keeps both", async () => {
     const { auth, account: a } = await account();
-    await setSharing(db, a.id, true);
+    await scoped(db, a.id).setSharing(true);
     const sent = model(() => openaiAnswer("It is ", "critical because..."));
     await saveKey(auth);
     const logs = [vi.spyOn(console, "log"), vi.spyOn(console, "error")];
@@ -425,7 +424,7 @@ describe("the pull request's diff", () => {
       prNumber: 7,
       prHeadSha: HEAD,
     });
-    await setSharing(db, accountId, true);
+    await scoped(db, accountId).setSharing(true);
     const scopedData = scoped(db, accountId);
     const repository = "https://github.com/octo/api",
       base = "c".repeat(40);

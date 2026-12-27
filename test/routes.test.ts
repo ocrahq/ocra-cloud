@@ -206,6 +206,7 @@ const ACCESS: Record<string, Access> = {
   "GET /api/reviews/:id/tests": "web",
   "POST /api/reviews/:id/tests": "web",
   "GET /api/reviews/tests/pull/current": "web",
+  "POST /api/reviews/tests/focus": "cli",
   "GET /api/reviews": "web",
   "DELETE /api/reviews/:id": "web",
   "GET /api/reviews/:id/chat": "web",

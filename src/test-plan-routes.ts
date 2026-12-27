@@ -1,3 +1,4 @@
+import { focusRequestSchema } from "@open-cr-agent/cloud-contract";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Row, Scoped } from "./db/scoped.js";
@@ -5,7 +6,8 @@ import { apiError, jsonBody } from "./http.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
 import { TEST_RESPONSES, type TestPlanView } from "./shared/index.js";
-import { bound, feedbackHistory, HISTORY_LIMIT } from "./test-plan-history.js";
+import { bound, feedbackHistory, HISTORY_LIMIT, initialFocus } from "./test-plan-history.js";
+import { planOrigin } from "./test-plan-origin.js";
 import type { AppEnv } from "./types.js";
 
 export const testPlans = new Hono<AppEnv>();
@@ -32,6 +34,18 @@ async function view(data: Scoped, plan: Plan) {
     feedbackHistory: history,
   } satisfies TestPlanView;
 }
+
+testPlans.post(
+  "/tests/focus",
+  requireSession(["cli"]),
+  perMinute("settings"),
+  jsonBody(focusRequestSchema),
+  async (c) => {
+    const request = c.req.valid("json");
+    const origin = planOrigin(c, request);
+    return c.json({ choice: origin ? await initialFocus(c.var.data, request, origin) : null });
+  },
+);
 
 testPlans.get("/:id/tests", requireSession(), async (c) => {
   if (!c.var.session.account.shareFindings) return c.json({ plan: null });

@@ -69,6 +69,7 @@ export const KIND_GROUPS: { label: string; kinds: [AuditKind, string][] }[] = [
       ["auto_review.depth_changed", "Review depth changed"],
       ["auto_review.profile_changed", "Profile changed"],
       ["auto_review.automatic_changed", "Automatic review switched"],
+      ["auto_review.first_pass_changed", "Initial review priority changed"],
       ["auto_review.learn_changed", "Learning from declined findings changed"],
       ["auto_review.restack_changed", "Restacking after merges switched"],
       ["auto_review.mend_changed", "Fixes by ocra changed"],
@@ -284,6 +285,8 @@ export function describe(e: AuditEventView): string {
       return `Set the review profile of ${named(e.detail.repo, "a repository")}${noted(e.detail.profile, " to ", "")}`;
     case "auto_review.automatic_changed":
       return `Turned automatic review ${e.detail.automatic === false ? "off" : "on"} for ${named(e.detail.repo, "a repository")}`;
+    case "auto_review.first_pass_changed":
+      return `Turned initial review priority ${e.detail.firstPass === false ? "off" : "on"} for ${named(e.detail.repo, "a repository")}`;
     case "auto_review.learn_changed":
       return `Set learning from declined findings${noted(e.detail.learn, " to ", "")} for ${named(e.detail.repo, "a repository")}`;
     case "auto_review.restack_changed":

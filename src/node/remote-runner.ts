@@ -74,6 +74,7 @@ const assignment = z
     credentials: z.record(z.string(), z.union([z.string(), z.number()])),
     uploadSalt: z.string().regex(/^[0-9a-f]{64}$/),
     args: z.array(z.string()),
+    firstPass: z.literal(true).optional(),
     config: z.record(z.string(), z.unknown()),
     ok: z.array(z.number().int()),
     settled: z.array(z.number().int()),
@@ -103,8 +104,9 @@ const assignment = z
       }))
       .optional(),
   })
-  .transform(({ graph, answered, ...work }) => ({
+  .transform(({ graph, answered, firstPass, ...work }) => ({
     ...work,
+    ...(firstPass ? { firstPass } : {}),
     ...(graph ? { graph } : {}),
     ...(answered ? { answered } : {}),
   }));

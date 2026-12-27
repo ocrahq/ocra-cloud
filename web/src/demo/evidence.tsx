@@ -1,6 +1,5 @@
 import ArrowLeft from "lucide-react/icons/arrow-left";
 import ArrowRight from "lucide-react/icons/arrow-right";
-import RotateCcw from "lucide-react/icons/rotate-ccw";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,12 +8,15 @@ import {
   knowledgeState,
   nextInspection,
 } from "../../../src/shared/index.js";
+import { CopyButton } from "../copy-button.js";
 import { FeedbackNote, inspectionText } from "../impact/evidence-trace.js";
+import { PrioritySetup } from "../impact/priority.js";
 import { KnowledgeList } from "../insights/knowledge.js";
 import { FileTypeIcon } from "../pull/file-icon.js";
 import { searchParam } from "../router.js";
+import { InitialQueue, useDemoQueue } from "./initial-queue.js";
 
-// Recorded engine selections for the public PRs. Only the vote is simulated.
+// Recorded engine selections for the public PRs. Votes and the next queue are simulated.
 const checks = {
   node: ["node/index.test.ts", "Import", "Imports src/context.ts in both revisions."],
   factory: ["factory/index.test.ts", "Import", "Imports src/types.ts, which changed in both PRs."],
@@ -65,9 +67,10 @@ export function EvidenceDemo() {
   const [pr, setPr] = useState<keyof typeof order>(later);
   const oldTest = hono ? checks.common[0] : checks.history[0];
   const newTest = hono ? checks.router[0] : checks.workflow[0];
-  const [scenario, setScenario] = useState<"confirmed" | "outdated" | "changed" | "expired">(
-    "confirmed",
-  );
+  const source = hono ? "src/context.ts" : "workflow.ts";
+  const test = checks[order[later][0]][0];
+  const queue = useDemoQueue(hono);
+  const { second, scenario, setSecond, setScenario } = queue;
   const history = assessHistory([
     {
       number: earlier,
@@ -80,7 +83,7 @@ export function EvidenceDemo() {
   ]);
   const next = nextInspection(
     order[later].map((key, index) => ({
-      reviewed: false,
+      reviewed: index === 0 && second,
       structural: checks[key][1] !== "Git history",
       summary: index === 0 ? history : { count: 0 },
     })),
@@ -96,7 +99,7 @@ export function EvidenceDemo() {
       </a>
       <header>
         <div className="demo-head-row">
-          <p className="small muted">Recorded by ocra · Public pull requests</p>
+          <p className="small muted">Review decisions · Public pull requests</p>
           <nav aria-label="Example repository" className="check-actions">
             <a href="/demo?view=evidence" aria-current={hono ? undefined : "page"}>
               Open-CR-Agent
@@ -106,15 +109,50 @@ export function EvidenceDemo() {
             </a>
           </nav>
         </div>
-        <h1>Why did the test plan change?</h1>
+        <h1>What does ocra review first?</h1>
         <p>
-          Two changes to <span className="mono">{hono ? "src/context.ts" : "workflow.ts"}</span>.
-          Three spots for unchanged tests. Compare what ocra picked each time.
+          Confirm a link across two PRs, then change the evidence. Watch which task takes the first
+          spot.
         </p>
       </header>
+      <InitialQueue
+        earlier={earlier}
+        later={later}
+        source={source}
+        test={test}
+        scenario={scenario}
+        second={second}
+        mode={queue.mode}
+        onMode={queue.setMode}
+        onVote={() => setSecond(!second)}
+        onScenario={setScenario}
+        others={
+          hono ? ["src/types.ts", "src/router/linear-router/router.ts"] : ["review.ts", "config.ts"]
+        }
+      />
+      <div className="check-label">
+        <p className="small muted">
+          Simulated votes stay in this demo. Parallel tasks may finish in any order.
+        </p>
+        <div className="check-actions">
+          <CopyButton
+            key={queue.link}
+            text={queue.link}
+            label="Copy scenario link"
+            said="Scenario link copied"
+            size="sm"
+            variant="outline"
+          />
+          <Button size="sm" variant="ghost" onClick={queue.reset}>
+            Reset scenario
+          </Button>
+        </div>
+      </div>
+      <h2 className="plan-origin">Where the evidence came from</h2>
       <div className="evidence-layout">
         <section className="card check-plan" aria-label="Recorded test plans">
-          <div className="check-label">
+          <p className="small muted">Recorded by ocra · Three test suggestions per PR</p>
+          <div className="check-label plan-comparison">
             <fieldset className="check-actions" aria-label="Compare pull requests">
               {([earlier, later] as const).map((n) => (
                 <Button
@@ -168,10 +206,8 @@ export function EvidenceDemo() {
           <p className="small muted">Try it · Simulated scenarios</p>
           <h2>What should I check in #{later}?</h2>
           <p>
-            Suppose you marked{" "}
-            <span className="mono">{hono ? checks.node[0] : checks.commands[0]}</span> relevant in #
-            {earlier}. Try the optional weak evidence first mode. Try a change to see which test
-            comes first.
+            With “Weak evidence first” on, ocra suggests a test for you to inspect. This manual
+            choice leaves the initial task queue unchanged.
           </p>
           <div className="evidence-vote" role="status">
             <strong>{action}</strong>
@@ -179,29 +215,11 @@ export function EvidenceDemo() {
             <p>{reason}</p>
             <FeedbackNote summary={history} subject={checks[order[later][0]][0]} />
           </div>
-          <div className="check-actions">
-            {scenario === "confirmed" ? (
-              <>
-                <Button size="sm" onClick={() => setScenario("outdated")}>
-                  Mark #{earlier} outdated
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setScenario("changed")}>
-                  Change import path
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setScenario("expired")}>
-                  Advance 91 days
-                </Button>
-              </>
-            ) : (
-              <Button size="sm" variant="outline" onClick={() => setScenario("confirmed")}>
-                <RotateCcw size={14} aria-hidden="true" /> Undo
-              </Button>
-            )}
-          </div>
-          <p className="small muted">
-            Nothing is saved or sent to GitHub.{" "}
-            {hono && "This replay includes a local multi-file co-edit omitted from shared plans."}
-          </p>
+          {hono && (
+            <p className="small muted">
+              This replay includes a local multi-file co-edit omitted from shared plans.
+            </p>
+          )}
         </section>
       </div>
       <section className="section card knowledge" aria-label="Repository knowledge">
@@ -216,7 +234,9 @@ export function EvidenceDemo() {
           entries={([later, earlier] as const).map((number) => {
             const response =
               number === later
-                ? null
+                ? second
+                  ? ("relevant" as const)
+                  : null
                 : scenario === "outdated"
                   ? ("outdated" as const)
                   : ("relevant" as const);
@@ -224,8 +244,8 @@ export function EvidenceDemo() {
             return {
               number,
               reviewId: String(number),
-              test: checks[order[later][0]][0],
-              sources: [hono ? "src/context.ts" : "workflow.ts"],
+              test,
+              sources: [source],
               response,
               history: summary,
               preview: agentContext(summary, true, response),
@@ -239,12 +259,7 @@ export function EvidenceDemo() {
           <span className="fold" aria-hidden="true" />
           How to see evidence on your own reviews
         </summary>
-        <p>
-          Enable findings sharing for your account and CLI. Set{" "}
-          <code>OCRA_SHARE_TEST_EVIDENCE=1</code> when reviewing a pull request with both commits
-          available locally. Suggested test paths and their supporting references will be shared
-          with Cloud.
-        </p>
+        <PrioritySetup hosted demo />
         <p>
           For a local preview, run <code>ocra review --plan --test-evidence</code>. This shows test
           suggestions without running the tests.

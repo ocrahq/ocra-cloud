@@ -39,7 +39,24 @@ export function accountReviewJobs(db: Db, accountId: string) {
           eq(j.state, "queued"),
         ),
       );
+  const sharing = sql`EXISTS (SELECT 1 FROM accounts WHERE id = ${accountId} AND share_findings = 1)`;
+  const repoOf = (id: string) => and(eq(reviewRepos.id, id), eq(reviewRepos.accountId, accountId));
   return {
+    async setFirstPass(id: string, on: boolean) {
+      const result = await db
+        .update(reviewRepos)
+        .set({ firstPass: on })
+        .where(and(repoOf(id), on ? sharing : undefined));
+      return changedRows(result) > 0;
+    },
+    async permitsFirstPass(id: string) {
+      const rows = await db
+        .select({ id: reviewRepos.id })
+        .from(reviewRepos)
+        .where(and(repoOf(id), eq(reviewRepos.firstPass, true), sharing))
+        .limit(1);
+      return rows.length > 0;
+    },
     /**
      * Enrolls a repository for this account, or brings its name and hook
      * secret up to date and lifts its pause, in one statement: a new one only while the account
@@ -51,7 +68,7 @@ export function accountReviewJobs(db: Db, accountId: string) {
       const [row] = await db
         .insert(t)
         .select(sql`SELECT ${crypto.randomUUID()}, ${accountId}, ${repo.platform}, ${repo.host},
-          ${repo.platformRepoId}, ${repo.fullName}, ${repo.webhookSecretHash ?? null}, ${Date.now()}, 1, ${DEFAULT_REVIEW_DEPTH}, ${repo.automatic ? 1 : 0}, ${DEFAULT_LEARN_MODE}, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, ${DEFAULT_MEND_LEVEL}, 0, 0, ${repo.shipLevel ?? DEFAULT_SHIP_LEVEL}, 1, 1, 0, 0, NULL, NULL, NULL, ${MAX_SHIP_ROUNDS}
+          ${repo.platformRepoId}, ${repo.fullName}, ${repo.webhookSecretHash ?? null}, ${Date.now()}, 1, ${DEFAULT_REVIEW_DEPTH}, ${repo.automatic ? 1 : 0}, 0, ${DEFAULT_LEARN_MODE}, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, ${DEFAULT_MEND_LEVEL}, 0, 0, ${repo.shipLevel ?? DEFAULT_SHIP_LEVEL}, 1, 1, 0, 0, NULL, NULL, NULL, ${MAX_SHIP_ROUNDS}
         WHERE (SELECT count(*) FROM ${t} WHERE account_id = ${accountId}) < ${cap}
           OR EXISTS (SELECT 1 FROM ${t} WHERE account_id = ${accountId} AND platform = ${repo.platform}
             AND host = ${repo.host} AND platform_repo_id = ${repo.platformRepoId})`)

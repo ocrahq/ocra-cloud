@@ -95,22 +95,16 @@ export type Assignment = WorkRef & {
   /** The server the CLI signs in to, and the account's session there. */
   cloudUrl: string;
   credentials: Record<string, string | number>;
-  /**
-   * The account's salt, which the CLI names the repository with. A run's
-   * home is new each time: without it the CLI would make a salt per run,
-   * and every review would count as another repository.
-   */
+  /** Stable repository hashes across the fresh homes of this account’s runs. */
   uploadSalt: string;
   /** The CLI's arguments, before the path of its configuration file. */
   args: string[];
+  firstPass?: true;
   config: Record<string, unknown>;
   /** Exit codes that mean done, and those that end the job without a retry. */
   ok: number[];
   settled: number[];
-  /**
-   * A review of a repository the account keeps a code graph of: the run
-   * reads that graph and answers what the pull request reaches in it.
-   */
+  /** Where to read the account’s code graph for impact analysis. */
   graph?: { repoId: string; pull: number };
   /**
    * An answered kind's run: `input`, when given, is written to a file the
@@ -369,7 +363,9 @@ export async function assign(
   await startHostedFindings(source.db, claimed.accountId);
   // A run that died left its session behind: this attempt's replaces it.
   await data.remove("sessions", claimed.id);
-  const tokens = await startCliSession(source.db, claimed.accountId, "auto review", claimed.id);
+  const tokens = await startCliSession(source.db, claimed.accountId, "auto review", {
+    jobId: claimed.id,
+  });
   // A review runs without a graph when its repository's cannot be found or added.
   const graphRepoId =
     source.graphs && kind === "review"
@@ -394,6 +390,9 @@ export async function assign(
     },
     uploadSalt: await accountSalt(source.db, claimed.accountId),
     args: [...command.args(pull, repo), ...depth.flags],
+    ...(kind === "review" && repo.firstPass && (await data.autoReview.permitsFirstPass(repo.id))
+      ? { firstPass: true as const }
+      : {}),
     config: underServer(repoConfig, {
       ...runtime,
       ...depth.config,

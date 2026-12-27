@@ -16,7 +16,7 @@ import {
 import { logError } from "../log.js";
 import type { BotCredential } from "../platforms/bot.js";
 import { githubHost } from "../platforms/github-host.js";
-import { baseEnv, cloneAsBot, type Exec, spawnExec } from "./checkout.js";
+import { baseEnv, cloneAsBot, type Exec, leaseSignal, spawnExec } from "./checkout.js";
 import { errorDetail } from "./error-detail.js";
 import { keepReviewImpact, type ReviewGraphs, writeReviewGraph } from "./review-graph.js";
 
@@ -93,8 +93,10 @@ async function runCli(
   now: Date,
   stop: AbortSignal | undefined,
 ): Promise<{ failure: RunFailure } | { stdout: string | undefined }> {
-  const lease = AbortSignal.timeout(Math.max(work.leaseUntil.getTime() - now.getTime(), 0));
-  const signal = stop ? AbortSignal.any([lease, stop]) : lease;
+  const signal = leaseSignal(work.leaseUntil, now, stop);
+  // A claim may have been in flight at shutdown. Settle it for retry
+  // without making a checkout or starting a process.
+  if (signal.aborted) return { failure: "review_failed" };
   try {
     return await inCheckout(machine, work, signal);
   } catch (e) {
@@ -170,6 +172,7 @@ async function inCheckout(
     // it is sent only while the account keeps hosted findings.
     await writeFile(join(credentials, "share-findings"), "on\n", { mode: 0o600 });
     const cloned = await cloneAsBot(exec, { repo, bot, dir, home, checkout }, signal);
+    if (signal.aborted) throw new RunFailed("review_failed", null);
     if (cloned.code !== 0) {
       throw new RunFailed("clone_failed", cloned.code);
     }
@@ -190,6 +193,7 @@ async function inCheckout(
       await writeFile(path, written, { mode: 0o600 });
       more.push(file.flag, path);
     }
+    if (signal.aborted) throw new RunFailed("review_failed", null);
     const ran = await exec(
       process.execPath,
       [
@@ -204,7 +208,14 @@ async function inCheckout(
       ],
       {
         cwd: checkout,
-        env: { ...baseEnv(home), OCRA_CLOUD_URL: work.cloudUrl, ...botEnv(repo, bot) },
+        env: {
+          ...baseEnv(home),
+          OCRA_CLOUD_URL: work.cloudUrl,
+          ...botEnv(repo, bot),
+          ...(work.kind === "review" && work.firstPass === true
+            ? { OCRA_SHARE_TEST_EVIDENCE: "1", OCRA_FIRST_PASS: "1" }
+            : {}),
+        },
         signal,
         ...(answered ? { stdout: true as const, stdoutLimit: MAX_ANSWER } : {}),
       },
@@ -213,7 +224,8 @@ async function inCheckout(
       throw new RunFailed("not_committed", ran.code);
     if (ran.code === null || !work.ok.includes(ran.code))
       throw new RunFailed("review_failed", ran.code);
-    if (kept && graph) await keepReviewImpact(kept, work, { checkout, home }, graph);
+    if (kept && graph && !signal.aborted)
+      await keepReviewImpact(kept, work, { checkout, home }, graph);
     return { stdout: ran.stdout };
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => {});

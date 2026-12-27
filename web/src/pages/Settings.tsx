@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { api, type Me } from "../api.js";
 import { useRead } from "../cache.js";
 import { count, date, num } from "../format.js";
+import { PrioritySetup } from "../impact/priority.js";
+import { searchParam } from "../router.js";
 import { ActionError, LoadError, Loading, PageHead } from "../ui.js";
 
 type SharingLoad = ReturnType<typeof useSharing>;
@@ -80,7 +82,7 @@ export function Settings(props: { me: Me }) {
         </dl>
       </div>
 
-      <Sharing load={sharing} />
+      <Sharing load={sharing} hosted={props.me.autoReview} />
       {props.me.autoReview && <HostedFindings load={sharing} />}
 
       <div className="section card">
@@ -226,10 +228,19 @@ function HostedFindings({ load }: { load: SharingLoad }) {
   );
 }
 
-function Sharing({ load }: { load: SharingLoad }) {
+function Sharing({ load, hosted }: { load: SharingLoad; hosted: boolean }) {
   const { data, error, reload } = load;
   const { asking, setAsking, busy, failed, put } = useSharingSwitch("/account/sharing", reload);
-  const title = <h2>Send findings and the code they quote to ocra Cloud</h2>;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const ready = Boolean(data);
+  useEffect(() => {
+    if (ready && searchParam("focus") === "priority") heading.current?.focus();
+  }, [ready]);
+  const title = (
+    <h2 ref={heading} tabIndex={-1}>
+      Send findings and the code they quote to ocra Cloud
+    </h2>
+  );
   if (!data) {
     return (
       <div className="section card">
@@ -267,10 +278,8 @@ function Sharing({ load }: { load: SharingLoad }) {
           reviews stop reporting them. Kept 90 days with their review.
         </p>
         <p className="subtle small m-0">
-          For PR and MR reviews, set <span className="mono">OCRA_SHARE_TEST_EVIDENCE=1</span> on an
-          authorized machine with both commits. The CLI can then send up to three test paths with
-          imports, co-change history or line estimates. Deleting shared findings also clears test
-          suggestions and feedback.
+          Optional test suggestions may include imports, co-change history or line estimates.
+          Deleting shared findings also clears test suggestions and feedback.
         </p>
         <p className="subtle small m-0">
           A machine sends findings only once it agrees: after turning this on, or off and on again,
@@ -278,12 +287,18 @@ function Sharing({ load }: { load: SharingLoad }) {
           {num(data.findingsAllowance)} findings can be sent in any 90 days; deleting findings does
           not give that room back.
         </p>
+        <PrioritySetup hosted={hosted} />
         {failed !== null && (
           <ActionError what="change this setting (nothing was deleted)" error={failed} />
         )}
         {asking && (
           <div className="note confirm-note">
             <span>Stop sending findings. Delete the {data.findingsStored} already sent too?</span>
+            {hosted && (
+              <span>
+                Turning sharing off also turns off initial review priority for every repository.
+              </span>
+            )}
             <Button
               type="button"
               variant="destructive"

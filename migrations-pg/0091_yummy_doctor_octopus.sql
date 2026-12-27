@@ -1,0 +1,1 @@
+ALTER TABLE "review_repos" ADD COLUMN "first_pass" bigint DEFAULT 0 NOT NULL;

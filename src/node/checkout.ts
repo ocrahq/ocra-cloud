@@ -27,6 +27,15 @@ export type Exec = (
   },
 ) => Promise<ExecResult>;
 
+/** A zero-delay timer would let an already expired assignment start work. */
+export function leaseSignal(until: Date, now: Date, stop?: AbortSignal): AbortSignal {
+  if (stop?.aborted) return stop;
+  const left = until.getTime() - now.getTime();
+  if (!(left > 0)) return AbortSignal.abort();
+  const lease = AbortSignal.timeout(left);
+  return stop ? AbortSignal.any([lease, stop]) : lease;
+}
+
 /** What a command's output is read for is a line or two: an object id. */
 const MAX_STDOUT = 4096;
 /** Its errors are read for why it failed: the end is enough. */
@@ -46,6 +55,7 @@ export async function cloneAsBot(
   signal: AbortSignal,
   flags: readonly string[] = [],
 ): Promise<ExecResult> {
+  if (signal.aborted) return { code: null };
   const { repo, checkout } = clone;
   const auth = gitAuth(repo.platform, clone.bot);
   const cloned = await exec(
@@ -58,6 +68,7 @@ export async function cloneAsBot(
       stderr: true,
     },
   );
+  if (signal.aborted) return { code: null };
   if (cloned.code !== 0) return cloned;
   await appendFile(
     join(checkout, ".git", "config"),
@@ -123,6 +134,8 @@ export const baseEnv = (home: string): Record<string, string> => ({
 /** spawn in its own process group, so that an abort kills what it started too. */
 export const spawnExec: Exec = (command, args, options) =>
   new Promise((resolve, reject) => {
+    // An abort that happened between commands will never fire again.
+    if (options.signal.aborted) return resolve({ code: null });
     const child = spawn(command, args, {
       cwd: options.cwd,
       // The Worker's typing of process.env names its bindings; a child gets none of them.

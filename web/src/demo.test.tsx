@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EvidenceDemo } from "./demo/evidence.js";
 import { DEMO_SCENARIOS } from "./demo/scenarios.js";
 import { emptyProgress, fold } from "./live/fold.js";
 import { Demo } from "./pages/Demo.js";
@@ -103,7 +104,7 @@ it("compares recorded selections and lets a visitor undo a simulated veto", () =
   const url = location.href;
   try {
     history.replaceState(null, "", "/demo?view=evidence");
-    render(<Demo />);
+    render(<EvidenceDemo />);
     const plan = screen.getByRole("region", { name: "Recorded test plans" });
     expect(plan.querySelectorAll("li")).toHaveLength(3);
     fireEvent.click(screen.getByRole("button", { name: "PR #855" }));
@@ -124,7 +125,7 @@ it("replays both Hono revisions and distinguishes the co-edited test", () => {
   const url = location.href;
   try {
     history.replaceState(null, "", "/demo?view=evidence&repo=hono");
-    render(<Demo />);
+    render(<EvidenceDemo />);
     const tests = screen.getByRole("region", { name: "Recorded test plans" }).querySelector("ol");
     const status = screen.getByRole("status");
     expect(status.textContent).toContain("Inspect next · linear-router/router.test.ts");
@@ -151,5 +152,115 @@ it("replays both Hono revisions and distinguishes the co-edited test", () => {
     );
   } finally {
     history.replaceState(null, "", url);
+  }
+});
+
+it.each([
+  ["&repo=hono", 5541, 5674, "src/context.ts"],
+  ["", 855, 900, "workflow.ts"],
+] as const)(
+  "simulates an initial queue from two confirmations and restores it after undo %s",
+  (query, earlier, later, path) => {
+    const url = location.href;
+    try {
+      history.replaceState(null, "", `/demo?view=evidence${query}`);
+      render(<EvidenceDemo />);
+      const queue = screen.getByRole("list", { name: "Review task order" });
+      const tasks = () => Array.from(queue.querySelectorAll("li .mono"), (e) => e.textContent);
+      const original = tasks();
+      expect(original).toHaveLength(3);
+      expect(original.at(-1)).toBe(path);
+      const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+      click(`Confirm #${later} too`);
+      expect(tasks()).toEqual([path, ...original.slice(0, 2)]);
+      expect(screen.getByText("Moved #3 → #1")).toBeTruthy();
+      const conditions = screen.getByRole("combobox", { name: "Review conditions" });
+      const choose = (value: string) => fireEvent.change(conditions, { target: { value } });
+      choose("parallel");
+      expect(tasks()[0]).toBe(path);
+      expect(screen.getByText(/start together/)).toBeTruthy();
+      choose("limited");
+      expect(tasks()).toEqual(original.slice(0, 2));
+      expect(screen.getByText(/cannot add it back/)).toBeTruthy();
+      choose("sensitive");
+      expect(tasks()[0]).toBe("src/auth/validate.ts");
+      expect(tasks().at(-1)).toBe(path);
+      choose("serial");
+      expect(tasks()[0]).toBe(path);
+      for (const action of ["Change import path", "Advance 91 days", `Mark #${earlier} outdated`]) {
+        click(action);
+        expect(tasks()).toEqual(original);
+        click("Undo");
+        expect(tasks()[0]).toBe(path);
+      }
+      click(`Undo confirmation on #${later}`);
+      expect(tasks()).toEqual(original);
+      expect(
+        screen.getByRole("region", { name: "Recorded test plans" }).querySelectorAll("li"),
+      ).toHaveLength(3);
+    } finally {
+      history.replaceState(null, "", url);
+    }
+  },
+);
+
+it("keeps keyboard focus on each scenario through undo", () => {
+  const url = location.href;
+  try {
+    history.replaceState(null, "", "/demo?view=evidence");
+    render(<EvidenceDemo />);
+    for (const name of ["Change import path", "Mark #855 outdated", "Advance 91 days"]) {
+      const trigger = screen.getByRole("button", { name });
+      trigger.focus();
+      fireEvent.click(trigger);
+      const undo = screen.getByRole("button", { name: "Undo" });
+      expect(document.activeElement).toBe(undo);
+      fireEvent.click(undo);
+      expect(document.activeElement).toBe(screen.getByRole("button", { name }));
+    }
+  } finally {
+    history.replaceState(null, "", url);
+  }
+});
+
+it("shares only the simulated queue and restores a visitor's exact decision", async () => {
+  const url = location.href;
+  const writeText = vi.fn<(value: string) => Promise<void>>().mockResolvedValue(undefined);
+  try {
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    history.replaceState(
+      null,
+      "",
+      "/demo?view=evidence&repo=hono&private=omit&mode=constructor&change=unknown&votes=4#omit",
+    );
+    const first = render(<EvidenceDemo />);
+    const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    const conditions = () =>
+      screen.getByRole<HTMLSelectElement>("combobox", { name: "Review conditions" });
+    expect(conditions().value).toBe("serial");
+    click("Confirm #5674 too");
+    fireEvent.change(conditions(), { target: { value: "parallel" } });
+    click("Advance 91 days");
+    await act(async () => void click("Copy scenario link"));
+    const link = writeText.mock.calls[0]?.[0];
+    expect(link).toBe(
+      `${location.origin}/demo?view=evidence&repo=hono&votes=2&mode=parallel&change=expired`,
+    );
+    first.unmount();
+    history.replaceState(null, "", link);
+    render(<EvidenceDemo />);
+    expect(conditions().value).toBe("parallel");
+    expect(screen.getByText("Original order")).toBeTruthy();
+    click("Undo");
+    expect(screen.getByText("Moved #3 → #1")).toBeTruthy();
+    click("Reset scenario");
+    expect(conditions().value).toBe("serial");
+    expect(screen.getByRole("button", { name: "Confirm #5674 too" })).toBeTruthy();
+    expect(screen.getByText("Original order")).toBeTruthy();
+    await act(async () => void click("Copy scenario link"));
+    expect(writeText).toHaveBeenLastCalledWith(`${location.origin}/demo?view=evidence&repo=hono`);
+  } finally {
+    history.replaceState(null, "", url);
+    vi.unstubAllGlobals();
   }
 });

@@ -7,7 +7,7 @@ import {
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { accountSalt, setSharing } from "../src/db/accounts.js";
+import { accountSalt } from "../src/db/accounts.js";
 import { enforceRetention } from "../src/db/retention.js";
 import * as schema from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
@@ -649,7 +649,7 @@ describe("export and deletion", () => {
       granteeId: me.account.id,
     });
     await d.insert("liveComments", { ...rows.liveComments("x-liveComments"), ...live });
-    await setSharing(db, me.account.id, true);
+    await scoped(db, me.account.id).setSharing(true);
     const salt = await accountSalt(db, me.account.id);
     const zone = await call("/api/notifications/time-zone", {
       method: "PUT",

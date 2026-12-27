@@ -115,6 +115,8 @@ export const sessions = sqliteTable(
     prevExpiresAt: integer("prev_expires_at", { mode: "timestamp_ms" }),
     prevRefreshHash: text("prev_refresh_hash"),
     rotatedAt: integer("rotated_at", { mode: "timestamp_ms" }),
+    // A job can disappear before its CLI session. Null predates this marker.
+    hostedJob: integer("hosted_job", { mode: "boolean" }),
   },
   (t) => [
     index("sessions_prev_token").on(t.prevTokenHash),

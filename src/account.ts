@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { audit } from "./audit.js";
 import { config } from "./config.js";
-import { accountSalt, deleteAccount, setHostedFindings, setSharing } from "./db/accounts.js";
+import { accountSalt, deleteAccount, setHostedFindings } from "./db/accounts.js";
 import type { Scoped } from "./db/scoped.js";
 import { keepsFindings } from "./findings-kept.js";
 import { apiError, jsonBody } from "./http.js";
@@ -59,7 +59,7 @@ account.put(
     const deletes = !body.enabled && body.deleteExisting === true;
     const refused = deletes ? needsRecentSignIn(c) : undefined;
     if (refused) return refused;
-    await setSharing(c.var.db, c.var.session.account.id, body.enabled);
+    await c.var.data.setSharing(body.enabled);
     const deleted = deletes ? await deleteFindings(c.var.data) : 0;
     await audit(c.var.data, "sharing.changed", { shareFindings: body.enabled, deleted });
     return c.json({ shareFindings: body.enabled, deleted });

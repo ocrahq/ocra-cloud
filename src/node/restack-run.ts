@@ -10,7 +10,7 @@ import {
   type RestackSource,
   settleRestack,
 } from "../stack-merge/restack-work.js";
-import { baseEnv, cloneAsBot, type Exec, spawnExec } from "./checkout.js";
+import { baseEnv, cloneAsBot, type Exec, leaseSignal, spawnExec } from "./checkout.js";
 import { errorDetail } from "./error-detail.js";
 
 // The machine's half of a restack (src/stack-merge/restack.ts): a clone as
@@ -51,8 +51,7 @@ export async function runRestack(
   now = new Date(),
   stop?: AbortSignal,
 ): Promise<RestackResult | { failure: "clone_failed" | "review_failed" }> {
-  const lease = AbortSignal.timeout(Math.max(work.leaseUntil.getTime() - now.getTime(), 0));
-  const signal = stop ? AbortSignal.any([lease, stop]) : lease;
+  const signal = leaseSignal(work.leaseUntil, now, stop);
   const { restack } = work;
   // What the server sent is checked again here, where it reaches git's command line.
   const valid =

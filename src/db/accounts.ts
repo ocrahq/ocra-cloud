@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull, or } from "drizzle-orm";
 import { changedRows, type Db, first } from "./client.js";
-import { accounts, identities, sessions } from "./schema.js";
+import { accounts, identities, reviewRepos, sessions } from "./schema.js";
 
 // The queries that cannot be scoped by an account, because they find it:
 // signing in by a provider's identity, and resolving a session token.
@@ -96,6 +96,7 @@ export type SessionAccount = {
   account: Account;
   /** The session's id, or a personal API token's. */
   sessionId: string;
+  hostedJob?: boolean;
   kind: "web" | "cli" | "token";
   /** When the session's sign-in happened. */
   createdAt: Date;
@@ -114,6 +115,8 @@ export async function sessionByTokenHash(
       account: accounts,
       sessionId: sessions.id,
       kind: sessions.kind,
+      hostedJob: sessions.hostedJob,
+      label: sessions.label,
       createdAt: sessions.createdAt,
       expiresAt: sessions.expiresAt,
       lastUsedAt: sessions.lastUsedAt,
@@ -129,7 +132,14 @@ export async function sessionByTokenHash(
     )
     .limit(1)
     .then(first);
-  return row;
+  if (!row) return;
+  const { label, hostedJob, ...session } = row;
+  // Pre-marker workers used this label. A legacy terminal named the same
+  // can only lose priority. For new sessions the label has no authority.
+  return {
+    ...session,
+    hostedJob: hostedJob ?? (session.kind === "cli" && label === "auto review"),
+  };
 }
 
 export type RefreshSession = {
@@ -207,7 +217,20 @@ export async function deleteAccount(db: Db, accountId: string): Promise<void> {
 }
 
 export async function setSharing(db: Db, accountId: string, on: boolean): Promise<void> {
-  await db.update(accounts).set({ shareFindings: on }).where(eq(accounts.id, accountId));
+  const change = db.update(accounts).set({ shareFindings: on }).where(eq(accounts.id, accountId));
+  if (on) {
+    await change;
+    return;
+  }
+  // A later opt-in must never revive a repository preference, even if the
+  // request is interrupted. Revoke both grants in the same transaction.
+  await db.batch([
+    change,
+    db
+      .update(reviewRepos)
+      .set({ firstPass: false })
+      .where(and(eq(reviewRepos.accountId, accountId), eq(reviewRepos.firstPass, true))),
+  ]);
 }
 
 /** Whether the account has findings of its own to show: shared ones, or its hosted reviews'. */

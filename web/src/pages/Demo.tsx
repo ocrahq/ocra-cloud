@@ -9,7 +9,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Status } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import type { LiveEventView } from "../../../src/shared/index.js";
-import { EvidenceDemo } from "../demo/evidence.js";
 import { DEMO_SCENARIOS, type DemoScenario } from "../demo/scenarios.js";
 import { sampleGraph } from "../demo/test-plan.js";
 import { sourceLabel, usd, verdictLabel } from "../format.js";
@@ -18,7 +17,7 @@ import { LiveFindingEvent } from "../live/finding.js";
 import { emptyProgress, fold, shownFindings } from "../live/fold.js";
 import { LiveStages } from "../live/progress.js";
 import { LiveTasks } from "../live/tasks.js";
-import { Link, searchParam } from "../router.js";
+import { Link } from "../router.js";
 import { EmptyState } from "../ui.js";
 
 // Public, zero-auth live review replay using the console's own live pipeline
@@ -74,10 +73,6 @@ function eventLine(e: LiveEventView): { tag: string; label: string; text: string
 }
 
 export function Demo(props: { signedIn?: boolean }) {
-  return searchParam("view") === "evidence" ? <EvidenceDemo /> : <LiveDemo {...props} />;
-}
-
-function LiveDemo(props: { signedIn?: boolean }) {
   const [scenarioId, setScenarioId] = useState<string>(DEMO_SCENARIOS[0]?.id ?? "session-ttl");
   const scenario: DemoScenario =
     DEMO_SCENARIOS.find((s) => s.id === scenarioId) ?? (DEMO_SCENARIOS[0] as DemoScenario);
@@ -184,7 +179,7 @@ function LiveDemo(props: { signedIn?: boolean }) {
         <div className="demo-head-row">
           <p className="subtle small m-0">{scenario.summary}</p>
           <a className="small" href="/demo?view=evidence">
-            Compare test plans across PRs →
+            Try changing what ocra reviews first →
           </a>
         </div>
         <div

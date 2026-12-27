@@ -84,6 +84,7 @@ export type AutoReviewRepoView = {
   depth: ReviewDepth;
   /** Whether pull requests are reviewed as they open or gain commits; off, only when a person asks. */
   automatic: boolean;
+  firstPass?: boolean;
   learn: LearnMode;
   /** Whether the bot rebases and force-pushes the pull requests stacked on one that merged. */
   restack: boolean;
