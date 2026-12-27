@@ -326,7 +326,11 @@ it.each([
 
 it("shows the snapshot deadlines of the two most recent votes, separately from the receipt", async () => {
   const support = [
-    { number: 23, expiresAt: "2026-12-01T02:00:00.001Z" },
+    {
+      number: 23,
+      expiresAt: "2026-12-01T02:00:00.001Z",
+      target: { reviewId: "earlier/run", suggestionIndex: 1 },
+    },
     { number: 17, expiresAt: "2026-12-02T02:00:00.001Z" },
   ];
   render(
@@ -336,7 +340,12 @@ it("shows the snapshot deadlines of the two most recent votes, separately from t
   );
   fireEvent.click(screen.getByText("login.test.ts"));
   const now = await screen.findByRole("region", { name: "Ask ocra now" });
-  expect(now.textContent).toMatch(/Latest two confirmations.*#23.*#17/);
+  expect(now.textContent).toMatch(/Latest two confirmations[\s\S]*#23[\s\S]*#17/);
+  expect(
+    within(now).getByRole("link", { name: "Open confirmation #23" }).getAttribute("href"),
+  ).toBe("/reviews/earlier%2Frun#test-2");
+  // A cached response has no immutable destination. Do not guess from the PR number.
+  expect(within(now).queryByRole("link", { name: /#17/ })).toBeNull();
   expect(Array.from(now.querySelectorAll("time"), (el) => el.dateTime)).toEqual(
     support.map((s) => s.expiresAt),
   );

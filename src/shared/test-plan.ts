@@ -52,7 +52,7 @@ export function summarizeTestFeedback<T extends Observation>(
   return summary;
 }
 
-type PriorCheck = Pick<Observation, "number" | "head"> & {
+export type PriorCheck = Pick<Observation, "number" | "head"> & {
   created: number;
   ageDays: number;
   changed: boolean;
@@ -62,9 +62,9 @@ type PriorCheck = Pick<Observation, "number" | "head"> & {
 // Snapshot order establishes continuity. A late vote on an older snapshot
 // cannot cross a break, even if the original route has since returned.
 export const TEST_HISTORY_DAYS = 90;
-export function assessHistory(
-  prior: PriorCheck[],
-  counted?: (vote: Pick<PriorCheck, "number" | "created">) => void,
+export function assessHistory<T extends PriorCheck>(
+  prior: T[],
+  counted?: (check: T) => void,
 ): FeedbackHistory {
   const boundary = prior
     .filter((p) => p.changed || p.ageDays > TEST_HISTORY_DAYS)
@@ -75,14 +75,16 @@ export function assessHistory(
           {
             number: p.number,
             head: p.head,
-            created: p.created,
+            check: p,
             at: p.decision.at,
             response: p.decision.response,
           },
         ]
       : [],
   );
-  const result = summarizeTestFeedback(votes, counted);
+  // Forward the exact observation that survived deduplication. PR numbers
+  // and even heads may repeat across different reviews.
+  const result = summarizeTestFeedback(votes, counted && ((vote) => counted(vote.check)));
   if (
     boundary &&
     !result.stopped &&

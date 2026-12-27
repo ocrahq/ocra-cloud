@@ -204,19 +204,26 @@ function KnowledgeRow({
               </div>
               <p className="muted">{explain(current, e, entries)}</p>
               {current.support?.length === 2 && (
-                <p className="muted">
-                  {current.confirmations > 2 ? "Latest two confirmations" : "Confirmations"} ·
-                  90-day window ends
-                  {current.support.map(({ number, expiresAt }) => (
-                    <span key={number}>
-                      {" "}
-                      · #{number}{" "}
-                      <time dateTime={expiresAt} title={expiresAt}>
+                <div className="stack">
+                  <span className="muted">
+                    {current.confirmations > 2 ? "Latest two confirmations" : "Confirmations"} ·
+                    90-day window ends
+                  </span>
+                  {current.support.map(({ number, expiresAt, target }) => (
+                    <div className="check-label" key={number}>
+                      {target ? (
+                        <Link to={testPath(target.reviewId, target.suggestionIndex)}>
+                          Open confirmation #{number}
+                        </Link>
+                      ) : (
+                        <span>#{number}</span>
+                      )}
+                      <time className="muted" dateTime={expiresAt} title={expiresAt}>
                         {time(expiresAt)}
                       </time>
-                    </span>
+                    </div>
                   ))}
-                </p>
+                </div>
               )}
             </section>
           )}

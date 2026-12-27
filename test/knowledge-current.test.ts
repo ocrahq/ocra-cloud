@@ -32,7 +32,7 @@ async function fixture() {
   ) {
     const head = number.toString(16).padStart(40, "0");
     const reviewId = await data.insert("reviews", {
-      ...rows.reviews(String(number)),
+      ...rows.reviews(`${number}-${days}`),
       prRepository: repository,
       prNumber: number,
       prHeadSha: head,
@@ -72,7 +72,8 @@ async function fixture() {
 
 it("keeps the dispatch receipt but reflects a later veto and its undo when asking today", async () => {
   const { add, data, current, now } = await fixture();
-  for (const n of [1, 2]) await add(n, 7 - n, { confirmed: [0] });
+  const one = await add(1, 6, { confirmed: [0] });
+  const two = await add(2, 5, { confirmed: [0] });
   const firstPass = { index: 0, confirmations: 2, slots: 1, tasks: 3, from: 3 };
   const { reviewId } = await add(3, 3, { firstPass });
   const newer = await add(4, 2);
@@ -95,8 +96,16 @@ it("keeps the dispatch receipt but reflects a later veto and its undo when askin
     status: "preferred",
     confirmations: 2,
     support: [
-      { number: 2, expiresAt: new Date(now + 85 * DAY + 1).toISOString() },
-      { number: 1, expiresAt: new Date(now + 84 * DAY + 1).toISOString() },
+      {
+        number: 2,
+        target: { reviewId: two.reviewId, suggestionIndex: 0 },
+        expiresAt: new Date(now + 85 * DAY + 1).toISOString(),
+      },
+      {
+        number: 1,
+        target: { reviewId: one.reviewId, suggestionIndex: 0 },
+        expiresAt: new Date(now + 84 * DAY + 1).toISOString(),
+      },
     ],
   });
   await add(5, 1, { suggestions: [{ ...source, via: ["new.ts", "one.ts"] }] });
@@ -256,11 +265,16 @@ it("a rerun cannot skip an earlier veto or changed import on that PR or head", a
 
 it("traces only two counted votes and dates the window from the snapshot, even for late feedback", async () => {
   const { add, now, current, data } = await fixture();
-  const first = await add(1, 85);
+  // The late vote is on the original review, outside the display window.
+  // A newer run of PR #1 puts the same test at another position.
+  const first = await add(1, 85, {
+    suggestions: [{ path: "other.test.ts", via: ["other.ts"] }, source],
+  });
+  await add(1, 14, { confirmed: [0] });
   await add(2, 12, { confirmed: [0] });
-  await add(3, 8, { confirmed: [0] });
+  const third = await add(3, 8, { confirmed: [0] });
   await data.update("reviewTestPlans", first.id, {
-    decisions: [{ index: 0, at: now - 6 * DAY, response: "relevant" }],
+    decisions: [{ index: 1, at: now - 6 * DAY, response: "relevant" }],
   });
   const { reviewId } = await add(4, 2);
   const { entries, focus } = await current(reviewId);
@@ -269,8 +283,16 @@ it("traces only two counted votes and dates the window from the snapshot, even f
     status: "preferred",
     confirmations: 3,
     support: [
-      { number: 1, expiresAt: new Date(now + 5 * DAY + 1).toISOString() },
-      { number: 3, expiresAt: new Date(now + 82 * DAY + 1).toISOString() },
+      {
+        number: 1,
+        target: { reviewId: first.reviewId, suggestionIndex: 1 },
+        expiresAt: new Date(now + 5 * DAY + 1).toISOString(),
+      },
+      {
+        number: 3,
+        target: { reviewId: third.reviewId, suggestionIndex: 0 },
+        expiresAt: new Date(now + 82 * DAY + 1).toISOString(),
+      },
     ],
   });
 });

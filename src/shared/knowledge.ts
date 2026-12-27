@@ -18,7 +18,11 @@ export type KnowledgeEntry = {
       | "history"
       | "insufficient";
     confirmations: number;
-    support?: { number: number; expiresAt: string }[];
+    support?: {
+      number: number;
+      expiresAt: string;
+      target?: { reviewId: string; suggestionIndex: number };
+    }[];
     number?: number;
   };
   at?: string;
