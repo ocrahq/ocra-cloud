@@ -11,6 +11,7 @@ import { FixWithOcra } from "./fix-with-ocra.js";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -110,10 +111,12 @@ function serve(
   return asked;
 }
 
-/** Lets the effects of what was just drawn run (the poll's timer among them), then passes the time. */
+/** Install the poll first, then flush its render and the effect that notifies the page. */
 const later = async (ms: number) => {
   await act(async () => {});
-  vi.advanceTimersByTime(ms);
+  await act(async () => {
+    vi.advanceTimersByTime(ms);
+  });
 };
 
 const show = (f: PullFindingView, onProposed = () => undefined) =>
@@ -227,7 +230,6 @@ it("asks the pull request's loop where ocra commits its fixes, and follows the f
   await later(5_000);
   expect((await screen.findByText(/^Fixed/)).textContent).toBe("Fixed abcdef0");
   expect(fixed).toHaveBeenCalledTimes(1);
-  vi.useRealTimers();
 });
 
 it("says why the loop committed no fix, and offers again only what another round may fix", async () => {
