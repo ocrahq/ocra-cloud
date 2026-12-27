@@ -96,11 +96,13 @@ export function inspection(
 
 export function nextInspection(
   checks: { reviewed: boolean; summary: FeedbackHistory; structural: boolean }[],
+  weakFirst = false,
 ) {
   const remaining = checks.flatMap(({ reviewed, summary, structural }, index) =>
     reviewed ? [] : [{ index, mode: inspection(summary, structural) }],
   );
-  // Least supported first. Preserve the recorded order within each group.
+  // Broken continuity gets attention. Other uncertainty is opt-in.
+  if (!weakFirst) return remaining.find((r) => r.mode === "recheck") ?? remaining[0];
   for (const mode of inspectionOrder) {
     const next = remaining.find((r) => r.mode === mode);
     if (next) return next;

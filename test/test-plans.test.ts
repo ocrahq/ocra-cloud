@@ -2,7 +2,12 @@ import { beforeEach, expect, it } from "vitest";
 import type { Row } from "../src/db/scoped.js";
 import { scoped } from "../src/db/scoped.js";
 import type { TestPlanView } from "../src/shared/index.js";
-import { assessHistory, nextInspection, summarizeTestFeedback } from "../src/shared/index.js";
+import {
+  agentContext,
+  assessHistory,
+  nextInspection,
+  summarizeTestFeedback,
+} from "../src/shared/index.js";
 import { feedbackHistory } from "../src/test-plan-history.js";
 import { DAY } from "../src/time.js";
 import { call, db, ORIGIN, resetDb, signIn, signInCli } from "./helpers.js";
@@ -318,11 +323,58 @@ it("keeps co-edits provisional and resolves uncertainty before repeated confirma
     { ...item, summary: { count: 0 } },
     { ...item, structural: false },
   ];
+  expect(nextInspection(checks)?.index).toBe(0);
   for (const mode of ["history", "fresh", "once", "repeated"]) {
-    const choice = nextInspection(checks);
+    const choice = nextInspection(checks, true);
     expect(choice?.mode).toBe(mode);
     const check = choice && checks[choice.index];
     if (check) check.reviewed = true;
   }
   expect(nextInspection(checks)).toBeUndefined();
+});
+
+it("projects scoped knowledge, carries support, explains a veto and honors revocation", async () => {
+  const { sharing, post, respond, web } = await setup();
+  const get = async (auth = web.auth, query = "") =>
+    (await call(`/api/insights/knowledge?days=30${query}`, { auth })).json() as Promise<
+      import("../src/shared/index.js").KnowledgeView
+    >;
+  await sharing(true);
+  const first = await post(body);
+  await respond(first.id, "relevant");
+  const secondHead = "d".repeat(40);
+  const second = await post({
+    ...body,
+    runId: "second",
+    pullRequest: { ...body.pullRequest, headSha: secondHead, number: 6 },
+  });
+  const info = await get();
+  expect(info.repository).toBe(repository);
+  expect(info.entries.map((e) => e.state)).toEqual(["reused", "unrated", "confirmed", "unrated"]);
+  expect(info.entries[0]).toMatchObject({
+    test: "a.test.ts",
+    sources: ["a.ts"],
+    history: { count: 1, latest: 5 },
+  });
+  expect(JSON.stringify(info)).not.toContain(secondHead);
+  expect((await get(web.auth, "&repo=unrelated")).entries).toEqual([]);
+  const other = await signIn(2, "two");
+  expect((await get(other.auth)).repositories).toEqual([]);
+  await respond(second.id, "outdated", 0, { head: secondHead });
+  expect((await get()).entries[0]?.state).toBe("stopped");
+  await respond(second.id, "undo", 1, { head: secondHead });
+  expect((await get()).entries[0]?.state).toBe("reused");
+  await sharing(false);
+  expect((await get()).entries).toEqual([]);
+});
+
+it("allows only repeated structural evidence into the offline context preview", () => {
+  const supported = { count: 2, latest: 4 };
+  expect(agentContext(supported, true, null)).toBe("eligible");
+  expect(agentContext(supported, false, null)).toBe("history");
+  expect(agentContext(supported, true, "outdated")).toBe("blocked");
+  expect(agentContext({ count: 1, latest: 3 }, true, "relevant")).toBe("insufficient");
+  expect(
+    agentContext({ count: 0, reset: { reason: "changed", number: 2 } }, true, "relevant"),
+  ).toBe("blocked");
 });

@@ -175,6 +175,7 @@ const ACCESS: Record<string, Access> = {
   "GET /api/insights/cycle": "web",
   "GET /api/insights/flow": "web",
   "GET /api/insights/impact": "web",
+  "GET /api/insights/knowledge": "web",
   "GET /api/insights/reviewers": "web",
   "GET /api/insights/at-risk": "web",
   "GET /api/review-targets": "web",

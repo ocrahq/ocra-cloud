@@ -5,7 +5,7 @@ import { apiError, jsonBody } from "./http.js";
 import { perMinute } from "./rate.js";
 import { requireSession } from "./session.js";
 import { TEST_RESPONSES, type TestPlanView } from "./shared/index.js";
-import { feedbackHistory } from "./test-plan-history.js";
+import { feedbackHistory, HISTORY_LIMIT } from "./test-plan-history.js";
 import type { AppEnv } from "./types.js";
 
 export const testPlans = new Hono<AppEnv>();
@@ -25,7 +25,12 @@ async function bound(data: Scoped, plan: Plan | undefined) {
 
 async function view(data: Scoped, plan: Plan) {
   const { reviewId, repository, number, head, evidence, revision, decisions } = plan;
-  const prior = await data.listNewest("reviewTestPlans", 50, { repository }, plan.createdAt);
+  const prior = await data.listNewest(
+    "reviewTestPlans",
+    HISTORY_LIMIT,
+    { repository },
+    plan.createdAt,
+  );
   const history = feedbackHistory(plan, prior);
   return {
     reviewId,

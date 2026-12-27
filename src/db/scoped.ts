@@ -52,6 +52,7 @@ import {
   inbox,
   rememberFindings,
 } from "./inbox.js";
+import { accountKnowledge } from "./knowledge.js";
 import { accountLearnJobs } from "./learn-jobs.js";
 import { learningUsage } from "./learning-usage.js";
 import { ledger, spendByDay } from "./ledger.js";
@@ -502,6 +503,7 @@ export function scoped(db: Db, accountId: string) {
     reviewTargets: accountReviewTargets(db, accountId),
     reviewLoad: accountReviewLoad(db, accountId),
     impact: accountImpact(db, accountId),
+    knowledge: accountKnowledge(db, accountId),
     findingOutcomes: accountFindingOutcomes(db, accountId),
     findingThreads: accountFindingThreads(db, accountId),
     replies: accountReplyJobs(db, accountId),

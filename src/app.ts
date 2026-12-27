@@ -26,6 +26,7 @@ import { healthRoute } from "./health.js";
 import { apiError } from "./http.js";
 import { inbox } from "./inbox.js";
 import { impact } from "./insights-impact.js";
+import { knowledge } from "./insights-knowledge.js";
 import { keys } from "./keys.js";
 import { learningsRoute } from "./learnings.js";
 import { liveRoute } from "./live/routes.js";
@@ -236,6 +237,7 @@ export function createApp<E extends AppBindings>(host: Host<E>) {
   app.route("/insights/cycle", cycles);
   app.route("/insights/flow", flow);
   app.route("/insights/impact", impact);
+  app.route("/insights/knowledge", knowledge);
   app.route("/insights/reviewers", reviewLoad);
   app.route("/insights/at-risk", atRiskRoute);
   app.route("/review-targets", reviewTargetsRoute);

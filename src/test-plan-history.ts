@@ -2,11 +2,12 @@ import type { Row } from "./db/scoped.js";
 import { assessHistory, type TestPlanView } from "./shared/index.js";
 import { DAY } from "./time.js";
 
+export const HISTORY_LIMIT = 50;
 type Plan = Row<"reviewTestPlans">;
 type Suggestion = TestPlanView["evidence"]["suggestions"][number];
 
 // One test can independently cover many unrelated changes.
-function targets(s: Suggestion) {
+export function targets(s: Suggestion) {
   return [s.via?.at(-1), s.history?.source, s.rule?.source].filter((p) => p !== undefined);
 }
 
