@@ -50,6 +50,7 @@ it("keeps stops and renewed support visible across state filters, excluding unre
     state,
     number: 4 - i,
     reviewId: String(i),
+    suggestionIndex: i === 2 ? 2 : 0,
     test: "same.ts",
     sources: [i === 3 ? "else.ts" : "a.ts"],
     response: state === "confirmed" ? "relevant" : null,
@@ -65,6 +66,12 @@ it("keeps stops and renewed support visible across state filters, excluding unre
   const timeline = await screen.findByRole("region", { name: "Evidence timeline" });
   expect(timeline.textContent).toMatch(/#2.*#3.*Evidence changed.*#4.*Confirmed again/);
   expect(timeline.textContent).not.toContain("#1");
+  expect(within(timeline).getByRole("link", { name: "#2" }).getAttribute("href")).toBe(
+    "/reviews/2#test-3",
+  );
+  expect(within(timeline).getByRole("link", { name: "#4" }).getAttribute("href")).toBe(
+    "/reviews/0#test-1",
+  );
 });
 
 it("filters the recorded schedule independently of later feedback or follow-up eligibility", async () => {
@@ -208,6 +215,7 @@ it("filters today's preferred suggestions separately from recorded first-batch c
       ...reviewed,
       test: "auth.test.ts",
       sources: ["auth.ts"],
+      suggestionIndex: 1,
       current: { status: "preferred", confirmations: 2 },
     },
     { ...reviewed, test: "legacy.test.ts" },
@@ -222,9 +230,9 @@ it("filters today's preferred suggestions separately from recorded first-batch c
   fireEvent.click(screen.getByText("auth.test.ts"));
   const now = await screen.findByRole("region", { name: "Ask ocra now" });
   expect(now.textContent).toMatch(/Preferred.*2 supporting PRs.*auth\.ts/);
-  expect(within(now).getByRole("link", { name: "Open review #7" }).getAttribute("href")).toBe(
-    "/reviews/review-a",
-  );
+  expect(
+    within(now).getByRole("link", { name: "Open test in review #7" }).getAttribute("href"),
+  ).toBe("/reviews/review-a#test-2");
   expect(screen.queryByRole("region", { name: "Initial review queue" })).toBeNull();
   expect(
     screen.queryByText(/Eligible for a check|Ask ocra preview/, { selector: "details p" }),
@@ -315,3 +323,22 @@ it.each([
     expect(now.textContent).not.toContain("other.test.ts");
   },
 );
+
+it("shows the snapshot deadlines of the two most recent votes, separately from the receipt", async () => {
+  const support = [
+    { number: 23, expiresAt: "2026-12-01T02:00:00.001Z" },
+    { number: 17, expiresAt: "2026-12-02T02:00:00.001Z" },
+  ];
+  render(
+    <KnowledgeList
+      entries={[{ ...reviewed, current: { status: "preferred", confirmations: 3, support } }]}
+    />,
+  );
+  fireEvent.click(screen.getByText("login.test.ts"));
+  const now = await screen.findByRole("region", { name: "Ask ocra now" });
+  expect(now.textContent).toMatch(/Latest two confirmations.*#23.*#17/);
+  expect(Array.from(now.querySelectorAll("time"), (el) => el.dateTime)).toEqual(
+    support.map((s) => s.expiresAt),
+  );
+  expect(screen.queryByRole("region", { name: "Initial review queue" })).toBeNull();
+});

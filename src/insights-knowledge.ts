@@ -34,7 +34,7 @@ knowledge.get("/", requireSession(["web"]), async (c) => {
   const entries: KnowledgeEntry[] = shown.flatMap((plan) => {
     const prior = snapshots.filter((r) => r.createdAt < plan.createdAt).slice(0, HISTORY_LIMIT);
     const summaries = feedbackHistory(plan, prior);
-    const { current: decisions } = askFocus(plan, snapshots, now);
+    const { current: decisions } = askFocus(plan, snapshots, now, { explain: true });
     return plan.evidence.suggestions.map((suggestion, index) => {
       const response = plan.decisions.find((d) => d.index === index)?.response ?? null;
       const history = summaries[index] ?? { count: 0 };
@@ -51,6 +51,7 @@ knowledge.get("/", requireSession(["web"]), async (c) => {
         ...(plan.evidence.firstPass?.index === index ? { firstPass: plan.evidence.firstPass } : {}),
         at: plan.createdAt.toISOString(),
         reviewId: plan.reviewId,
+        suggestionIndex: index,
         number: plan.number,
         test: suggestion.path,
         sources: [...new Set(targets(suggestion))],

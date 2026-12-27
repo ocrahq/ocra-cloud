@@ -18,9 +18,12 @@ export type KnowledgeEntry = {
       | "history"
       | "insufficient";
     confirmations: number;
+    support?: { number: number; expiresAt: string }[];
     number?: number;
   };
   at?: string;
+  /** Position in the review's immutable suggestions, independent of list order. */
+  suggestionIndex?: number;
   firstPass?: NonNullable<TestPlanView["evidence"]["firstPass"]>;
   reviewId: string;
   number: number;

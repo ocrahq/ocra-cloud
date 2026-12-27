@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { KnowledgeEntry, KnowledgeView } from "../../../src/shared/index.js";
 import { useRead } from "../cache.js";
-import { count, date, num } from "../format.js";
+import { count, date, num, time } from "../format.js";
 import { FeedbackNote } from "../impact/evidence-trace.js";
 import { initialBatch, prioritySettings, QueueDecision } from "../impact/priority.js";
 import { label } from "../impact/test-labels.js";
+import { testPath } from "../impact/test-target.js";
 import { Link } from "../router.js";
 import { LoadError, Loading } from "../ui.js";
 
@@ -123,7 +124,7 @@ function Evolution({
                 {sample || row === entry ? (
                   `#${row.number}`
                 ) : (
-                  <Link to={`/reviews/${encodeURIComponent(row.reviewId)}`}>#{row.number}</Link>
+                  <Link to={testPath(row.reviewId, row.suggestionIndex)}>#{row.number}</Link>
                 )}
               </span>
               <span>{renewed ? "Confirmed again" : states[row.state]}</span>
@@ -161,7 +162,9 @@ function KnowledgeRow({
   const batch = e.firstPass && initialBatch(e.firstPass);
   const current = !sample && e.current;
   const review = open && !sample && (
-    <Link to={`/reviews/${encodeURIComponent(e.reviewId)}`}>Open review #{e.number}</Link>
+    <Link to={testPath(e.reviewId, e.suggestionIndex)}>
+      {e.suggestionIndex === undefined ? "Open review" : "Open test in review"} #{e.number}
+    </Link>
   );
   return (
     <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
@@ -200,6 +203,21 @@ function KnowledgeRow({
                 {review}
               </div>
               <p className="muted">{explain(current, e, entries)}</p>
+              {current.support?.length === 2 && (
+                <p className="muted">
+                  {current.confirmations > 2 ? "Latest two confirmations" : "Confirmations"} ·
+                  90-day window ends
+                  {current.support.map(({ number, expiresAt }) => (
+                    <span key={number}>
+                      {" "}
+                      · #{number}{" "}
+                      <time dateTime={expiresAt} title={expiresAt}>
+                        {time(expiresAt)}
+                      </time>
+                    </span>
+                  ))}
+                </p>
+              )}
             </section>
           )}
           {e.firstPass && e.sources[0] ? (

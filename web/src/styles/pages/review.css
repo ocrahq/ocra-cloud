@@ -272,11 +272,13 @@
     max-height: none;
   }
 }
-/* Clears the sticky page bar when a link brings a finding into view. */
+/* Clear the sticky page bar when a link brings a finding or test into view. */
+.review-frame .check-plan summary,
 .event.finding {
   scroll-margin-top: 72px;
 }
 @media (max-width: 760px) {
+  .review-frame .check-plan summary,
   .event.finding {
     scroll-margin-top: 112px;
   }

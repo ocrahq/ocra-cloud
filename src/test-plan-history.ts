@@ -6,6 +6,7 @@ import {
   assessHistory,
   type FeedbackHistory,
   type KnowledgeEntry,
+  TEST_HISTORY_DAYS,
   type TestPlanView,
 } from "./shared/index.js";
 import { DAY } from "./time.js";
@@ -44,17 +45,20 @@ type Snapshot = Pick<
   Plan,
   "createdAt" | "accountId" | "repository" | "number" | "head" | "evidence"
 >;
-export function feedbackHistory(plan: Snapshot, recent: Plan[], asOf = plan.createdAt.getTime()) {
+export function feedbackHistory(
+  plan: Snapshot,
+  recent: Plan[],
+  asOf = plan.createdAt.getTime(),
+  support?: NonNullable<Current["support"]>[],
+) {
   const prior = recent.filter(
     (other) =>
       other.accountId === plan.accountId &&
       other.repository === plan.repository &&
       other.base === other.evidence.baseSha &&
-      other.number !== plan.number &&
-      other.head !== plan.head &&
       other.createdAt < plan.createdAt,
   );
-  return plan.evidence.suggestions.map((s) => {
+  return plan.evidence.suggestions.map((s, position) => {
     const endpoints = targets(s);
     const checks: Parameters<typeof assessHistory>[0] = [];
     for (const other of prior) {
@@ -62,6 +66,9 @@ export function feedbackHistory(plan: Snapshot, recent: Plan[], asOf = plan.crea
       const match = other.evidence.suggestions[index];
       if (!match || !endpoints.some((path) => targetsSource(match, path))) continue;
       const decision = other.decisions.find((d) => d.index === index);
+      // Reruns cannot supply confirmations. They can still break continuity
+      // through an explicit veto or a changed route to the same source.
+      const independent = other.number !== plan.number && other.head !== plan.head;
       const created = other.createdAt.getTime();
       checks.push({
         number: other.number,
@@ -70,12 +77,29 @@ export function feedbackHistory(plan: Snapshot, recent: Plan[], asOf = plan.crea
         ageDays: (asOf - created) / DAY,
         changed: !sameEvidence(s, match),
         decision:
-          decision && decision.at <= plan.createdAt.getTime() && decision.at >= created
+          decision &&
+          (independent || decision.response !== "relevant") &&
+          decision.at <= plan.createdAt.getTime() &&
+          decision.at >= created
             ? decision
             : undefined,
       });
     }
-    return assessHistory(checks);
+    // Record only votes counted after deduplication, newest decision first.
+    // The exact 90-day boundary is inclusive. A late vote never extends it.
+    const sample = support?.[position];
+    return assessHistory(
+      checks,
+      sample
+        ? ({ number, created }) => {
+            if (sample.length < 2)
+              sample.push({
+                number,
+                expiresAt: new Date(created + TEST_HISTORY_DAYS * DAY + 1).toISOString(),
+              });
+          }
+        : undefined,
+    );
   });
 }
 
@@ -126,7 +150,12 @@ const ASK_WINDOW = HISTORY_LIMIT + 1;
 
 // Use the same window for the Insights page and a question sent now. A
 // newer plan occupies a slot and may veto, but cannot add support to the past.
-export function askFocus(plan: Plan, rows: Plan[], now: number): Decisions {
+export function askFocus(
+  plan: Plan,
+  rows: Plan[],
+  now: number,
+  options?: { explain: true },
+): Decisions {
   const recent = rows.slice(0, ASK_WINDOW);
   const live = recent.find(
     (p) =>
@@ -143,25 +172,33 @@ export function askFocus(plan: Plan, rows: Plan[], now: number): Decisions {
       current: plan.evidence.suggestions.map(() => ({ status: "insufficient", confirmations: 0 })),
       choice: undefined,
     };
-  return evaluate(live, recent, now);
+  return evaluate(live, recent, now, options);
 }
 
-function evaluate(plan: Review, prior: Plan[], now: number): Decisions {
+function evaluate(
+  plan: Review,
+  prior: Plan[],
+  now: number,
+  options?: { explain: true },
+): Decisions {
   // A later veto still stops reuse when a mismatched base prevents
   // that snapshot from supplying positive support.
-  const history = feedbackHistory(plan, prior, now);
+  const evidence = options?.explain ? plan.evidence.suggestions.map(() => []) : undefined;
+  const history = feedbackHistory(plan, prior, now, evidence);
   let choice: Choice | undefined;
   const current: Current[] = [];
   for (const [index, s] of plan.evidence.suggestions.entries()) {
     const source = structuralSource(s);
     const vote = plan.decisions?.find((d) => d.index === index)?.response;
     const state = assess(plan, s, source, history[index] ?? { count: 0 }, vote, prior);
+    if (state.status === "alternate" && evidence?.[index]?.length) state.support = evidence[index];
     current.push(state);
     if (source && state.status === "alternate" && (!choice || state.confirmations > choice.count)) {
       choice = { index, source, count: state.confirmations };
     }
   }
-  if (choice) current[choice.index] = { status: "preferred", confirmations: choice.count };
+  const preferred = choice && current[choice.index];
+  if (preferred) preferred.status = "preferred";
   return { current, choice };
 }
 

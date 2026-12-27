@@ -176,6 +176,15 @@ it.each([
       expect(screen.getByText("Moved #3 → #1")).toBeTruthy();
       const conditions = screen.getByRole("combobox", { name: "Review conditions" });
       const choose = (value: string) => fireEvent.change(conditions, { target: { value } });
+      choose("pair");
+      expect(screen.getAllByText("First batch")).toHaveLength(2);
+      expect(screen.getByText("Waits").closest("li")?.textContent).toContain(original[1]);
+      expect(screen.getByText(/With two slots/).textContent).toContain(path);
+      click(`Undo confirmation on #${later}`);
+      expect(tasks()).toEqual(original);
+      expect(screen.getByText("Waits").closest("li")?.textContent).toContain(path);
+      click(`Confirm #${later} too`);
+      expect(Boolean(screen.queryByText(/#5674 reverts #5541/))).toBe(later === 5674);
       choose("parallel");
       expect(tasks()[0]).toBe(path);
       expect(screen.getByText(/start together/)).toBeTruthy();

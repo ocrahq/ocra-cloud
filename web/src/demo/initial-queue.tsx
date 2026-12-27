@@ -14,6 +14,7 @@ const reason = {
 type Scenario = keyof typeof reason;
 const conditions = {
   serial: "One task at a time",
+  pair: "Two tasks in parallel",
   parallel: "Three tasks in parallel",
   limited: "Two-task limit",
   sensitive: "Sensitive change",
@@ -103,11 +104,13 @@ export function InitialQueue({
     ? `The two-task limit left ${source} out of the plan. Confirmations cannot add it back.`
     : sensitive
       ? "This change touches authentication. ocra keeps the sensitive task first, even with two confirmations."
-      : mode === "parallel"
-        ? "All three tasks can start together. A higher queue position saves no waiting here."
-        : moved
-          ? "Two PRs confirmed the same import. This task can start without waiting for the other two."
-          : reason[scenario];
+      : mode === "pair" && moved
+        ? `With two slots, ${source} enters the first batch. ${others[1]} waits for a free slot.`
+        : mode === "parallel"
+          ? "All three tasks can start together. A higher queue position saves no waiting here."
+          : moved
+            ? "Two PRs confirmed the same import. This task can start without waiting for the other two."
+            : reason[scenario];
   return (
     <section className="card simulation" aria-label="Simulated initial review">
       <div className="simulation-controls">
@@ -182,8 +185,12 @@ export function InitialQueue({
               <span className="muted small">#{i + 1}</span>
               <FileTypeIcon name={path} />
               <span className="mono small">{path}</span>
-              {source === path && (
-                <span className="small check-symbol">{moved ? "Was #3" : "Candidate"}</span>
+              {mode === "pair" ? (
+                <span className="small check-symbol">{i < 2 ? "First batch" : "Waits"}</span>
+              ) : (
+                source === path && (
+                  <span className="small check-symbol">{moved ? "Was #3" : "Candidate"}</span>
+                )
               )}
             </li>
           ))}
