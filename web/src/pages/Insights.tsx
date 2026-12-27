@@ -15,6 +15,7 @@ import { Charts } from "../insights/charts.js";
 import { Cycle } from "../insights/cycle.js";
 import { FlowSection } from "../insights/flow.js";
 import { ImpactSection } from "../insights/impact.js";
+import { KnowledgeSection } from "../insights/knowledge.js";
 import { ReviewLoadSection } from "../insights/reviewers.js";
 import { daily } from "../insights/series.js";
 import { Link } from "../router.js";
@@ -123,6 +124,7 @@ export function Insights(props: { runner: boolean; platforms: readonly CodePlatf
           </details>
         </>
       )}
+      <KnowledgeSection key={days} days={days} />
       <ImpactSection days={days} quiet={runs.data?.summary.reviews === 0} />
       {props.runner && (
         <>

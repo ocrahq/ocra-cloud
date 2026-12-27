@@ -3,8 +3,14 @@ import ArrowRight from "lucide-react/icons/arrow-right";
 import RotateCcw from "lucide-react/icons/rotate-ccw";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { assessHistory, nextInspection } from "../../../src/shared/index.js";
+import {
+  agentContext,
+  assessHistory,
+  knowledgeState,
+  nextInspection,
+} from "../../../src/shared/index.js";
 import { FeedbackNote, inspectionText } from "../impact/evidence-trace.js";
+import { KnowledgeList } from "../insights/knowledge.js";
 import { FileTypeIcon } from "../pull/file-icon.js";
 import { searchParam } from "../router.js";
 
@@ -78,6 +84,7 @@ export function EvidenceDemo() {
       structural: checks[key][1] !== "Git history",
       summary: index === 0 ? history : { count: 0 },
     })),
+    true,
   );
   const pick = next && order[later][next.index];
   if (!next || !pick) return null;
@@ -163,8 +170,8 @@ export function EvidenceDemo() {
           <p>
             Suppose you marked{" "}
             <span className="mono">{hono ? checks.node[0] : checks.commands[0]}</span> relevant in #
-            {earlier}. Start with the least supported test. Try a change to see which test comes
-            first.
+            {earlier}. Try the optional weak evidence first mode. Try a change to see which test
+            comes first.
           </p>
           <div className="evidence-vote" role="status">
             <strong>{action}</strong>
@@ -197,6 +204,36 @@ export function EvidenceDemo() {
           </p>
         </section>
       </div>
+      <section className="section card knowledge" aria-label="Repository knowledge">
+        <h2>Repository knowledge</h2>
+        <p className="small muted">
+          Simulated feedback · One test across two PRs. Change the scenario above to see when reuse
+          stops.
+        </p>
+        <KnowledgeList
+          key={scenario}
+          sample
+          entries={([later, earlier] as const).map((number) => {
+            const response =
+              number === later
+                ? null
+                : scenario === "outdated"
+                  ? ("outdated" as const)
+                  : ("relevant" as const);
+            const summary = number === later ? history : { count: 0 };
+            return {
+              number,
+              reviewId: String(number),
+              test: checks[order[later][0]][0],
+              sources: [hono ? "src/context.ts" : "workflow.ts"],
+              response,
+              history: summary,
+              preview: agentContext(summary, true, response),
+              state: knowledgeState(response, summary),
+            };
+          })}
+        />
+      </section>
       <details className="evidence-more">
         <summary>
           <span className="fold" aria-hidden="true" />

@@ -128,6 +128,8 @@ it("opens the weakest unchecked suggestion and advances after feedback without m
   expect(document.activeElement).toBe(rows.item(2).querySelector("summary"));
   fireEvent.click(within(rows.item(2)).getByRole("button", { name: "Relevant" }));
   await screen.findByText("Undo");
+  expect(screen.getByText("test/login.test.ts", { selector: "p" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Weak evidence first" }));
   fireEvent.click(next);
   expect(rows.item(1).open).toBe(true);
   expect(rows.item(0).open).toBe(false);

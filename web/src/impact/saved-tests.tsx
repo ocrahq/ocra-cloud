@@ -33,6 +33,7 @@ export function SavedTests({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const list = useRef<HTMLOListElement>(null);
+  const [weak, setWeak] = useState(false);
   const plan = read.data?.plan;
   if (read.error || (!read.stale && !plan)) return <>{children}</>;
   if (!plan || read.stale) return null;
@@ -45,6 +46,7 @@ export function SavedTests({
       structural: Boolean(item.rule || item.via),
       summary: plan.feedbackHistory?.[index] ?? { count: 0 },
     })),
+    weak,
   );
   const inspect = () => {
     if (!next) return;
@@ -81,8 +83,8 @@ export function SavedTests({
         </span>
       </div>
       <p className="small muted">
-        No tests run. Inspect next starts with the least supported suggestion. Feedback is saved to
-        this review.{" "}
+        No tests run. Recheck stopped evidence first, then follow the recorded order. Feedback is
+        saved to this review.{" "}
         <a href="/demo?view=evidence" target="_blank" rel="noreferrer">
           How feedback works
         </a>
@@ -94,6 +96,10 @@ export function SavedTests({
               {decisions.length} of {evidence.suggestions.length} reviewed ·{" "}
               {inspectionText[next.mode][0]}
             </span>
+            <label className="small">
+              <input type="checkbox" checked={weak} onChange={(e) => setWeak(e.target.checked)} />{" "}
+              Weak evidence first
+            </label>
             <Button variant="outline" size="sm" onClick={inspect} disabled={busy}>
               Inspect next
             </Button>
