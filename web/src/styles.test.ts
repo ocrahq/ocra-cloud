@@ -135,6 +135,14 @@ describe("buttons and standings", () => {
   const sources = readdirSync(root, { recursive: true, encoding: "utf8" }).filter(
     (f) => /\.tsx$/.test(f) && !/\.test\.tsx$/.test(f),
   );
+  it("rotates only the chevron inside a summary", () => {
+    const rotated = sources.filter((f) =>
+      /<summary\b[^>]*className="(?:[^"]*\s)?fold(?:\s|")/.test(
+        readFileSync(join(root, f), "utf8"),
+      ),
+    );
+    expect(rotated).toEqual([]);
+  });
   it("draws every button flat: no shadow, no inset highlight", () => {
     const button = readFileSync(join(root, "components/ui/button.tsx"), "utf8");
     expect(button.match(/\S*shadow\S*/g) ?? []).toEqual([]);

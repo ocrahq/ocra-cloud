@@ -2,7 +2,8 @@ import { beforeEach, expect, it } from "vitest";
 import type { Row } from "../src/db/scoped.js";
 import { scoped } from "../src/db/scoped.js";
 import type { TestPlanView } from "../src/shared/index.js";
-import { priorRelevant } from "../src/test-plan-history.js";
+import { summarizeTestFeedback } from "../src/shared/index.js";
+import { feedbackHistory } from "../src/test-plan-history.js";
 import { DAY } from "../src/time.js";
 import { call, db, ORIGIN, resetDb, signIn, signInCli } from "./helpers.js";
 import { rows } from "./table-rows.js";
@@ -138,8 +139,13 @@ it("stops reusing a relationship after an explicit rejection and restores it aft
   const prior = await data.listNewest("reviewTestPlans", 1, { repository }, snapshot.createdAt);
   expect(prior.map((p) => p.reviewId)).toEqual([second.id]);
   expect((await read(third.id))?.priorRelevant).toEqual([0, 0]);
+  expect((await read(third.id))?.feedbackHistory).toEqual([
+    { count: 0, stopped: { number: 7, response: "outdated" } },
+    { count: 0 },
+  ]);
   await respond(second.id, "undo", 1, { head: "c".repeat(40) });
   expect((await read(third.id))?.priorRelevant).toEqual([1, 0]);
+  expect((await read(third.id))?.feedbackHistory).toEqual([{ count: 1, latest: 5 }, { count: 0 }]);
   expect(
     (await read((await add(9, "f".repeat(40), "https://github.com/acme/other")).id))?.priorRelevant,
   ).toEqual([0, 0]);
@@ -160,7 +166,7 @@ it("expires history, deduplicates repeated votes and rejects changed thresholds"
     createdAt: new Date(at - 100),
     decisions: [{ at: at - 50, index: 0, response: "relevant" }],
   };
-  expect(priorRelevant(current, [earlier, earlier])).toEqual([1]);
+  expect(feedbackHistory(current, [earlier, earlier]).map((x) => x.count)).toEqual([1]);
   for (const change of [
     { createdAt: new Date(0) },
     { accountId: "two" },
@@ -169,7 +175,7 @@ it("expires history, deduplicates repeated votes and rejects changed thresholds"
     { decisions: [] },
     { decisions: [{ at: at + 1, index: 0, response: "relevant" as const }] },
   ]) {
-    expect(priorRelevant(current, [{ ...earlier, ...change }])).toEqual([0]);
+    expect(feedbackHistory(current, [{ ...earlier, ...change }]).map((x) => x.count)).toEqual([0]);
   }
   const rule = (limit: number) => ({
     ...current.evidence,
@@ -181,6 +187,21 @@ it("expires history, deduplicates repeated votes and rejects changed thresholds"
     ],
   });
   expect(
-    priorRelevant({ ...current, evidence: rule(500) }, [{ ...earlier, evidence: rule(450) }]),
+    feedbackHistory({ ...current, evidence: rule(500) }, [{ ...earlier, evidence: rule(450) }]).map(
+      (x) => x.count,
+    ),
   ).toEqual([0]);
+});
+
+it("breaks ties between a confirmation and a veto conservatively", () => {
+  const yes = { number: 1, head: "a", response: "relevant" as const, at: 1 };
+  const no = { number: 2, head: "b", response: "outdated" as const, at: 1 };
+  for (const votes of [
+    [yes, no],
+    [no, yes],
+  ])
+    expect(summarizeTestFeedback(votes)).toEqual({
+      count: 0,
+      stopped: { number: 2, response: "outdated" },
+    });
 });

@@ -84,7 +84,8 @@ function Picks({
           return (
             <li key={path}>
               <details>
-                <summary className="fold">
+                <summary>
+                  <span className="fold" aria-hidden="true" />
                   <FileTypeIcon name={path} />
                   <span className="check-file mono">{filename}</span>
                   <span className="check-symbol mono">

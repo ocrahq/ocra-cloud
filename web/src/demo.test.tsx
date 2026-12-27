@@ -98,3 +98,45 @@ describe("Demo page", () => {
     expect(screen.getByText("No findings")).toBeTruthy();
   });
 });
+
+it("compares recorded selections and lets a visitor undo a simulated veto", () => {
+  const url = location.href;
+  try {
+    history.replaceState(null, "", "/demo?view=evidence");
+    render(<Demo />);
+    const plan = screen.getByRole("region", { name: "Recorded test plans" });
+    expect(plan.querySelectorAll("li")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "PR #855" }));
+    expect(plan.querySelector("ol")?.textContent).toContain("deliver.test.ts");
+    fireEvent.click(screen.getByRole("button", { name: "PR #900" }));
+    expect(plan.querySelector("ol")?.textContent).not.toContain("deliver.test.ts");
+    expect(screen.getByRole("status").textContent).toContain("1 earlier PR");
+    fireEvent.click(screen.getByRole("button", { name: "Mark #855 outdated" }));
+    expect(screen.getByRole("status").textContent).toContain("stop at #855");
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("status").textContent).toContain("1 earlier PR");
+  } finally {
+    history.replaceState(null, "", url);
+  }
+});
+
+it("replays both Hono revisions and distinguishes the co-edited test", () => {
+  const url = location.href;
+  try {
+    history.replaceState(null, "", "/demo?view=evidence&repo=hono");
+    render(<Demo />);
+    const tests = screen.getByRole("region", { name: "Recorded test plans" }).querySelector("ol");
+    expect(tests?.textContent).toContain("linear-router/router.test.ts");
+    expect(screen.getByRole("link", { name: "View on GitHub" }).getAttribute("href")).toBe(
+      "https://github.com/honojs/hono/pull/5674",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "PR #5541" }));
+    expect(tests?.textContent).toContain("common.case.test.ts");
+    expect(tests?.textContent).not.toContain("linear-router/router.test.ts");
+    expect(screen.getByRole("link", { name: "View on GitHub" }).getAttribute("href")).toBe(
+      "https://github.com/honojs/hono/pull/5541",
+    );
+  } finally {
+    history.replaceState(null, "", url);
+  }
+});

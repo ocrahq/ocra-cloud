@@ -5,6 +5,7 @@ import { ApiError, api } from "../api.js";
 import { useRead } from "../cache.js";
 import { FileTypeIcon } from "../pull/file-icon.js";
 import { fileAtHead } from "../pull/file-menu.js";
+import { EvidenceTrace, FeedbackNote } from "./evidence-trace.js";
 import { short } from "./select.js";
 import { label } from "./test-labels.js";
 
@@ -60,27 +61,43 @@ export function SavedTests({
         </span>
       </div>
       <p className="small muted">
-        From the reviewed commits. No tests run. Feedback is saved to this review.
+        From the reviewed commits. No tests run. Feedback is saved to this review.{" "}
+        <a href="/demo?view=evidence" target="_blank" rel="noreferrer">
+          How feedback works
+        </a>
       </p>
       <ol>
-        {evidence.suggestions.map(({ path: file, history, rule, via }, index) => {
+        {evidence.suggestions.map((item, index) => {
+          const { path: file, history, rule, via } = item;
           const decision = decisions.find((d) => d.index === index);
           const link = fileAtHead(pullUrl ?? null, head, file);
-          const previous = plan.priorRelevant[index] ?? 0;
+          const previous = plan.feedbackHistory?.[index] ?? {
+            count: plan.priorRelevant[index] ?? 0,
+          };
           return (
             <li key={file}>
               <details>
-                <summary className="fold">
+                <summary>
+                  <span className="fold" aria-hidden="true" />
                   <FileTypeIcon name={file} />
                   <span className="check-file mono">{file.split("/").at(-1)}</span>
+                  {previous.count > 0 && (
+                    <span className="small muted">
+                      {previous.count} prior {previous.count === 1 ? "PR" : "PRs"}
+                    </span>
+                  )}
                   <span className="check-symbol">
                     {decision
                       ? label[decision.response]
-                      : rule
-                        ? `~${rule.lines} / ${rule.limit} lines`
-                        : history
-                          ? `${history.commits} co-change${history.commits === 1 ? "" : "s"}`
-                          : "Import"}
+                      : [via, history, rule].filter(Boolean).length > 1
+                        ? [via && "Import", history && "History", rule && "Rule"]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : rule
+                          ? `~${rule.lines} / ${rule.limit} lines`
+                          : history
+                            ? `${history.commits} co-change${history.commits === 1 ? "" : "s"}`
+                            : "Import"}
                   </span>
                 </summary>
                 <div className="check-proof">
@@ -93,31 +110,13 @@ export function SavedTests({
                       file
                     )}
                   </span>
-                  {via && (
-                    <p className="small">
-                      Imports <span className="mono">{via.join(" → ")}</span>
-                    </p>
-                  )}
-                  {history && (
-                    <p className="small">
-                      Changed with <span className="mono">{history.source}</span> in{" "}
-                      {history.commits} of {evidence.historyDepth} commits. Last together{" "}
-                      {history.lastSharedAgo === 0
-                        ? "at the base"
-                        : `${history.lastSharedAgo} commit${history.lastSharedAgo === 1 ? "" : "s"} before the base`}
-                      .
-                    </p>
-                  )}
-                  {rule && (
-                    <p className="small">
-                      <span className="mono">{rule.source}</span> may reach {rule.lines} lines
-                      against a limit of {rule.limit}.
-                    </p>
-                  )}
-                  {previous > 0 && (
+                  <EvidenceTrace item={item} depth={evidence.historyDepth} />
+                  <FeedbackNote summary={previous} />
+                  {decision && (
                     <p className="small muted">
-                      Marked relevant for the same file pair in {previous} earlier{" "}
-                      {previous === 1 ? "PR" : "PRs"}.
+                      {decision.response === "relevant"
+                        ? "A later review can show this confirmation if it finds the same pair."
+                        : "Later reviews will stop counting earlier confirmations for this pair."}
                     </p>
                   )}
                   {!decision && (
