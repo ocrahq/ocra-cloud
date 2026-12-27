@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, gte, isNotNull, max, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, gte, isNotNull, lt, max, sql } from "drizzle-orm";
 import type { Db } from "./client.js";
 import { type PlanOrigin, planAllowed } from "./review-test-plans.js";
 import { reviewTestPlans as p, reviews as r } from "./schema.js";
@@ -63,7 +63,11 @@ export function accountKnowledge(db: Db, accountId: string) {
         .orderBy(desc(max(p.createdAt)), p.repository)
         .limit(limit);
     },
-    snapshots(repository: string, limit: number, origin?: PlanOrigin) {
+    snapshots(
+      repository: string,
+      limit: number,
+      { origin, before }: { origin?: PlanOrigin; before?: Date } = {},
+    ) {
       // Authorize inside the history query so a grant revoked after
       // authentication cannot supply a new queue decision.
       const grant =
@@ -72,7 +76,15 @@ export function accountKnowledge(db: Db, accountId: string) {
       return db
         .select(getTableColumns(p))
         .from(p)
-        .where(and(eq(p.accountId, accountId), eq(p.repository, repository), matches(), grant))
+        .where(
+          and(
+            eq(p.accountId, accountId),
+            eq(p.repository, repository),
+            before && lt(p.createdAt, before),
+            matches(),
+            grant,
+          ),
+        )
         .orderBy(desc(p.createdAt), desc(p.id))
         .limit(limit);
     },

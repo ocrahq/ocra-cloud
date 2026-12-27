@@ -15,12 +15,9 @@ type Plan = Row<"reviewTestPlans">;
 
 async function view(data: Scoped, plan: Plan) {
   const { reviewId, repository, number, head, evidence, revision, decisions } = plan;
-  const prior = await data.listNewest(
-    "reviewTestPlans",
-    HISTORY_LIMIT,
-    { repository },
-    plan.createdAt,
-  );
+  const prior = await data.knowledge.snapshots(repository, HISTORY_LIMIT, {
+    before: plan.createdAt,
+  });
   const history = feedbackHistory(plan, prior);
   return {
     reviewId,

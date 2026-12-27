@@ -22,6 +22,9 @@
 .check-plan p {
   margin: 4px 0 0;
 }
+.knowledge-now p {
+  margin: 4px 0 12px;
+}
 .simulation p,
 .queue-decision p,
 .priority-setup p {
@@ -257,9 +260,18 @@
 .knowledge-items summary:hover {
   background: var(--fill);
 }
+.knowledge-outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
 @media (max-width: 580px) {
   .knowledge-counts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .knowledge-outcomes {
+    flex-basis: 100%;
+    padding-inline-start: 24px;
   }
 }
 

@@ -178,3 +178,36 @@ it("requests a trusted path only for the selected question", async () => {
   expect(sent[0]?.body).toEqual({ message: "Why?", focus: "src/refund.ts" });
   expect((option as HTMLInputElement).checked).toBe(false);
 });
+
+it("clears consent on feedback and refreshes only the candidate without losing the draft", async () => {
+  const initial = view({ focus: { source: "src/refund.ts", count: 2 } });
+  let candidate = {};
+  const requests: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      requests.push(url);
+      return Response.json(url.endsWith("?only=focus") ? candidate : initial);
+    }),
+  );
+  const renderChat = (revision: number) => <ReviewChat reviewId="r" evidenceRevision={revision} />;
+  const app = render(renderChat(0));
+  await unfold(app.container);
+  fireEvent.change(await box(), { target: { value: "Why?" } });
+  const check = screen.getByRole("checkbox") as HTMLInputElement;
+  fireEvent.click(check);
+  expect(check.checked).toBe(true);
+  app.rerender(renderChat(1));
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(((await box()) as HTMLTextAreaElement).value).toBe("Why?");
+  candidate = { focus: { source: "src/other.ts", count: 3 } };
+  app.rerender(renderChat(2));
+  const changed = await screen.findByRole("checkbox", { name: /other.ts first/ });
+  expect((changed as HTMLInputElement).checked).toBe(false);
+  expect(((await box()) as HTMLTextAreaElement).value).toBe("Why?");
+  expect(requests).toEqual([
+    "/api/reviews/r/chat",
+    "/api/reviews/r/chat?only=focus",
+    "/api/reviews/r/chat?only=focus",
+  ]);
+});

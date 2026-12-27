@@ -56,13 +56,22 @@ reviewChat.get("/:id/chat", requireSession(), async (c) => {
   const data = c.var.data;
   const review = await data.get("reviews", c.req.param("id"));
   if (!review) return apiError(c, "not_found");
+  const loadFocus = async () => {
+    const focus = await candidate(c, review);
+    return (focus ? { focus: { source: focus.source, count: focus.count } } : {}) satisfies Pick<
+      ReviewChatView,
+      "focus"
+    >;
+  };
+  // A feedback change only refreshes the option. Do not read the conversation.
+  if (c.req.query("only") === "focus") return c.json(await loadFocus());
   const [messages, prefs, focus] = await Promise.all([
     data.chat.latest(review.id, MAX_CHAT_MESSAGES),
     data.findOne("preferences", {}),
-    candidate(c, review),
+    loadFocus(),
   ]);
   return c.json({
-    ...(focus ? { focus: { source: focus.source, count: focus.count } } : {}),
+    ...focus,
     messages: messages.map(messageDto),
     sharing: await keepsFindings(c),
     model: defaultModel(prefs),
