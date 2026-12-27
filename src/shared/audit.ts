@@ -49,6 +49,7 @@ export type AuditDetails = {
   "auto_review.depth_changed": { repo: string; depth: string };
   // Recorded before depths replaced profiles; kept so those entries still read.
   "auto_review.profile_changed": { repo: string; profile: string };
+  "auto_review.first_pass_changed": { repo: string; firstPass: boolean };
   "auto_review.automatic_changed": { repo: string; automatic: boolean };
   "auto_review.learn_changed": { repo: string; learn: string };
   "auto_review.restack_changed": { repo: string; restack: boolean };
@@ -169,6 +170,7 @@ export const AUDIT_FIELDS: { readonly [K in AuditKind]: readonly (keyof AuditDet
   "auto_review.auto_enroll_changed": ["owner", "enabled", "automatic"],
   "auto_review.depth_changed": ["repo", "depth"],
   "auto_review.profile_changed": ["repo", "profile"],
+  "auto_review.first_pass_changed": ["repo", "firstPass"],
   "auto_review.automatic_changed": ["repo", "automatic"],
   "auto_review.learn_changed": ["repo", "learn"],
   "auto_review.restack_changed": ["repo", "restack"],

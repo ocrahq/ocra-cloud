@@ -54,8 +54,11 @@ it("reopens feedback from the server and undoes it at the observed revision", as
   fireEvent.click(await screen.findByText("login.test.ts"));
   expect(screen.getByText(/in 3 of 12 commits/)).toBeTruthy();
   expect(screen.getByText(/2 earlier PRs/)).toBeTruthy();
-  fireEvent.click(screen.getByText("Relevant"));
+  const choice = screen.getByRole("button", { name: "Relevant" });
+  choice.focus();
+  fireEvent.click(choice);
   await screen.findByText("Undo");
+  expect(document.activeElement).toBe(screen.getByText("login.test.ts").closest("summary"));
   first.unmount();
   await clearCache();
   show();
@@ -134,4 +137,112 @@ it("opens the weakest unchecked suggestion and advances after feedback without m
   expect(rows.item(1).open).toBe(true);
   expect(rows.item(0).open).toBe(false);
   expect(rows.item(0).textContent).toContain("login.test.ts");
+});
+
+it.each([1, 3])("opens the test behind an initial task queued from position %s", async (from) => {
+  const scheduled = {
+    ...plan,
+    evidence: {
+      ...plan.evidence,
+      suggestions: [{ path: "other.test.ts", via: ["other.ts"] }, ...plan.evidence.suggestions],
+      firstPass: { index: 1, confirmations: 4, from, tasks: 5 },
+    },
+  };
+  vi.stubGlobal("fetch", async () => Response.json({ plan: scheduled }));
+  show();
+  const queue = await screen.findByRole("region", { name: "Initial review queue" });
+  expect(queue.textContent).toContain(from === 1 ? "Already first" : "Moved #3 → #1");
+  expect(queue.textContent).toContain("5 tasks");
+  expect(queue.textContent).not.toMatch(/first batch|slots/i);
+  expect(queue.textContent).toContain("auth.ts");
+  expect(queue.textContent).toContain("test/login.test.ts");
+  expect(queue.textContent).toContain("4 earlier PRs");
+  fireEvent.click(within(queue).getByRole("button", { name: "Show supporting test" }));
+  const rows = screen.getByRole("list").querySelectorAll("details");
+  expect(rows.item(1).open).toBe(true);
+  expect(rows.item(0).open).toBe(false);
+  expect(document.activeElement).toBe(rows.item(1).querySelector("summary"));
+});
+
+it("does not infer a priority change from support without a scheduling record", async () => {
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ plan: { ...plan, feedbackHistory: [{ count: 3, latest: 27 }] } }),
+  );
+  show();
+  expect(await screen.findByText(/No initial queue decision recorded/)).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Initial review queue" })).toBeNull();
+});
+
+it("names the line rule behind a one-task receipt without claiming a move", async () => {
+  vi.stubGlobal("fetch", async () =>
+    Response.json({
+      plan: {
+        ...plan,
+        evidence: {
+          ...plan.evidence,
+          suggestions: [
+            {
+              path: "guard.test.ts",
+              rule: { source: "auth.ts", kind: "line_limit", lines: 496, limit: 500 },
+            },
+          ],
+          firstPass: { index: 0, confirmations: 2, from: 1, tasks: 1 },
+        },
+      },
+    }),
+  );
+  show();
+  const queue = await screen.findByRole("region", { name: "Initial review queue" });
+  expect(queue.textContent).toContain("Already first · 1 task");
+  expect(queue.textContent).not.toContain("1 tasks");
+  expect(queue.textContent).toContain("500-line limit");
+  expect(queue.textContent).not.toMatch(/import|moved/i);
+});
+
+it("explains the limit of co-edits and links to priority settings without a receipt", async () => {
+  vi.stubGlobal("fetch", async () =>
+    Response.json({
+      plan: {
+        ...plan,
+        evidence: {
+          ...plan.evidence,
+          suggestions: [
+            { path: "cart.test.ts", history: { source: "cart.ts", commits: 2, lastSharedAgo: 1 } },
+          ],
+        },
+      },
+    }),
+  );
+  show();
+  fireEvent.click(await screen.findByText("cart.test.ts", { selector: "summary span" }));
+  expect(screen.getByText(/Co-edits alone cannot move/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Set up priority" }).getAttribute("href")).toBe(
+    "/settings?focus=priority",
+  );
+});
+
+it.each([
+  [1, 2, "was already first"],
+  [2, 2, "was already in the first batch"],
+  [3, 2, "entered the first batch"],
+  [2, 1, "entered the first batch"],
+] as const)("distinguishes queue position %i with %i slots", async (from, slots, outcome) => {
+  vi.stubGlobal("fetch", async () =>
+    Response.json({
+      plan: {
+        ...plan,
+        evidence: {
+          ...plan.evidence,
+          firstPass: { index: 0, confirmations: 2, from, slots, tasks: 4 },
+        },
+      },
+    }),
+  );
+  show();
+  const queue = await screen.findByRole("region", { name: "Initial review queue" });
+  expect(queue.textContent).toContain(from === 1 ? "Already first" : `Moved #${from} → #1`);
+  expect(queue.textContent).toContain(`auth.ts ${outcome}`);
+  expect(queue.textContent).toContain(slots === 1 ? "1 slot" : "2 slots");
+  expect(queue.textContent).toContain("task preparation");
+  expect(queue.textContent).toContain("model calls");
 });

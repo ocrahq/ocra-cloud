@@ -827,6 +827,20 @@
       "when": 1798303337585,
       "tag": "0117_thin_boomerang",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "6",
+      "when": 1798393501193,
+      "tag": "0118_exotic_flatman",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "6",
+      "when": 1798395027718,
+      "tag": "0119_adorable_miss_america",
+      "breakpoints": true
     }
   ]
 }

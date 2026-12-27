@@ -27,7 +27,7 @@ import { platformsOf } from "./platforms/registry.js";
 import { publishReview } from "./pull/events/publish.js";
 import { perMinute, retryTomorrow } from "./rate.js";
 import { repoNames } from "./repo-names.js";
-import { pullOfReview, pullOnPlatform, repoOfIdentity } from "./review-pull.js";
+import { pullOfReview, pullOnPlatform } from "./review-pull.js";
 import { requireSession } from "./session.js";
 import type {
   FindingRule,
@@ -35,6 +35,7 @@ import type {
   ReviewTraceView,
   ReviewWalkthroughView,
 } from "./shared/index.js";
+import { planOrigin } from "./test-plan-origin.js";
 import { DAY, utcDayStart } from "./time.js";
 import { parseTrace } from "./trace.js";
 import type { AppEnv } from "./types.js";
@@ -155,19 +156,12 @@ reviews.post("/", requireSession(["web", "cli"]), perMinute("upload"), uploadBod
   // or use up the plan's daily writes.
   const { reviewDailyUploads: limit, reviewMaxFindings, retentionDays } = config(c.env);
   const pr = upload.pullRequest;
-  const plan =
-    c.var.session.account.shareFindings &&
-    list !== undefined &&
+  const origin =
     pr?.testEvidence &&
-    repoOfIdentity(pr.repository) &&
-    (upload.source === "github" || upload.source === "gitlab")
-      ? {
-          repository: pr.repository,
-          number: pr.number,
-          head: pr.headSha,
-          evidence: pr.testEvidence,
-        }
-      : undefined;
+    list !== undefined &&
+    (upload.source === "github" || upload.source === "gitlab") &&
+    planOrigin(c, pr);
+  const plan = origin && pr?.testEvidence ? { ...origin, evidence: pr.testEvidence } : undefined;
   const stored = await c.var.data.insertReview(row, parsed.rows, {
     ...(plan ? { plan } : {}),
     dailyUploads: limit,

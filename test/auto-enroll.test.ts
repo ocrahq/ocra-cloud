@@ -17,7 +17,8 @@ import {
   type BulkEnrollView,
   MAX_BULK_ENROLL,
 } from "../src/shared/index.js";
-import { signIn as account, db, request, resetDb } from "./helpers.js";
+import { signIn as account, db, ORIGIN, request, resetDb, signInCli } from "./helpers.js";
+import { rows } from "./table-rows.js";
 
 // Enrolling many repositories of the user's GitHub App installations at
 // once, and the repositories later added to an installation whose switch
@@ -261,4 +262,48 @@ describe("an account's link to GitHub", () => {
     expect(await me.data.count("platformLinks")).toBe(1);
     expect(calls).toEqual([]);
   });
+});
+
+it("revokes all first-pass grants on opt-out without changing another account", async () => {
+  const web = await account(1, "one");
+  const cli = await signInCli(1, "one");
+  const other = await account(2, "two");
+  const headers = { origin: ORIGIN };
+  const sharing = async (enabled: boolean) => {
+    const res = await send("/api/account/sharing", {
+      method: "PUT",
+      auth: web.auth,
+      headers,
+      json: { enabled },
+    });
+    expect(res.status).toBe(200);
+  };
+  const mine = scoped(db, web.account.id);
+  const theirs = scoped(db, other.account.id);
+  const a = await mine.insert("reviewRepos", rows.reviewRepos("a"));
+  const b = await mine.insert("reviewRepos", rows.reviewRepos("b"));
+  const c = await theirs.insert("reviewRepos", rows.reviewRepos("c"));
+  const toggle = (id: string, auth = web.auth) =>
+    send(`/api/auto-review/repos/${id}/first-pass`, {
+      method: "PUT",
+      auth,
+      headers,
+      json: { firstPass: true },
+    });
+  expect((await toggle(a)).status).toBe(403);
+  await sharing(true);
+  await theirs.setSharing(true);
+  expect((await toggle(a, cli.auth)).status).toBe(403);
+  expect((await toggle(c)).status).toBe(404);
+  expect((await toggle(c, other.auth)).status).toBe(200);
+  for (const id of [a, b]) {
+    expect((await mine.get("reviewRepos", id))?.firstPass).toBe(false);
+    expect((await toggle(id)).status).toBe(200);
+    expect(await mine.autoReview.permitsFirstPass(id)).toBe(true);
+  }
+  await sharing(false);
+  expect(await mine.autoReview.setFirstPass(a, true)).toBe(false);
+  await sharing(true);
+  for (const id of [a, b]) expect(await mine.autoReview.permitsFirstPass(id)).toBe(false);
+  expect(await theirs.autoReview.permitsFirstPass(c)).toBe(true);
 });

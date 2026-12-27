@@ -178,13 +178,14 @@ export async function startCliSession(
   db: Db,
   accountId: string,
   label: string | null,
-  id: string = crypto.randomUUID(),
+  identity: string | { jobId: string } = crypto.randomUUID(),
 ): Promise<CliTokens> {
   const now = Date.now();
   const refreshExpiresAt = now + CLI_SESSION_DAYS * DAY;
   const { tokens, row } = await cliTokens(now, refreshExpiresAt);
   await scoped(db, accountId).insert("sessions", {
-    id,
+    id: typeof identity === "string" ? identity : identity.jobId,
+    hostedJob: typeof identity !== "string",
     kind: "cli",
     label,
     ...row,

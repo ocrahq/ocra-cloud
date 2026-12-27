@@ -1,6 +1,5 @@
 import fixture from "@open-cr-agent/cloud-contract/fixtures/events.json" with { type: "json" };
 import { beforeEach, describe, expect, it } from "vitest";
-import { setSharing } from "../src/db/accounts.js";
 import { scoped } from "../src/db/scoped.js";
 import type {
   AuditPage,
@@ -25,7 +24,7 @@ type Answer = { watch?: string };
 
 async function owner(sharing = true) {
   const cli = await signInCli(1, "octo");
-  await setSharing(db, cli.account.id, sharing);
+  await scoped(db, cli.account.id).setSharing(sharing);
   const web = await signIn(1, "octo");
   const relay = async (batch: readonly unknown[]) =>
     (

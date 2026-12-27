@@ -154,3 +154,58 @@ describe("sharing findings", () => {
     expect(dataKept()).toMatch(/No code/);
   });
 });
+
+it.each([true, false])(
+  "explains opt-in for the CLI and available hosted reviews (hosted %s)",
+  async (autoReview) => {
+    fakeSharing(() =>
+      Response.json({
+        shareFindings: true,
+        hostedFindings: true,
+        findingsStored: 0,
+        findingsAllowance: 1000,
+      }),
+    );
+    render(<Settings me={{ ...me, autoReview }} />);
+    expect(
+      await screen.findByText(/OCRA_SHARE_TEST_EVIDENCE=1 OCRA_FIRST_PASS=1 ocra review/),
+    ).toBeTruthy();
+    expect(screen.getByText(/before scheduling/)).toBeTruthy();
+    expect(Boolean(screen.queryByText(/For hosted reviews/))).toBe(autoReview);
+  },
+);
+
+it("lands on the sharing setting and copies a complete CLI command", async () => {
+  const url = location.href;
+  const writeText = vi.fn(async () => {});
+  const saved = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  try {
+    history.replaceState(null, "", "/settings?focus=priority");
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    fakeSharing(() =>
+      Response.json({
+        shareFindings: false,
+        hostedFindings: true,
+        findingsStored: 0,
+        findingsAllowance: 1000,
+      }),
+    );
+    render(<Settings me={{ ...me, autoReview: true }} />);
+    const button = await screen.findByRole("button", { name: "Copy review command" });
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { name: /Send findings and the code/ }),
+    );
+    expect(screen.getByRole("link", { name: "Auto review" }).getAttribute("href")).toBe(
+      "/auto-review",
+    );
+    fireEvent.click(button);
+    expect(writeText).toHaveBeenCalledWith(
+      'OCRA_SHARE_TEST_EVIDENCE=1 OCRA_FIRST_PASS=1 ocra review --pr "$PR_NUMBER"',
+    );
+    await screen.findByText("Review command copied");
+  } finally {
+    history.replaceState(null, "", url);
+    if (saved) Object.defineProperty(navigator, "clipboard", saved);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
+});

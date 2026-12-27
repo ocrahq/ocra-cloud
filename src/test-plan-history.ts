@@ -1,3 +1,5 @@
+import { type FocusRequest, structuralSource } from "@open-cr-agent/cloud-contract";
+import type { PlanOrigin } from "./db/review-test-plans.js";
 import type { Row, Scoped } from "./db/scoped.js";
 import { agentContext, assessHistory, type TestPlanView } from "./shared/index.js";
 import { DAY } from "./time.js";
@@ -17,7 +19,11 @@ function identity(s: Suggestion) {
   return JSON.stringify([s.via, s.history?.source, s.rule?.kind, s.rule?.source, s.rule?.limit]);
 }
 
-export function feedbackHistory(plan: Plan, recent: Plan[], asOf = plan.createdAt.getTime()) {
+type Snapshot = Pick<
+  Plan,
+  "createdAt" | "accountId" | "repository" | "number" | "head" | "evidence"
+>;
+export function feedbackHistory(plan: Snapshot, recent: Plan[], asOf = plan.createdAt.getTime()) {
   const prior = recent.filter(
     (other) =>
       other.accountId === plan.accountId &&
@@ -77,6 +83,24 @@ export async function trustedPath(data: Scoped, reviewId: string) {
   const prior = await data.knowledge.snapshots(plan.repository, HISTORY_LIMIT + 1);
   // Do not apply stale context to a review which has fallen out of view.
   if (!prior.some((p) => p.id === plan.id)) return;
+  const choice = choose(plan, prior);
+  if (choice)
+    return { source: choice.source, count: choice.count, head: plan.head, base: plan.base };
+}
+
+export async function initialFocus(data: Scoped, request: FocusRequest, origin: PlanOrigin) {
+  const { repository, number, headSha: head, testEvidence: evidence } = request;
+  const prior = await data.knowledge.snapshots(repository, HISTORY_LIMIT, origin);
+  // Never replay or transfer a decision to a rerun or a sibling PR of this revision.
+  if (prior.some((p) => p.head === head || p.number === number)) return null;
+  const selected = choose(
+    { createdAt: new Date(), accountId: data.accountId, repository, number, head, evidence },
+    prior,
+  );
+  return selected ? { index: selected.index, confirmations: selected.count } : null;
+}
+
+function choose(plan: Snapshot & Partial<Pick<Plan, "decisions" | "id">>, prior: Plan[]) {
   const now = Date.now();
   const history = feedbackHistory(
     plan,
@@ -85,15 +109,9 @@ export async function trustedPath(data: Scoped, reviewId: string) {
   );
   const candidates = plan.evidence.suggestions.flatMap((s, index) => {
     const summary = history[index];
-    const source = s.via?.at(-1) ?? s.rule?.source;
-    const vote = plan.decisions.find((d) => d.index === index)?.response ?? null;
-    if (
-      !source ||
-      !summary ||
-      new Set(targets(s)).size !== 1 ||
-      agentContext(summary, true, vote) !== "eligible"
-    )
-      return [];
+    const source = structuralSource(s);
+    const vote = plan.decisions?.find((d) => d.index === index)?.response ?? null;
+    if (!source || !summary || agentContext(summary, true, vote) !== "eligible") return [];
     // Later evidence can veto a path but cannot supply support retroactively.
     for (const other of prior) {
       if (other.id === plan.id) continue;
@@ -110,7 +128,7 @@ export async function trustedPath(data: Scoped, reviewId: string) {
       )
         return [];
     }
-    return [{ source, count: summary.count, head: plan.head, base: plan.base }];
+    return [{ index, source, count: summary.count }];
   });
   return candidates.sort((a, b) => b.count - a.count)[0];
 }

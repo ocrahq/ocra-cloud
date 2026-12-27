@@ -35,6 +35,7 @@ export const reviewRepos = sqliteTable(
     reviewDepth: text("review_depth", { enum: REVIEW_DEPTHS }).notNull().default("standard"),
     /** Whether a pull request is reviewed when it opens or gains commits; off leaves only reviews a person asks for. */
     automatic: integer("automatic", { mode: "boolean" }).notNull().default(true),
+    firstPass: integer("first_pass", { mode: "boolean" }).notNull().default(false),
     /** What becomes of the findings people decline in their threads (src/shared/auto-review.ts). */
     learn: text("learn", { enum: LEARN_MODES }).notNull().default(DEFAULT_LEARN_MODE),
     /** When the daily reconciliation (src/reconcile.ts) last claimed it; once per UTC day. */

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
-import type { Exec } from "../src/node/checkout.js";
+import { type Exec, spawnExec } from "../src/node/checkout.js";
 import { runRunner } from "../src/node/remote-runner.js";
 import { GITHUB_COM } from "../src/platforms/github-host.js";
 import { C1 } from "./graph-fakes.js";
@@ -171,6 +171,7 @@ describe("a remote runner", () => {
     expect(seen.credentials).toMatchObject({ server: ORIGIN, login: "user-1" });
     expect(seen.env).toMatchObject({ OCRA_CLOUD_URL: ORIGIN, GITHUB_TOKEN: "ghs_bot" });
     expect(seen.env).not.toHaveProperty("OCRA_RUNNER_TOKEN");
+    expect(seen.env).not.toHaveProperty("OCRA_FIRST_PASS");
     expect(await job()).toMatchObject({ state: "done", error: null });
     expect(await sessions()).toEqual([]);
   });
@@ -280,4 +281,82 @@ describe("a remote runner", () => {
     );
     expect(waits).toEqual([1_000, 2_000, 4_000, 4_000, 1_000]);
   });
+});
+
+async function grantPriority() {
+  const id = (await job())?.reviewRepoId;
+  const sharing = await s.call("/api/account/sharing", {
+    method: "PUT",
+    headers: auth,
+    json: { enabled: true },
+  });
+  expect(sharing.status).toBe(200);
+  const priority = await s.call(`/api/auto-review/repos/${id}/first-pass`, {
+    method: "PUT",
+    headers: auth,
+    json: { firstPass: true },
+  });
+  expect(priority.status).toBe(200);
+}
+
+it("keeps a repository priority grant across the remote assignment boundary", async () => {
+  await grantPriority();
+  const seen = await runOnce(0);
+  expect(seen.env).toMatchObject({ OCRA_SHARE_TEST_EVIDENCE: "1", OCRA_FIRST_PASS: "1" });
+});
+
+it.each(["stop during claim", "stop during clone", "expired lease"])(
+  "settles the cancelled assignment for retry without launching a review (%s)",
+  async (when) => {
+    await grantPriority();
+    const stop = new AbortController();
+    const commands: string[] = [];
+    const reports: unknown[] = [];
+    await runRunner(
+      {
+        server: ORIGIN,
+        token: TOKEN,
+        ...hello,
+        cli: "/opt/ocra/main.js",
+        pollMs: 5,
+        exec: async (command, args) => {
+          commands.push(command === "git" ? "clone" : "review");
+          if (command === "git") {
+            await mkdir(join(args.at(-1) ?? "", ".git"), { recursive: true });
+            if (when === "stop during clone") stop.abort();
+          }
+          return { code: 0 };
+        },
+        fetch: async (input, init) => {
+          const res = await s.host.fetch(new Request(input, init));
+          if (String(input).endsWith("/settle")) {
+            reports.push(JSON.parse(String(init?.body)).failure);
+            stop.abort();
+          }
+          if (String(input).endsWith("/claim")) {
+            if (when === "stop during claim") stop.abort();
+            if (when === "expired lease") {
+              const { assignment } = (await res.json()) as { assignment: Record<string, unknown> };
+              return Response.json({ assignment: { ...assignment, leaseUntil: new Date(0) } });
+            }
+          }
+          return res;
+        },
+      },
+      stop.signal,
+    );
+    expect(commands).toEqual(when === "stop during clone" ? ["clone"] : []);
+    expect(reports).toEqual(["review_failed"]);
+    expect(await job()).toMatchObject({ state: "queued", attempts: 1, error: "review_failed" });
+    expect(await sessions()).toEqual([]);
+  },
+);
+
+it("does not spawn a process for an already cancelled signal", async () => {
+  const result = await spawnExec(process.execPath, ["-e", "process.exit(27)"], {
+    cwd: dir,
+    env: {},
+    signal: AbortSignal.abort(),
+  });
+  expect(result.code).toBeNull();
 });

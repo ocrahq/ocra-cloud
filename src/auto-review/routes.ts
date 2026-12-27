@@ -62,6 +62,7 @@ const repoView = (r: Row<"reviewRepos">, latest: ReviewJobSummary | undefined) =
     fullName: r.fullName,
     depth: r.reviewDepth,
     automatic: r.automatic,
+    firstPass: r.firstPass,
     learn: r.learn,
     restack: r.restack,
     mend: r.mend,
@@ -180,6 +181,24 @@ export function autoReviewRoute(service: AutoReviewService) {
       if (!repo || !changed) return apiError(c, "not_found");
       await audit(c.var.data, "auto_review.depth_changed", { repo: repo.fullName, depth });
       return c.json({ depth } satisfies ReviewDepthView);
+    },
+  );
+
+  route.put(
+    "/repos/:id/first-pass",
+    requireSession(["web"]),
+    perMinute("settings"),
+    jsonBody(z.strictObject({ firstPass: z.boolean() })),
+    async (c) => {
+      const { firstPass } = c.req.valid("json");
+      const repo = await c.var.data.get("reviewRepos", c.req.param("id"));
+      if (!repo) return apiError(c, "not_found");
+      if (firstPass && !c.var.session.account.shareFindings)
+        return apiError(c, "forbidden_for_session");
+      const changed = await c.var.data.autoReview.setFirstPass(repo.id, firstPass);
+      if (!changed) return apiError(c, firstPass ? "forbidden_for_session" : "not_found");
+      await audit(c.var.data, "auto_review.first_pass_changed", { repo: repo.fullName, firstPass });
+      return c.json({ firstPass } satisfies Required<Pick<AutoReviewRepoView, "firstPass">>);
     },
   );
 

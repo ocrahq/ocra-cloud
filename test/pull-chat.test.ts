@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setSharing } from "../src/db/accounts.js";
 import { accounts } from "../src/db/schema.js";
 import { scoped } from "../src/db/scoped.js";
 import { MAX_PULL_CHAT_MESSAGES } from "../src/pull/chat.js";
@@ -129,7 +128,7 @@ const systemOf = (sent: Sent[], i = 0) => sent[i]?.body.messages[0]?.content ?? 
 describe("asking about a pull request", () => {
   it("answers from the diff, the newest review and the finding asked about, and keeps the thread", async () => {
     const { gh, accountId, sent, ask } = await setUp();
-    await setSharing(db, accountId, true);
+    await scoped(db, accountId).setSharing(true);
     const { findingId } = await reviewWithFinding(accountId);
     const logs = [vi.spyOn(console, "log"), vi.spyOn(console, "error")];
 

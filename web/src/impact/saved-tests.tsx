@@ -10,7 +10,9 @@ import { ApiError, api } from "../api.js";
 import { useRead } from "../cache.js";
 import { FileTypeIcon } from "../pull/file-icon.js";
 import { fileAtHead } from "../pull/file-menu.js";
+import { Link } from "../router.js";
 import { EvidenceTrace, FeedbackNote, inspectionText } from "./evidence-trace.js";
+import { prioritySettings, QueueDecision } from "./priority.js";
 import { short } from "./select.js";
 import { label } from "./test-labels.js";
 
@@ -48,15 +50,18 @@ export function SavedTests({
     })),
     weak,
   );
-  const inspect = () => {
-    if (!next) return;
-    const panel = list.current?.children[next.index]?.querySelector("details");
+  const schedule = evidence.firstPass;
+  const scheduled = schedule && evidence.suggestions[schedule.index];
+  const source = scheduled?.via?.at(-1) ?? scheduled?.rule?.source;
+  const inspect = (index: number) => {
+    const panel = list.current?.children[index]?.querySelector("details");
     if (!panel) return;
     panel.open = true;
     panel.querySelector("summary")?.focus();
   };
-  const post = async (index: number, response: Choice | "undo") => {
+  const post = async (index: number, response: Choice | "undo", trigger: HTMLButtonElement) => {
     if (busy) return;
+    const focused = document.activeElement === trigger;
     setBusy(true);
     setError("");
     try {
@@ -64,6 +69,13 @@ export function SavedTests({
         method: "POST",
         body: JSON.stringify({ index, response, revision, head, base: evidence.baseSha }),
       });
+      // A feedback button disappears after a vote. Keep keyboard users on the
+      // test they just rated unless they moved elsewhere while saving.
+      if (
+        focused &&
+        (document.activeElement === trigger || document.activeElement === document.body)
+      )
+        inspect(index);
       read.change(() => updated);
     } catch (e) {
       if (e instanceof ApiError && (e.status === 409 || e.status === 404)) {
@@ -83,12 +95,24 @@ export function SavedTests({
         </span>
       </div>
       <p className="small muted">
-        No tests run. Recheck stopped evidence first, then follow the recorded order. Feedback is
-        saved to this review.{" "}
+        No tests run. Your feedback guides future reviews and leaves this queue unchanged.{" "}
         <a href="/demo?view=evidence" target="_blank" rel="noreferrer">
           How feedback works
         </a>
       </p>
+      {schedule && source && scheduled ? (
+        <QueueDecision
+          schedule={schedule}
+          source={source}
+          test={scheduled.path}
+          item={scheduled}
+          inspect={() => inspect(schedule.index)}
+        />
+      ) : (
+        <p className="small muted">
+          No initial queue decision recorded. <Link to={prioritySettings}>Set up priority</Link>
+        </p>
+      )}
       {next ? (
         <div className="inspection-next">
           <div className="check-label">
@@ -100,7 +124,7 @@ export function SavedTests({
               <input type="checkbox" checked={weak} onChange={(e) => setWeak(e.target.checked)} />{" "}
               Weak evidence first
             </label>
-            <Button variant="outline" size="sm" onClick={inspect} disabled={busy}>
+            <Button variant="outline" size="sm" onClick={() => inspect(next.index)} disabled={busy}>
               Inspect next
             </Button>
           </div>
@@ -156,13 +180,15 @@ export function SavedTests({
                   </span>
                   <EvidenceTrace item={item} depth={evidence.historyDepth} />
                   <FeedbackNote summary={previous} />
-                  {decision && (
-                    <p className="small muted">
-                      {decision.response === "relevant"
-                        ? "Later reviews can use this if the same evidence returns within 90 days."
-                        : "Later reviews will stop counting earlier confirmations for this pair."}
-                    </p>
-                  )}
+                  <p className="small muted">
+                    {decision && decision.response !== "relevant"
+                      ? "Later reviews will stop counting earlier confirmations for this pair."
+                      : !via && !rule
+                        ? "Co-edits alone cannot move a task, even when marked relevant."
+                        : decision
+                          ? "Later reviews can use this if the same evidence returns within 90 days."
+                          : "Mark “Relevant” on two PRs to support this link. “Outdated” or “Not relevant” stops earlier confirmations."}
+                  </p>
                   {!decision && (
                     <div className="check-actions">
                       {TEST_RESPONSES.map((choice) => (
@@ -171,7 +197,7 @@ export function SavedTests({
                           size="sm"
                           variant="outline"
                           disabled={busy}
-                          onClick={() => void post(index, choice)}
+                          onClick={(event) => void post(index, choice, event.currentTarget)}
                         >
                           {label[choice]}
                         </Button>
@@ -193,7 +219,7 @@ export function SavedTests({
             size="sm"
             variant="outline"
             disabled={busy}
-            onClick={() => void post(last.index, "undo")}
+            onClick={(event) => void post(last.index, "undo", event.currentTarget)}
           >
             Undo
           </Button>

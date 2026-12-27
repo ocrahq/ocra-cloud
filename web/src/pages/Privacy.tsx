@@ -56,11 +56,14 @@ export function Privacy() {
           and deleting findings does not give that room back.
         </li>
         <li>
-          <b>Optional test suggestions.</b> With findings sharing enabled and explicit CLI opt-in, a
-          review can include test paths, import paths, revision identifiers, co-change counts and
-          age, and line estimates. We keep your feedback with the review. Later reviews of that
-          repository can show how often you marked the same relationship relevant. Undo removes the
-          last decision. Deleting the review or purging shared findings deletes these records.
+          <b>Optional test suggestions.</b> With findings sharing enabled, you can opt in from the
+          CLI or a repository’s initial review priority setting. Suggestions can include test paths,
+          import paths, revision identifiers, co-change counts and age, and line estimates. With
+          priority on, Cloud receives candidate suggestions before scheduling, including paths a
+          review may never reach. We keep feedback and any reported queue change with the review.
+          Later reviews can use the same confirmed relationship to prioritize one task. Undo removes
+          the last feedback decision. Deleting the review or purging shared findings deletes these
+          records.
         </li>
         <li>
           <b>Questions you ask ocra about a review</b> on its page, and the answers, kept with the

@@ -123,3 +123,19 @@ it("starts the inbox's reads with /me, the console's first page", async () => {
     expect(asked).toEqual(expect.arrayContaining(["/me", "/platforms/pulls", "/pull-views"])),
   );
 });
+
+it("defers private console downloads on the shared demo until the visitor enters the console", async () => {
+  const idle = vi.fn();
+  vi.stubGlobal("requestIdleCallback", idle);
+  const asked = await load(() => Response.json({ ...me, autoReview: true }), "/demo?view=evidence");
+  await screen.findByRole("button", { name: "Account: ada" });
+  await screen.findByRole("heading", { name: "What does ocra review first?" });
+  expect(asked).not.toContain("/auto-review/ship");
+  expect(idle).not.toHaveBeenCalled();
+
+  const { navigate } = await import("./router.js");
+  navigate("/usage");
+  await screen.findByRole("heading", { name: "Usage", level: 1 });
+  expect(asked).toContain("/auto-review/ship");
+  expect(idle).toHaveBeenCalledOnce();
+});

@@ -15,6 +15,11 @@ const at = (iso: string, e: Omit<AuditEventView, "id" | "createdAt">, id = iso) 
 suite("an audit event's line", () => {
   it("says what happened with the fields the event keeps", () => {
     const line = (e: Omit<AuditEventView, "id" | "createdAt">) => describe(at("2026-01-02", e));
+    for (const firstPass of [true, false]) {
+      expect(
+        line({ kind: "auto_review.first_pass_changed", detail: { repo: "octo/api", firstPass } }),
+      ).toBe(`Turned initial review priority ${firstPass ? "on" : "off"} for octo/api`);
+    }
     expect(line({ kind: "pull.merged", detail: { pull: "octo/api#7", method: "squash" } })).toBe(
       "Merged octo/api#7 (squash)",
     );

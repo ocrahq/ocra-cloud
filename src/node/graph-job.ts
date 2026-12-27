@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { GraphAssignment } from "../graph/assign.js";
 import type { BuildFailure } from "../graph/runner.js";
 import { errorName, logError } from "../log.js";
-import { baseEnv, cloneAsBot, type Exec, spawnExec } from "./checkout.js";
+import { baseEnv, cloneAsBot, type Exec, leaseSignal, spawnExec } from "./checkout.js";
 import { type GitRead, localGraph } from "./local-graph.js";
 import type { RunnerGraphs } from "./runner-graphs.js";
 
@@ -22,8 +22,7 @@ export async function runGraphBuild(
   now = new Date(),
   stop?: AbortSignal,
 ): Promise<BuildFailure | null> {
-  const lease = AbortSignal.timeout(Math.max(work.leaseUntil.getTime() - now.getTime(), 0));
-  const signal = stop ? AbortSignal.any([lease, stop]) : lease;
+  const signal = leaseSignal(work.leaseUntil, now, stop);
   const failure = await inClone(machine, work, signal).catch((e): BuildFailure => {
     logError("graph_job_failed", { build: work.id, error: errorName(e) });
     return "build_failed";

@@ -8,7 +8,7 @@ import { useInstance } from "./instance.js";
 import { lazyPage } from "./lazy-page.js";
 import { ErrorBoundary } from "./page-error.js";
 import { PrefsProvider } from "./prefs.js";
-import { prepareWith, usePath } from "./router.js";
+import { prepareWith, searchParam, usePath } from "./router.js";
 import { loadLikelyPages, matchRoute, prefetchRoute } from "./routes.js";
 import { Frame, routeTitle } from "./shell.js";
 import { useShip } from "./ship/state.js";
@@ -23,6 +23,7 @@ import "./styles.css";
 
 const Privacy = lazyPage(() => import("./pages/Privacy.js"), "Privacy");
 const Demo = lazyPage(() => import("./pages/Demo.js"), "Demo");
+const EvidenceDemo = lazyPage(() => import("./demo/evidence.js"), "EvidenceDemo");
 const Setup = lazyPage(() => import("./setup/Setup.js"), "Setup");
 
 async function loadSession(): Promise<Me | null> {
@@ -42,6 +43,8 @@ async function loadSession(): Promise<Me | null> {
 
 function App() {
   const path = usePath();
+  const publicPage = path === "/demo" || path === "/privacy";
+  const evidence = path === "/demo" && searchParam("view") === "evidence";
   useEffect(() => {
     // With /me, not after it, in a browser that was signed in: the first
     // page's reads are already on their way.
@@ -55,25 +58,41 @@ function App() {
   useEffect(() => {
     if (!me) return;
     prepareWith((to, intent) => prefetchRoute(to, me, intent));
+    // A shared demo or policy link may be the whole visit.
+    if (publicPage) return;
+    let active = true;
     const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1000));
-    idle(() => loadLikelyPages(me));
-  }, [me]);
+    idle(() => {
+      if (active) loadLikelyPages(me);
+    });
+    return () => {
+      active = false;
+    };
+  }, [me, publicPage]);
   // A self-hosted server nobody can sign in to yet opens on its settings page.
   const instance = useInstance();
   const setupNeeded = instance === undefined ? undefined : instance?.needed === true;
   const found = matchRoute(path, me ?? undefined);
-  const { ship } = useShip(me?.autoReview ?? false);
+  const { ship } = useShip(!publicPage && !!me?.autoReview);
   useEffect(() => {
-    setRouteTitle(path === "/demo" ? "Live demo" : me ? routeTitle(found?.route, ship) : undefined);
-  }, [found?.route, me, path, ship]);
+    setRouteTitle(
+      evidence
+        ? "Review decisions"
+        : path === "/demo"
+          ? "Live demo"
+          : me
+            ? routeTitle(found?.route, ship)
+            : undefined,
+    );
+  }, [evidence, found?.route, me, path, ship]);
 
   if (path === "/demo") {
     return (
       <>
         <TopBar me={me ?? null} />
         <main className="content solo demo-solo">
-          <Suspense fallback={<Loading what="the live demo" />}>
-            <Demo signedIn={Boolean(me)} />
+          <Suspense fallback={<Loading what={evidence ? "review decisions" : "the live demo"} />}>
+            {evidence ? <EvidenceDemo /> : <Demo signedIn={Boolean(me)} />}
           </Suspense>
         </main>
         <Footer />

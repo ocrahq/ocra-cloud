@@ -17,6 +17,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { getTableConfig, type SQLiteColumn } from "drizzle-orm/sqlite-core";
 import type { PageCursor } from "../page-cursor.js";
 import { accountTables } from "./account-tables.js";
+import { setSharing } from "./accounts.js";
 import { accountApiTokens } from "./api-tokens.js";
 import { accountAuditEvents } from "./audit-events.js";
 import { accountAutoEnroll } from "./auto-enroll.js";
@@ -481,6 +482,7 @@ export function scoped(db: Db, accountId: string) {
     pullFileViews: accountPullFileViews(db, accountId),
     findingIssues: accountFindingIssues(db, accountId),
     graphs: accountGraphs(db, accountId),
+    setSharing: (on: boolean) => setSharing(db, accountId, on),
     autoReview: accountReviewJobs(db, accountId),
     autoEnroll: accountAutoEnroll(db, accountId),
     repoLifecycle: accountRepoLifecycle(db, accountId),

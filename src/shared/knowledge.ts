@@ -1,8 +1,14 @@
-import { type FeedbackHistory, inspection, type TestDecision } from "./test-plan.js";
+import {
+  type FeedbackHistory,
+  inspection,
+  type TestDecision,
+  type TestPlanView,
+} from "./test-plan.js";
 
 export type KnowledgeEntry = {
   preview: ReturnType<typeof agentContext>;
   at?: string;
+  firstPass?: NonNullable<TestPlanView["evidence"]["firstPass"]>;
   reviewId: string;
   number: number;
   test: string;

@@ -28,12 +28,14 @@ const upload = (runId: string, n = 0) => ({
 async function counted(path: string, init: CallInit) {
   let statements = 0;
   let planDeletes = 0;
+  let revocations = 0;
   const DB = new Proxy(env.DB, {
     get(target, prop) {
       const value = Reflect.get(target, prop);
       if (prop === "prepare")
         return (q: string) => {
           statements++;
+          if (/update ["`]?review_repos\b.*first_pass/i.test(q)) revocations++;
           if (/delete from ["`]?review_test_plans\b/i.test(q)) planDeletes++;
           return target.prepare(q);
         };
@@ -44,7 +46,7 @@ async function counted(path: string, init: CallInit) {
   const res = await app.fetch(request(path, init), { ...env, DB }, ctx);
   const body = await res.json();
   await waitOnExecutionContext(ctx);
-  return { status: res.status, body, statements, planDeletes };
+  return { status: res.status, body, statements, planDeletes, revocations };
 }
 
 async function share(web: { authorization: string }) {
@@ -159,6 +161,8 @@ describe("review uploads", () => {
     expect(off.body).toMatchObject({ shareFindings: false, deleted: 120 });
     // One account-wide delete for evidence, independent of the number of reviews.
     expect(off.planDeletes).toBe(1);
-    expect(off.statements - off.planDeletes).toBeLessThan(10);
+    // One account-wide revocation even with many enabled repositories.
+    expect(off.revocations).toBe(1);
+    expect(off.statements - off.planDeletes - off.revocations).toBeLessThan(10);
   });
 });

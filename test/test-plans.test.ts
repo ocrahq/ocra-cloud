@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from "vitest";
 import type { Row } from "../src/db/scoped.js";
 import { scoped } from "../src/db/scoped.js";
+import { startCliSession } from "../src/session.js";
 import type { TestPlanView } from "../src/shared/index.js";
 import {
   agentContext,
@@ -67,7 +68,7 @@ async function setup() {
       headers,
       json: { head, base, response, index: 0, revision, ...over },
     });
-  return { web, post, sharing, read, respond, get };
+  return { cli, web, post, sharing, read, respond, get };
 }
 it("commits the exact plan once, protects feedback with a revision, and undoes it", async () => {
   const { post, sharing, respond, read, get, web } = await setup();
@@ -377,4 +378,112 @@ it("allows only repeated structural evidence into the offline context preview", 
   expect(
     agentContext({ count: 0, reset: { reason: "changed", number: 2 } }, true, "relevant"),
   ).toBe("blocked");
+});
+
+it("ranks a fresh CLI queue from two distinct prior confirmations, with no write or cross-account reuse", async () => {
+  const { cli, web, post, sharing, respond, read } = await setup();
+  const focus = (auth = cli.auth, json: unknown = body.pullRequest) =>
+    call("/api/reviews/tests/focus", { auth, method: "POST", json, headers });
+  const choice = async (json: unknown = body.pullRequest) => (await focus(cli.auth, json)).json();
+  expect(await choice()).toEqual({ choice: null });
+  await sharing(true);
+  for (const number of [1, 2]) {
+    const headSha = String(number).repeat(40);
+    const { id } = await post({
+      ...body,
+      runId: `prior${number}`,
+      pullRequest: { ...body.pullRequest, number, headSha },
+    });
+    for (const index of [0, 1])
+      expect((await respond(id, "relevant", index, { head: headSha, index })).status).toBe(200);
+    if (number === 1) expect(await choice()).toEqual({ choice: null });
+  }
+  const expected = { index: 1, confirmations: 2 };
+  expect(await choice()).toEqual({ choice: expected });
+  expect(await choice({ ...body.pullRequest, number: 1 })).toEqual({ choice: null });
+  expect(await choice({ ...body.pullRequest, headSha: "1".repeat(40) })).toEqual({ choice: null });
+  expect(
+    await choice({
+      ...body.pullRequest,
+      testEvidence: {
+        ...evidence,
+        suggestions: [
+          evidence.suggestions[0],
+          { path: "other.test.ts", via: ["mid.ts", "other.ts"] },
+        ],
+      },
+    }),
+  ).toEqual({ choice: null });
+  expect((await focus(web.auth)).status).toBe(403);
+  const second = await signInCli(2, "two");
+  expect(await (await focus(second.auth)).json()).toEqual({ choice: null });
+  const data = scoped(db, web.account.id);
+  const reviewRepoId = await data.insert("reviewRepos", {
+    ...rows.reviewRepos("focus"),
+    fullName: "acme/app",
+    firstPass: true,
+  });
+  const jobId = await data.insert("reviewJobs", {
+    reviewRepoId,
+    number: 5,
+    head,
+    state: "running",
+    leaseUntil: new Date(Date.now() + DAY),
+  });
+  const tokens = await startCliSession(db, web.account.id, "auto review", { jobId: jobId });
+  const hostedAuth = { authorization: `Bearer ${tokens.access_token}` };
+  const hosted = async () => (await focus(hostedAuth)).json();
+  const blockedUpload = async (runId: string) => {
+    const response = await call("/api/reviews", {
+      auth: hostedAuth,
+      method: "POST",
+      headers,
+      json: { ...body, runId },
+    });
+    const row = (await response.json()) as { id: string };
+    expect(row.id).toBeTruthy();
+    expect(await read(row.id)).toBeNull();
+  };
+  expect(await hosted()).toEqual({ choice: expected });
+  // Revocation after authentication must still be visible to the history read.
+  const granted = () =>
+    data.knowledge.snapshots(repository, 50, {
+      repository,
+      number: 5,
+      head,
+      hosted: { jobId, platform: "github", host: "github.com", fullName: "acme/app" },
+    });
+  expect(await granted()).toHaveLength(2);
+  await data.autoReview.setFirstPass(reviewRepoId, false);
+  expect(await granted()).toEqual([]);
+  expect(await hosted()).toEqual({ choice: null });
+  await blockedUpload("revoked");
+  // A personal CLI has an independent, explicit opt-in.
+  expect(await choice()).toEqual({ choice: expected });
+  await data.autoReview.setFirstPass(reviewRepoId, true);
+  await data.update("reviewJobs", jobId, { head: "c".repeat(40) });
+  expect(await hosted()).toEqual({ choice: null });
+  await data.update("reviewJobs", jobId, { head, leaseUntil: new Date(0) });
+  expect(await hosted()).toEqual({ choice: null });
+  await data.update("reviewJobs", jobId, { leaseUntil: new Date(Date.now() + DAY) });
+  await data.update("reviewRepos", reviewRepoId, { fullName: "acme/renamed" });
+  expect(await hosted()).toEqual({ choice: null });
+  await data.remove("reviewRepos", reviewRepoId);
+  expect(await data.get("reviewJobs", jobId)).toBeUndefined();
+  expect(await hosted()).toEqual({ choice: null });
+  await blockedUpload("removed");
+  const firstPass = { ...expected, from: 3, tasks: 4, slots: 2 };
+  const pullRequest = { ...body.pullRequest, testEvidence: { ...evidence, firstPass } };
+  expect((await focus(cli.auth, pullRequest)).status).toBe(400);
+  const { id } = await post({ ...body, pullRequest });
+  expect((await read(id))?.evidence.firstPass).toEqual(firstPass);
+  const insights = (await (
+    await call("/api/insights/knowledge?days=30", { auth: web.auth })
+  ).json()) as { entries: { firstPass?: unknown; test: string }[] };
+  expect(insights.entries.filter((e) => e.firstPass)).toMatchObject([
+    { test: "other.test.ts", firstPass },
+  ]);
+  expect(await choice()).toEqual({ choice: null });
+  await sharing(false);
+  expect(await read(id)).toBeNull();
 });
