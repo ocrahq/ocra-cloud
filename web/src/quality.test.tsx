@@ -112,6 +112,7 @@ describe("ARIA", () => {
   });
 
   it("the account menu is a menu that Escape closes, returning focus", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ error: "not_found" }, { status: 404 }));
     render(
       <TopBar
         me={{

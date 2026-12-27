@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "./api.js";
 import { forgetRecentPulls, recentPulls, rememberPull } from "./recent-pulls.js";
 import { matchRoute } from "./routes.js";
@@ -18,6 +18,14 @@ const me: Me = {
   autoReview: true,
   platforms: ["github", "gitlab"],
 };
+
+beforeEach(() => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/notifications/feed/unread") return Response.json({ unread: 0 });
+    if (url === "/api/auto-review/ship") return Response.json({ mode: "classic" });
+    return Response.json({ error: "not_found" }, { status: 404 });
+  });
+});
 
 afterEach(() => {
   cleanup();

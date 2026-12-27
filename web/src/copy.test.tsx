@@ -28,7 +28,7 @@ function fakeApi() {
       if (path.endsWith("/api/keys")) return Response.json({ keys: [] });
       if (path.endsWith("/api/sessions")) return Response.json({ sessions: [] });
       if (path.includes("/api/reviews")) return Response.json({ summary: { reviews: 0 } });
-      if (path.endsWith("/api/auto-review/repos"))
+      if (path.endsWith("/api/auto-review/repos") || path.endsWith("/api/setup"))
         return Response.json({ error: "not_found" }, { status: 404 });
       if (path.includes("/api/usage"))
         return Response.json({
@@ -64,6 +64,7 @@ const ME: Me = {
 
 describe("links", () => {
   it("every docs link goes to ocracloud.com/docs", async () => {
+    fakeApi();
     render(
       <>
         <TopBar
