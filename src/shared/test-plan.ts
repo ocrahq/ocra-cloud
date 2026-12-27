@@ -25,7 +25,10 @@ export type FeedbackHistory = {
 
 // The caller has matched the repository, source, test, window and revision.
 // Only the summary reaches the browser, never a list of historic heads.
-export function summarizeTestFeedback(observations: Observation[]): FeedbackHistory {
+export function summarizeTestFeedback<T extends Observation>(
+  observations: T[],
+  counted?: (vote: T) => void,
+): FeedbackHistory {
   const heads = new Set<string>();
   const pulls = new Set<number>();
   const summary: FeedbackHistory = { count: 0 };
@@ -44,6 +47,7 @@ export function summarizeTestFeedback(observations: Observation[]): FeedbackHist
     heads.add(vote.head);
     summary.latest ??= vote.number;
     summary.count++;
+    counted?.(vote);
   }
   return summary;
 }
@@ -57,17 +61,28 @@ type PriorCheck = Pick<Observation, "number" | "head"> & {
 
 // Snapshot order establishes continuity. A late vote on an older snapshot
 // cannot cross a break, even if the original route has since returned.
-const TEST_HISTORY_DAYS = 90;
-export function assessHistory(prior: PriorCheck[]): FeedbackHistory {
+export const TEST_HISTORY_DAYS = 90;
+export function assessHistory(
+  prior: PriorCheck[],
+  counted?: (vote: Pick<PriorCheck, "number" | "created">) => void,
+): FeedbackHistory {
   const boundary = prior
     .filter((p) => p.changed || p.ageDays > TEST_HISTORY_DAYS)
     .sort((a, b) => b.created - a.created || a.number - b.number)[0];
   const votes = prior.flatMap((p) =>
     p.decision && (!boundary || p.created > boundary.created)
-      ? [{ number: p.number, head: p.head, at: p.decision.at, response: p.decision.response }]
+      ? [
+          {
+            number: p.number,
+            head: p.head,
+            created: p.created,
+            at: p.decision.at,
+            response: p.decision.response,
+          },
+        ]
       : [],
   );
-  const result = summarizeTestFeedback(votes);
+  const result = summarizeTestFeedback(votes, counted);
   if (
     boundary &&
     !result.stopped &&

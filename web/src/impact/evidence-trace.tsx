@@ -83,9 +83,9 @@ export function EvidenceTrace({ item, depth }: { item: Suggestion; depth: number
             Changed with <span className="mono">{history.source}</span> in {history.commits} of{" "}
             {depth} commits. Last together{" "}
             {history.lastSharedAgo === 0
-              ? "at the base"
-              : `${history.lastSharedAgo} commit${history.lastSharedAgo === 1 ? "" : "s"} before the base`}
-            .
+              ? "at the comparison base"
+              : `${history.lastSharedAgo} commit${history.lastSharedAgo === 1 ? "" : "s"} before the comparison base`}
+            . For a diverged branch, this can be earlier than the target revision.
           </dd>
         </>
       )}

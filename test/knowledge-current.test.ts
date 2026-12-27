@@ -91,7 +91,14 @@ it("keeps the dispatch receipt but reflects a later veto and its undo when askin
   await data.update("reviewTestPlans", newer.id, { decisions: [] });
   const restored = await current(reviewId);
   expect(restored.focus).toEqual({ source: "one.ts", count: 2 });
-  expect(restored.entries[0]?.current).toEqual({ status: "preferred", confirmations: 2 });
+  expect(restored.entries[0]?.current).toEqual({
+    status: "preferred",
+    confirmations: 2,
+    support: [
+      { number: 2, expiresAt: new Date(now + 85 * DAY + 1).toISOString() },
+      { number: 1, expiresAt: new Date(now + 84 * DAY + 1).toISOString() },
+    ],
+  });
   await add(5, 1, { suggestions: [{ ...source, via: ["new.ts", "one.ts"] }] });
   const changed = await current(reviewId);
   expect(changed.focus).toBeUndefined();
@@ -125,6 +132,7 @@ it("ranks one Ask candidate, keeps tie order, and never chooses a conflicting ta
   const { entries, focus } = await current(reviewId);
   expect(focus).toEqual({ source: "one.ts", count: 2 });
   expect(entries[2]?.preview).not.toBe("eligible");
+  expect(entries.map((e) => e.suggestionIndex)).toEqual([0, 1, 2]);
   expect(entries.map((e) => e.current?.status)).toEqual(["preferred", "alternate", "ambiguous"]);
   await add(4, 2, { suggestions, confirmed: [1] });
   const later = await current(reviewId);
@@ -219,4 +227,50 @@ it("keeps the exact 90-day boundary and falls back to the next candidate after a
   const view = askFocus(latest, await data.knowledge.snapshots(repository, 51), now);
   expect(view.choice).toEqual({ source: "b.ts", count: 2, index: 1 });
   expect(view.current.map((c) => c.status)).toEqual(["rejected", "preferred"]);
+});
+
+it("a rerun cannot skip an earlier veto or changed import on that PR or head", async () => {
+  const { add, now, data } = await fixture();
+  for (const n of [1, 2]) await add(n, 9 - n, { confirmed: [0] });
+  await add(3, 5);
+  await add(4, 1);
+  const [plan, prior, ...older] = await data.knowledge.snapshots(repository, 51);
+  if (!plan || !prior) throw new Error("missing plans");
+  for (const same of [{ number: plan.number }, { head: plan.head }]) {
+    const previous = { ...prior, ...same };
+    for (const response of ["outdated", "unrelated", "relevant"] as const) {
+      const decisions = [{ index: 0, response, at: previous.createdAt.getTime() + 1 }];
+      const revised = { ...previous, decisions };
+      const result = askFocus(plan, [plan, revised, ...older], now);
+      expect(result.current[0]?.status).toBe(response === "relevant" ? "preferred" : "rejected");
+      expect(result.choice?.count).toBe(response === "relevant" ? 2 : undefined);
+    }
+    const changed = {
+      ...previous,
+      evidence: { ...prior.evidence, suggestions: [{ ...source, via: ["helper.ts", "one.ts"] }] },
+    };
+    expect(askFocus(plan, [plan, changed, ...older], now).current[0]?.status).toBe("changed");
+    expect(askFocus(plan, [plan, previous, ...older], now).choice?.count).toBe(2);
+  }
+});
+
+it("traces only two counted votes and dates the window from the snapshot, even for late feedback", async () => {
+  const { add, now, current, data } = await fixture();
+  const first = await add(1, 85);
+  await add(2, 12, { confirmed: [0] });
+  await add(3, 8, { confirmed: [0] });
+  await data.update("reviewTestPlans", first.id, {
+    decisions: [{ index: 0, at: now - 6 * DAY, response: "relevant" }],
+  });
+  const { reviewId } = await add(4, 2);
+  const { entries, focus } = await current(reviewId);
+  expect(focus).toEqual({ source: "one.ts", count: 3 });
+  expect(entries[0]?.current).toEqual({
+    status: "preferred",
+    confirmations: 3,
+    support: [
+      { number: 1, expiresAt: new Date(now + 5 * DAY + 1).toISOString() },
+      { number: 3, expiresAt: new Date(now + 82 * DAY + 1).toISOString() },
+    ],
+  });
 });

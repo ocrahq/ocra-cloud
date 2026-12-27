@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TestPlanView } from "../../../src/shared/index.js";
 import { clearCache } from "../cache.js";
 import { ErrorBoundary } from "../page-error.js";
 import { ReviewDetail } from "./ReviewDetail.js";
@@ -78,6 +79,143 @@ describe("a review's properties", () => {
     expect(within(props).queryByText("Learnings")).toBeNull();
     expect(within(props).getByText("Approved with comments")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Review of abcd1234");
+  });
+});
+
+describe("opening a test from repository knowledge", () => {
+  const plan: TestPlanView = {
+    reviewId: "r1",
+    repository: "https://github.com/octo/api",
+    head: "a".repeat(40),
+    number: 7,
+    evidence: {
+      version: 1,
+      baseSha: "b".repeat(40),
+      historyDepth: 12,
+      suggestions: [
+        { path: "one/login.test.ts", via: ["one.ts"] },
+        { path: "two/login.test.ts", via: ["two.ts"] },
+      ],
+    },
+    priorRelevant: [0, 2],
+    revision: 0,
+    decisions: [],
+  };
+  const detail = {
+    ...review([]),
+    review: {
+      ...review([]).review,
+      source: "github",
+      prHeadSha: plan.head,
+      prNumber: plan.number,
+      prRepository: plan.repository,
+    },
+    hasTestPlan: true,
+  };
+  const previous = location.href;
+  const scroll = Element.prototype.scrollIntoView;
+  afterEach(() => {
+    history.replaceState(null, "", previous);
+    Element.prototype.scrollIntoView = scroll;
+  });
+  function show(fragment: string, load = async () => Response.json({ plan })) {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    history.replaceState(null, "", `/reviews/r1${fragment}`);
+    const request = vi.fn(async (url: string, _init: RequestInit) => {
+      if (url === "/api/reviews/r1") return Response.json(detail);
+      if (url === "/api/reviews/r1/tests") return load();
+      return Response.json({ error: "not_found" }, { status: 404 });
+    });
+    vi.stubGlobal("fetch", request);
+    const view = render(<ReviewDetail id="r1" graphs={false} />);
+    return { ...view, request, scrolled };
+  }
+  const suggestions = () => screen.findByRole("region", { name: "Test evidence" });
+
+  it("opens and focuses only the requested suggestion even with identical basenames, without a write", async () => {
+    const { request, scrolled } = show("#test-2");
+    const panels = (await suggestions()).querySelectorAll("details");
+    const selected = panels.item(1);
+    const summary = selected.querySelector("summary");
+    await waitFor(() => expect(document.activeElement).toBe(summary));
+    expect(panels.item(0).open).toBe(false);
+    expect(selected.open).toBe(true);
+    expect(scrolled.mock.contexts).toEqual([summary]);
+    const path = summary?.getAttribute("aria-describedby");
+    expect(document.getElementById(path ?? "")?.textContent).toBe("two/login.test.ts");
+    expect(within(selected).getByRole("button", { name: "Relevant" })).toBeTruthy();
+    expect(
+      request.mock.calls.every(
+        ([url, init]) => !url.includes("#") && (!init.method || init.method === "GET"),
+      ),
+    ).toBe(true);
+  });
+
+  it.each(["", "#test-0", "#test-01", "#test-%32", "#test-3", "#test-1.5"])(
+    "keeps the normal review for an absent or invalid target %s",
+    async (hash) => {
+      const { scrolled } = show(hash);
+      expect((await suggestions()).querySelector("details[open]")).toBeNull();
+      expect(scrolled).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps keyboard navigation in control while the review itself is loading", async () => {
+    const { scrolled } = show("#test-1");
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect((await suggestions()).querySelector("details[open]")).toBeNull();
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "focus",
+    "navigation",
+    "withdrawn",
+    "failed",
+    "other review",
+    "other PR",
+    "other repository",
+    "other head",
+  ])("waits for a fresh plan and abandons the jump on %s", async (reason) => {
+    const first = show("");
+    await suggestions();
+    first.unmount();
+    let finish!: (response: Response) => void;
+    const delayed = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    const load = vi.fn(() => delayed);
+    const { scrolled } = show("#test-2", load);
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("region", { name: "Test evidence" })).toBeNull();
+    if (reason === "focus") {
+      const other = screen.getAllByRole("link")[0];
+      if (!other) throw new Error("expected a review link");
+      other.focus();
+      other.blur();
+    }
+    if (reason === "navigation") history.replaceState(null, "", "/reviews/r2#test-2");
+    const now = {
+      ...plan,
+      ...(reason === "other review" && { reviewId: "r2" }),
+      ...(reason === "other PR" && { number: 8 }),
+      ...(reason === "other repository" && { repository: "https://github.com/octo/other" }),
+      ...(reason === "other head" && { head: "c".repeat(40) }),
+    };
+    await act(async () => {
+      finish(
+        reason === "failed"
+          ? Response.json({ error: "not_found" }, { status: 404 })
+          : Response.json({ plan: reason === "withdrawn" ? null : now }),
+      );
+    });
+    if (reason === "focus" || reason === "navigation") {
+      expect((await suggestions()).querySelector("details[open]")).toBeNull();
+    } else {
+      expect(screen.queryByRole("region", { name: "Test evidence" })).toBeNull();
+    }
+    expect(scrolled).not.toHaveBeenCalled();
   });
 });
 

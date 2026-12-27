@@ -152,6 +152,12 @@ export function EvidenceDemo() {
       <div className="evidence-layout">
         <section className="card check-plan" aria-label="Recorded test plans">
           <p className="small muted">Recorded by ocra · Three test suggestions per PR</p>
+          {hono && (
+            <p className="small">
+              #{later} reverts #{earlier}. Both touch the same file. A confirmation means this test
+              is worth checking in either direction.
+            </p>
+          )}
           <div className="check-label plan-comparison">
             <fieldset className="check-actions" aria-label="Compare pull requests">
               {([earlier, later] as const).map((n) => (

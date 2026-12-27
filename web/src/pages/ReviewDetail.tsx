@@ -17,6 +17,7 @@ import { ago, sourceLabel, time } from "../format.js";
 import { type FocusedFinding, ImpactRail } from "../impact/rail.js";
 import { SavedTests } from "../impact/saved-tests.js";
 import { TestPlan } from "../impact/test-plan.js";
+import { useTestTarget } from "../impact/test-target.js";
 import { useImpact } from "../impact/use-impact.js";
 import { useListCursor } from "../list-cursor.js";
 import { usePageCommands } from "../page-commands.js";
@@ -106,6 +107,7 @@ export function ReviewDetail(props: { id: string; graphs: boolean }) {
   );
 
   useFindingTarget(data !== undefined);
+  const takeTestTarget = useTestTarget(props.id);
   const timeline = useRef<HTMLOListElement>(null);
   const cursor = useListCursor(shown.length, timeline);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
@@ -242,10 +244,12 @@ export function ReviewDetail(props: { id: string; graphs: boolean }) {
             />
           ))}
         </ol>
-        {!stale && data.hasTestPlan && r.prHeadSha ? (
+        {!stale && data.hasTestPlan && r.id === props.id && r.prHeadSha ? (
           <SavedTests
             key={r.id}
             path={`/reviews/${encodeURIComponent(r.id)}/tests`}
+            review={r}
+            takeTarget={takeTestTarget}
             onFeedback={() => refreshFocus((value) => value + 1)}
             head={r.prHeadSha}
           />

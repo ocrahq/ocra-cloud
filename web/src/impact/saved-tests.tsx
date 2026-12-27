@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   nextInspection,
@@ -25,6 +25,8 @@ export function SavedTests({
   children,
   pullUrl,
   onFeedback,
+  review,
+  takeTarget,
 }: {
   path: string;
   head: string;
@@ -32,17 +34,41 @@ export function SavedTests({
   children?: ReactNode;
   pullUrl?: string | null;
   onFeedback?: () => void;
+  review?: { id: string; prNumber: number | null; prRepository: string | null };
+  takeTarget?: () => number | undefined;
 }) {
   const read = useRead<Answer>(path, { memoryOnly: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const list = useRef<HTMLOListElement>(null);
+  const pathId = useId();
   const [weak, setWeak] = useState(false);
-  const plan = read.data?.plan;
-  if (read.error || (!read.stale && !plan)) return <>{children}</>;
-  if (!plan || read.stale) return null;
+  const saved = read.stale || read.error ? null : read.data?.plan;
+  const plan =
+    saved &&
+    saved.head === head &&
+    (!base || base === saved.evidence.baseSha) &&
+    (!review ||
+      (review.id === saved.reviewId &&
+        review.prNumber === saved.number &&
+        review.prRepository === saved.repository))
+      ? saved
+      : null;
+  const inspect = useCallback((index: number, jump = false) => {
+    const panel = list.current?.children[index]?.querySelector("details");
+    if (!panel) return;
+    panel.open = true;
+    const summary = panel.querySelector("summary");
+    if (jump) summary?.scrollIntoView({ block: "start" });
+    summary?.focus({ preventScroll: jump });
+  }, []);
+  useEffect(() => {
+    if (read.stale) return;
+    const index = takeTarget?.();
+    if (index !== undefined && plan?.evidence.suggestions[index]) inspect(index, true);
+  }, [inspect, plan, read.stale, takeTarget]);
+  if (!plan) return read.stale && !read.error ? null : children;
   const { evidence, decisions, reviewId, revision } = plan;
-  if (plan.head !== head || (base && base !== evidence.baseSha)) return <>{children}</>;
   const last = decisions.at(-1);
   const next = nextInspection(
     evidence.suggestions.map((item, index) => ({
@@ -55,12 +81,6 @@ export function SavedTests({
   const schedule = evidence.firstPass;
   const scheduled = schedule && evidence.suggestions[schedule.index];
   const source = scheduled?.via?.at(-1) ?? scheduled?.rule?.source;
-  const inspect = (index: number) => {
-    const panel = list.current?.children[index]?.querySelector("details");
-    if (!panel) return;
-    panel.open = true;
-    panel.querySelector("summary")?.focus();
-  };
   const post = async (index: number, response: Choice | "undo", trigger: HTMLButtonElement) => {
     if (busy) return;
     const focused = document.activeElement === trigger;
@@ -149,7 +169,7 @@ export function SavedTests({
           return (
             <li key={file}>
               <details>
-                <summary>
+                <summary aria-describedby={`${pathId}-${index}`}>
                   <span className="fold" aria-hidden="true" />
                   <FileTypeIcon name={file} />
                   <span className="check-file mono">{file.split("/").at(-1)}</span>
@@ -173,7 +193,7 @@ export function SavedTests({
                   </span>
                 </summary>
                 <div className="check-proof">
-                  <span className="mono small">
+                  <span className="mono small" id={`${pathId}-${index}`}>
                     {link ? (
                       <a href={link} target="_blank" rel="noreferrer">
                         {file}
