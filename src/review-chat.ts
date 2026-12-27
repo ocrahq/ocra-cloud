@@ -15,6 +15,7 @@ import { perMinute } from "./rate.js";
 import { pullOfReview, pullOnPlatform } from "./review-pull.js";
 import { requireSession } from "./session.js";
 import type { ReviewChatMessageView, ReviewChatView } from "./shared/index.js";
+import { trustedPath } from "./test-plan-history.js";
 import type { AppEnv } from "./types.js";
 
 // "Ask ocra" about one review (docs/self-hosting.md, Ask ocra): a question
@@ -28,6 +29,7 @@ export const reviewChat = new Hono<AppEnv>();
 export const MAX_CHAT_MESSAGES = 100;
 
 const askBody = z.object({
+  focus: z.string().min(1).max(512).optional(),
   message: z.string().trim().min(1).max(MAX_QUESTION),
   model: cloudModelSchema.optional(),
 });
@@ -40,15 +42,27 @@ const messageDto = (m: ChatMessageRow) =>
     createdAt: m.createdAt.toISOString(),
   }) satisfies ReviewChatMessageView;
 
+async function candidate(c: Context<AppEnv>, review: Row<"reviews">) {
+  if (c.var.session.kind !== "web" || !c.var.session.account.shareFindings || !pullOfReview(review))
+    return;
+  try {
+    return await trustedPath(c.var.data, review.id);
+  } catch {
+    return;
+  }
+}
+
 reviewChat.get("/:id/chat", requireSession(), async (c) => {
   const data = c.var.data;
   const review = await data.get("reviews", c.req.param("id"));
   if (!review) return apiError(c, "not_found");
-  const [messages, prefs] = await Promise.all([
+  const [messages, prefs, focus] = await Promise.all([
     data.chat.latest(review.id, MAX_CHAT_MESSAGES),
     data.findOne("preferences", {}),
+    candidate(c, review),
   ]);
   return c.json({
+    ...(focus ? { focus: { source: focus.source, count: focus.count } } : {}),
     messages: messages.map(messageDto),
     sharing: await keepsFindings(c),
     model: defaultModel(prefs),
@@ -104,7 +118,22 @@ reviewChat.post(
       liveChanges(c, review),
     ]);
     const sharing = await keepsFindings(c);
-    const system = systemPrompt({ review, findings, walkthrough, sharing, live }, makeNonce());
+    const ctx = { review, findings, walkthrough, sharing, live };
+    const nonce = makeNonce();
+    const original = systemPrompt(ctx, nonce);
+    const choice =
+      body.focus && sharing && live && live !== "unreachable" && !live.truncated
+        ? await candidate(c, review)
+        : undefined;
+    const match =
+      choice &&
+      choice.source === body.focus &&
+      live &&
+      live !== "unreachable" &&
+      live.head === choice.head &&
+      live.base === choice.base &&
+      live.files.filter((f) => f.path === choice.source).length === 1;
+    const system = match ? systemPrompt({ ...ctx, focus: choice.source }, nonce) : original;
     const turns: Turn[] = [
       ...history.map((m) => ({ role: m.role, text: m.text })),
       { role: "user", text: body.message },
@@ -121,7 +150,7 @@ reviewChat.post(
       MAX_CHAT_MESSAGES - 1,
     );
     if (!questionId) return apiError(c, "memory_full", { limit: MAX_CHAT_MESSAGES });
-    return streamAnswer(c, {
+    const result = await streamAnswer(c, {
       model,
       system,
       turns,
@@ -134,5 +163,8 @@ reviewChat.post(
           : null;
       },
     });
+    if (body.focus && result.ok)
+      result.headers.set("X-Ocra-Focus", system === original ? "unchanged" : "moved");
+    return result;
   },
 );

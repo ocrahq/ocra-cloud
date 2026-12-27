@@ -10,10 +10,74 @@ const preview = {
   blocked: "Stopped by feedback or changed evidence.",
   insufficient: "Needs confirmation in at least two earlier PRs.",
   history: "Co-edits alone cannot establish a link.",
-  eligible: "Repeated support and a current import or rule qualify this for context.",
+  eligible: "Repeated support and a current import or rule qualify this for a focus check.",
 } satisfies Record<KnowledgeEntry["preview"], string>;
 const states = { confirmed: "Confirmed", reused: "Reused", stopped: "Stopped", unrated: "Unrated" };
 type State = KnowledgeEntry["state"];
+
+// Entries arrive newest first. Keep all states visible along the path,
+// even when the list is filtered down to one particular outcome.
+function Evolution({
+  entry,
+  entries,
+  sample,
+}: {
+  entry: KnowledgeEntry;
+  entries: KnowledgeEntry[];
+  sample: boolean;
+}) {
+  const related = entries
+    .filter(
+      (row) =>
+        row.test === entry.test && row.sources.some((source) => entry.sources.includes(source)),
+    )
+    .reverse();
+  return (
+    <section aria-label="Evidence timeline" className="evolution">
+      <p className="small muted">Evidence timeline · Oldest first in this selection</p>
+      <ol>
+        {related.map((row, index) => {
+          const previous = related[index - 1];
+          const renewed =
+            row.state === "confirmed" &&
+            (previous?.state === "stopped" || row.history.stopped || row.history.reset);
+          const reason = row.response
+            ? label[row.response]
+            : row.history.count
+              ? `Confirmed in #${row.history.latest}`
+              : row.history.reset?.reason === "expired"
+                ? "Past 90 days"
+                : row.history.reset
+                  ? "Evidence changed"
+                  : row.history.stopped
+                    ? label[row.history.stopped.response]
+                    : "No feedback";
+          return (
+            <li key={row.reviewId} aria-current={row === entry ? "step" : undefined}>
+              <span>
+                {sample || row === entry ? (
+                  `#${row.number}`
+                ) : (
+                  <Link to={`/reviews/${encodeURIComponent(row.reviewId)}`}>#{row.number}</Link>
+                )}
+              </span>
+              <span>{renewed ? "Confirmed again" : states[row.state]}</span>
+              <span className="muted">
+                {reason}
+                {row.at && (
+                  <>
+                    {" "}
+                    · <time dateTime={row.at}>{row.at.slice(0, 10)}</time>
+                  </>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
 
 export function KnowledgeList({
   entries,
@@ -45,7 +109,10 @@ export function KnowledgeList({
       </p>
       <div className="knowledge-items">
         {visible.map((e) => (
-          <details key={JSON.stringify([e.reviewId, e.test])}>
+          <details
+            open={sample && e === visible[0] ? true : undefined}
+            key={JSON.stringify([e.reviewId, e.test])}
+          >
             <summary>
               <span className="fold" aria-hidden="true" />
               <span className="small muted">#{e.number}</span>
@@ -64,10 +131,9 @@ export function KnowledgeList({
               {e.state === "unrated" && (
                 <p className="small muted">No feedback to reuse for this suggestion.</p>
               )}
+              <Evolution entry={e} entries={entries} sample={sample} />
               <FeedbackNote summary={e.history} />
-              <p className="small muted">
-                Agent preview · {preview[e.preview]} No model input changed.
-              </p>
+              <p className="small muted">Ask ocra · {preview[e.preview]}</p>
               {!sample && (
                 <Link to={`/reviews/${encodeURIComponent(e.reviewId)}`}>
                   Open review #{e.number}

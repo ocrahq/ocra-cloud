@@ -13,6 +13,7 @@ export type ReviewChatMessageView = {
 };
 
 export type ReviewChatView = {
+  focus?: { source: string; count: number };
   messages: ReviewChatMessageView[];
   /** Whether the account shares findings: without, answers come from the counts alone. */
   sharing: boolean;

@@ -44,6 +44,7 @@ export function makeNonce(): string {
 }
 
 export type ChatContext = {
+  focus?: string;
   review: Row<"reviews">;
   findings: Row<"findings">[];
   walkthrough: Row<"reviewWalkthroughs"> | undefined;
@@ -83,7 +84,7 @@ export function systemPrompt(ctx: ChatContext, nonce: string): string {
   if (ctx.live === "unreachable") {
     parts.push(section("diff", "The pull request could not be read from its platform just now."));
   } else if (ctx.live) {
-    parts.push(section("diff", diffText(ctx.live, r.prHeadSha)));
+    parts.push(section("diff", diffText(ctx.live, r.prHeadSha, ctx.focus)));
   }
   return parts.join("\n\n");
 }
@@ -207,21 +208,30 @@ function walkthroughText(w: Row<"reviewWalkthroughs">): string {
   return data(`${w.overview}\n\n${groups.join("\n")}`, MAX_WALKTHROUGH);
 }
 
-function diffText(p: PullPatches, reviewedHead: string | null): string {
+export function diffText(p: PullPatches, reviewedHead: string | null, focus?: string): string {
   const lines = [
     `Read now as the user. Head now: ${data(p.head, 64)}${reviewedHead && reviewedHead !== p.head ? " (it moved since the review)" : ""}`,
   ];
+  // Allocate and sanitize in the original order. Only move a complete
+  // admitted block, never change which patches or how many bytes are sent.
+  const blocks: string[] = [];
   let budget = MAX_DIFF;
   for (const f of p.files) {
     const name =
       f.oldPath !== f.path ? `${data(f.oldPath, 500)} -> ${data(f.path, 500)}` : data(f.path, 500);
-    lines.push(`File ${name} (${f.status}, +${f.additions} -${f.deletions})`);
+    let block = `File ${name} (${f.status}, +${f.additions} -${f.deletions})`;
     if (f.patch && budget > 0) {
       const patch = data(f.patch, Math.min(MAX_PATCH, budget));
       budget -= patch.length;
-      lines.push(patch);
+      block += `\n${patch}`;
+      if (f.path === focus && f.status === "modified" && f.oldPath === f.path && patch) {
+        blocks.unshift(block);
+        continue;
+      }
     }
+    blocks.push(block);
   }
+  lines.push(...blocks);
   if (p.truncated) lines.push("(The pull request has more files than were read.)");
   return lines.join("\n");
 }
