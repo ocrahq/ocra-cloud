@@ -6,6 +6,7 @@ import {
   assessHistory,
   type FeedbackHistory,
   type KnowledgeEntry,
+  type PriorCheck,
   TEST_HISTORY_DAYS,
   type TestPlanView,
 } from "./shared/index.js";
@@ -60,7 +61,7 @@ export function feedbackHistory(
   );
   return plan.evidence.suggestions.map((s, position) => {
     const endpoints = targets(s);
-    const checks: Parameters<typeof assessHistory>[0] = [];
+    const checks: (PriorCheck & { reviewId: string; suggestionIndex: number })[] = [];
     for (const other of prior) {
       const index = other.evidence.suggestions.findIndex((p) => p.path === s.path);
       const match = other.evidence.suggestions[index];
@@ -71,6 +72,8 @@ export function feedbackHistory(
       const independent = other.number !== plan.number && other.head !== plan.head;
       const created = other.createdAt.getTime();
       checks.push({
+        reviewId: other.reviewId,
+        suggestionIndex: index,
         number: other.number,
         head: other.head,
         created,
@@ -91,10 +94,11 @@ export function feedbackHistory(
     return assessHistory(
       checks,
       sample
-        ? ({ number, created }) => {
+        ? ({ number, created, reviewId, suggestionIndex }) => {
             if (sample.length < 2)
               sample.push({
                 number,
+                target: { reviewId, suggestionIndex },
                 expiresAt: new Date(created + TEST_HISTORY_DAYS * DAY + 1).toISOString(),
               });
           }
