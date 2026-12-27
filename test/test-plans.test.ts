@@ -448,10 +448,12 @@ it("ranks a fresh CLI queue from two distinct prior confirmations, with no write
   // Revocation after authentication must still be visible to the history read.
   const granted = () =>
     data.knowledge.snapshots(repository, 50, {
-      repository,
-      number: 5,
-      head,
-      hosted: { jobId, platform: "github", host: "github.com", fullName: "acme/app" },
+      origin: {
+        repository,
+        number: 5,
+        head,
+        hosted: { jobId, platform: "github", host: "github.com", fullName: "acme/app" },
+      },
     });
   expect(await granted()).toHaveLength(2);
   await data.autoReview.setFirstPass(reviewRepoId, false);

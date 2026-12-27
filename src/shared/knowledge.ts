@@ -7,6 +7,19 @@ import {
 
 export type KnowledgeEntry = {
   preview: ReturnType<typeof agentContext>;
+  current?: {
+    status:
+      | "preferred"
+      | "alternate"
+      | "changed"
+      | "expired"
+      | "rejected"
+      | "ambiguous"
+      | "history"
+      | "insufficient";
+    confirmations: number;
+    number?: number;
+  };
   at?: string;
   firstPass?: NonNullable<TestPlanView["evidence"]["firstPass"]>;
   reviewId: string;

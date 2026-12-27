@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { KnowledgeEntry, KnowledgeView } from "../../../src/shared/index.js";
 import { useRead } from "../cache.js";
-import { date } from "../format.js";
+import { count, date, num } from "../format.js";
 import { FeedbackNote } from "../impact/evidence-trace.js";
 import { initialBatch, prioritySettings, QueueDecision } from "../impact/priority.js";
 import { label } from "../impact/test-labels.js";
@@ -13,10 +13,72 @@ const preview = {
   blocked: "Stopped by feedback or changed evidence.",
   insufficient: "Needs confirmation in at least two earlier PRs.",
   history: "Co-edits alone cannot establish a link.",
-  eligible: "Repeated support and a current import or rule qualify this for a focus check.",
+  eligible: "Repeated support and an import or rule were present at review time.",
 } satisfies Record<KnowledgeEntry["preview"], string>;
 const states = { confirmed: "Confirmed", reused: "Reused", stopped: "Stopped", unrated: "Unrated" };
 type State = KnowledgeEntry["state"];
+type Current = NonNullable<KnowledgeEntry["current"]>;
+const outcomes = {
+  preferred: "Preferred",
+  alternate: "Alternate",
+  changed: "Changed",
+  expired: "Expired",
+  rejected: "Rejected",
+  ambiguous: "Multiple sources",
+  history: "Co-edits only",
+  insufficient: "Needs support",
+} satisfies Record<Current["status"], string>;
+
+// Only the server can rank candidates. The timeline can be filtered and
+// shows earlier support that may since have expired or been withdrawn.
+function explain(
+  { status, number, confirmations }: Current,
+  entry: KnowledgeEntry,
+  entries: KnowledgeEntry[],
+) {
+  const at = number === undefined ? "" : ` in #${number}`;
+  switch (status) {
+    case "preferred":
+      return (
+        <>
+          This suggestion ranked first by support, then plan order.
+          {entry.sources[0] && (
+            <>
+              {" "}
+              If available, choose “Read <span className="mono">{entry.sources[0]}</span> first” in
+              Ask ocra.
+            </>
+          )}
+        </>
+      );
+    case "alternate": {
+      const winner = entries.find(
+        (e) => e.reviewId === entry.reviewId && e.current?.status === "preferred",
+      );
+      if (!winner?.current) return "Another suggestion ranked first for this review.";
+      return (
+        <>
+          <span className="mono">{winner.test}</span> ranked first
+          {winner.current.confirmations === confirmations
+            ? " with the same support because it appears earlier in the plan."
+            : ` with ${count(winner.current.confirmations, "supporting PR")}.`}
+        </>
+      );
+    }
+    case "changed":
+      return `The evidence${at} differs from this review.`;
+    case "expired":
+      return `The snapshot${at} falls outside the 90-day window.`;
+    case "rejected":
+      return `Feedback${at} marked this link unrelated or outdated.`;
+    case "ambiguous":
+      return "The evidence points to different source files.";
+    case "history":
+      return "Co-edits alone cannot establish an import or rule.";
+    case "insufficient":
+      return "The same link needs confirmation in at least two earlier PRs.";
+  }
+}
 
 // Entries arrive newest first. Keep all states visible along the path,
 // even when the list is filtered down to one particular outcome.
@@ -97,27 +159,49 @@ function KnowledgeRow({
 }) {
   const [open, setOpen] = useState(initialOpen);
   const batch = e.firstPass && initialBatch(e.firstPass);
+  const current = !sample && e.current;
+  const review = open && !sample && (
+    <Link to={`/reviews/${encodeURIComponent(e.reviewId)}`}>Open review #{e.number}</Link>
+  );
   return (
     <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
         <span className="fold" aria-hidden="true" />
         <span className="small muted">#{e.number}</span>
         <span className="mono small check-file">{e.test}</span>
-        {e.firstPass && (
-          <span className="small check-symbol">
-            {batch === "entered"
-              ? "Entered first batch"
-              : batch === "same"
-                ? "Already in first batch"
-                : e.firstPass.from === 1
-                  ? "Already first"
-                  : `#${e.firstPass.from} → #1`}
+        <span className={current ? "small knowledge-outcomes" : "small check-actions"}>
+          {e.firstPass && (
+            <span className="check-symbol">
+              {batch === "entered"
+                ? "Entered first batch"
+                : batch === "same"
+                  ? "Already in first batch"
+                  : e.firstPass.from === 1
+                    ? "Already first"
+                    : `#${e.firstPass.from} → #1`}
+            </span>
+          )}
+          <span>
+            {current && "Review · "}
+            {states[e.state]}
           </span>
-        )}
-        <span className="small">{states[e.state]}</span>
+          {current && <span>Ask now · {outcomes[current.status]}</span>}
+        </span>
       </summary>
       {open && (
         <div className="check-proof">
+          {current && (
+            <section className="small knowledge-now" aria-label="Ask ocra now">
+              <div className="check-label">
+                <span>
+                  Ask ocra now · {outcomes[current.status]} ·{" "}
+                  {count(current.confirmations, "supporting PR")}
+                </span>
+                {review}
+              </div>
+              <p className="muted">{explain(current, e, entries)}</p>
+            </section>
+          )}
           {e.firstPass && e.sources[0] ? (
             <QueueDecision schedule={e.firstPass} source={e.sources[0]} test={e.test} />
           ) : (
@@ -125,9 +209,10 @@ function KnowledgeRow({
               <p className="mono small">
                 {e.sources.join(", ")} → {e.test}
               </p>
-              {!sample && e.preview === "eligible" && (
+              {!sample && !current && e.preview === "eligible" && (
                 <p className="small muted">
-                  Eligible for a check. No initial queue decision recorded for this test.
+                  Eligible for a check at review time. No initial queue decision recorded for this
+                  test.
                 </p>
               )}
             </>
@@ -142,9 +227,14 @@ function KnowledgeRow({
           )}
           <Evolution entry={e} entries={entries} sample={sample} />
           <FeedbackNote summary={e.history} />
-          <p className="small muted">Ask ocra preview · {preview[e.preview]}</p>
-          {!sample && (
-            <Link to={`/reviews/${encodeURIComponent(e.reviewId)}`}>Open review #{e.number}</Link>
+          {!current && (
+            <>
+              <p className="small muted">
+                Ask ocra preview · {preview[e.preview]}
+                {!sample && " Current ranking unavailable."}
+              </p>
+              {review}
+            </>
           )}
         </div>
       )}
@@ -159,7 +249,10 @@ export function KnowledgeList({
   entries: KnowledgeEntry[];
   sample?: boolean;
 }) {
-  const [filter, setFilter] = useState<State | "scheduled" | "entered" | null>(null);
+  type Decision = "scheduled" | "entered" | "preferred";
+  const [filter, setFilter] = useState<State | Decision | null>(null);
+  const hasCurrent = !sample && entries.some((e) => e.current);
+  const preferred = entries.filter((e) => e.current?.status === "preferred");
   const scheduled = entries.filter((e) => e.firstPass);
   const measured = scheduled.filter((e) => e.firstPass?.slots !== undefined);
   const entered = measured.filter((e) => e.firstPass && initialBatch(e.firstPass) === "entered");
@@ -170,8 +263,22 @@ export function KnowledgeList({
     if (scheduled.length) visible = scheduled;
   } else if (filter === "entered") {
     if (measured.length) visible = entered;
+  } else if (filter === "preferred") {
+    if (hasCurrent) visible = preferred;
   } else if (filter) {
     visible = entries.filter((e) => e.state === filter);
+  }
+  function decisionButton(value: Decision, text: string) {
+    return (
+      <Button
+        variant={filter === value ? "default" : "outline"}
+        size="sm"
+        aria-pressed={filter === value}
+        onClick={() => setFilter(filter === value ? null : value)}
+      >
+        {text}
+      </Button>
+    );
   }
   return (
     <>
@@ -189,21 +296,17 @@ export function KnowledgeList({
         ))}
       </fieldset>
       <p className="small muted">
+        {hasCurrent && "Review history · "}
         Each suggestion counts once. Reused means the same evidence returned with prior support.
         Stopped includes expired, changed or rejected evidence.
       </p>
       {!sample && (
         <div className="check-label knowledge-priority">
-          {measured.length > 0 && (
-            <Button
-              variant={filter === "entered" ? "default" : "outline"}
-              size="sm"
-              aria-pressed={filter === "entered"}
-              onClick={() => setFilter(filter === "entered" ? null : "entered")}
-            >
-              First batch changed · {entered.length} of {measured.length}
-            </Button>
-          )}
+          {measured.length > 0 &&
+            decisionButton(
+              "entered",
+              `First batch changed · ${num(entered.length)} of ${num(measured.length)}`,
+            )}
           <span className="small muted">
             {measured.length ? (
               <>
@@ -220,16 +323,17 @@ export function KnowledgeList({
               </>
             )}
           </span>
-          {scheduled.length > 0 && (
-            <Button
-              variant={filter === "scheduled" ? "default" : "outline"}
-              size="sm"
-              aria-pressed={filter === "scheduled"}
-              onClick={() => setFilter(filter === "scheduled" ? null : "scheduled")}
-            >
-              Initial review decisions · {scheduled.length}
-            </Button>
-          )}
+          {scheduled.length > 0 &&
+            decisionButton("scheduled", `Initial review decisions · ${num(scheduled.length)}`)}
+        </div>
+      )}
+      {hasCurrent && (
+        <div className="check-label knowledge-priority">
+          {decisionButton("preferred", `Preferred now · ${num(preferred.length)}`)}
+          <span className="small muted">
+            Ask ocra preview · Based on the last 90 days. Opt in for each question. Only one
+            included patch with matching revisions can move.
+          </span>
         </div>
       )}
       <div className="knowledge-items">
@@ -243,8 +347,10 @@ export function KnowledgeList({
           />
         ))}
         {!visible.length && (
-          <p className="small muted">
-            No matches. Select the active filter again to show all suggestions.
+          <p className="small muted" role="status">
+            {filter === "preferred"
+              ? "No current preference in this selection. Clear “Preferred now” to inspect the reasons."
+              : "No matches. Select the active filter again to show all suggestions."}
           </p>
         )}
       </div>

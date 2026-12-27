@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import type { KnowledgeEntry } from "../../../src/shared/index.js";
 import { clearCache } from "../cache.js";
 import { date } from "../format.js";
 import { KnowledgeList, KnowledgeSection } from "./knowledge.js";
@@ -184,3 +185,133 @@ it("counts only measured changes to the first batch and opens their evidence", a
   expect(screen.queryByRole("button", { name: /First batch changed/ })).toBeNull();
   expect(screen.getByText("batch-4.test.ts")).toBeTruthy();
 });
+
+const reviewed: KnowledgeEntry = {
+  reviewId: "review-a",
+  number: 7,
+  test: "login.test.ts",
+  sources: ["login.ts"],
+  state: "reused",
+  response: null,
+  history: { count: 3, latest: 4 },
+  preview: "eligible",
+};
+
+it("filters today's preferred suggestions separately from recorded first-batch changes", async () => {
+  const entries: KnowledgeEntry[] = [
+    {
+      ...reviewed,
+      firstPass: { from: 4, tasks: 5, slots: 2, index: 0, confirmations: 3 },
+      current: { status: "changed", confirmations: 0, number: 8 },
+    },
+    {
+      ...reviewed,
+      test: "auth.test.ts",
+      sources: ["auth.ts"],
+      current: { status: "preferred", confirmations: 2 },
+    },
+    { ...reviewed, test: "legacy.test.ts" },
+  ];
+  const { rerender } = render(<KnowledgeList entries={entries} />);
+  const filter = screen.getByRole("button", { name: "Preferred now · 1" });
+  expect(screen.getByText(/opt in for each question/i)).toBeTruthy();
+  fireEvent.click(filter);
+  expect(filter.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.queryByText("login.test.ts")).toBeNull();
+  expect(screen.queryByText("legacy.test.ts")).toBeNull();
+  fireEvent.click(screen.getByText("auth.test.ts"));
+  const now = await screen.findByRole("region", { name: "Ask ocra now" });
+  expect(now.textContent).toMatch(/Preferred.*2 supporting PRs.*auth\.ts/);
+  expect(within(now).getByRole("link", { name: "Open review #7" }).getAttribute("href")).toBe(
+    "/reviews/review-a",
+  );
+  expect(screen.queryByRole("region", { name: "Initial review queue" })).toBeNull();
+  expect(
+    screen.queryByText(/Eligible for a check|Ask ocra preview/, { selector: "details p" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /First batch changed/ }));
+  expect(filter.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(screen.getByText("login.test.ts"));
+  expect((await screen.findByRole("region", { name: "Initial review queue" })).textContent).toMatch(
+    /Moved #4 → #1.*3 earlier PRs/,
+  );
+  expect(screen.getByRole("region", { name: "Ask ocra now" }).textContent).toMatch(
+    /Changed.*0 supporting PRs.*#8/,
+  );
+  fireEvent.click(filter);
+  rerender(<KnowledgeList entries={[reviewed]} />);
+  expect(screen.queryByRole("button", { name: /Preferred now/ })).toBeNull();
+  expect(screen.getByText("login.test.ts")).toBeTruthy();
+});
+
+it("lets a reviewer inspect why nothing qualifies without treating old support as current", async () => {
+  const entries: KnowledgeEntry[] = [
+    { ...reviewed, current: { status: "expired", confirmations: 0 } },
+  ];
+  const { rerender } = render(<KnowledgeList entries={entries} />);
+  const filter = screen.getByRole("button", { name: "Preferred now · 0" });
+  fireEvent.click(filter);
+  expect(screen.getByText(/No current preference/)).toBeTruthy();
+  fireEvent.click(filter);
+  fireEvent.click(screen.getByText("login.test.ts"));
+  const now = await screen.findByRole("region", { name: "Ask ocra now" });
+  expect(now.textContent).toContain("The snapshot falls outside the 90-day window.");
+  rerender(<KnowledgeList entries={entries} sample />);
+  expect(screen.queryByRole("button", { name: /Preferred now/ })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Ask ocra now" })).toBeNull();
+  expect(screen.queryByRole("link", { name: /Open review/ })).toBeNull();
+});
+
+it.each([
+  ["alternate", /Another suggestion.*ranked first/],
+  ["expired", /#2.*90-day window/],
+  ["rejected", /#9.*unrelated or outdated/],
+  ["ambiguous", /different source files/],
+  ["history", /Co-edits alone/],
+  ["insufficient", /two earlier PRs/],
+] as const)(
+  "explains a current %s result independently of earlier support",
+  async (status, reason) => {
+    const current = {
+      status,
+      confirmations: status === "alternate" ? 2 : 1,
+      ...(status === "expired" ? { number: 2 } : status === "rejected" ? { number: 9 } : {}),
+    };
+    render(<KnowledgeList entries={[{ ...reviewed, current }]} />);
+    fireEvent.click(screen.getByText("login.test.ts"));
+    const now = await screen.findByRole("region", { name: "Ask ocra now" });
+    expect(now.textContent).toMatch(reason);
+    expect(now.textContent).toContain(
+      status === "alternate" ? "2 supporting PRs" : "1 supporting PR",
+    );
+    expect(now.textContent).not.toMatch(/#undefined|3 supporting PRs/);
+    expect(
+      screen.queryByText(/Eligible for a check|Ask ocra preview/, { selector: "details p" }),
+    ).toBeNull();
+  },
+);
+
+it.each([
+  [2, /auth\.test\.ts.*same support.*earlier in the plan/],
+  [3, /auth\.test\.ts.*3 supporting PRs/],
+] as const)(
+  "identifies the winning suggestion in the same review with %i confirmations",
+  async (confirmations, reason) => {
+    const entries: KnowledgeEntry[] = [
+      {
+        ...reviewed,
+        reviewId: "other",
+        number: 8,
+        test: "other.test.ts",
+        current: { status: "preferred", confirmations: 4 },
+      },
+      { ...reviewed, test: "auth.test.ts", current: { status: "preferred", confirmations } },
+      { ...reviewed, current: { status: "alternate", confirmations: 2 } },
+    ];
+    render(<KnowledgeList entries={entries} />);
+    fireEvent.click(screen.getByText("login.test.ts"));
+    const now = await screen.findByRole("region", { name: "Ask ocra now" });
+    expect(now.textContent).toMatch(reason);
+    expect(now.textContent).not.toContain("other.test.ts");
+  },
+);

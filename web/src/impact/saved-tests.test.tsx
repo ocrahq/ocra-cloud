@@ -50,7 +50,10 @@ it("reopens feedback from the server and undoes it at the observed revision", as
     }
     return Response.json({ plan: saved });
   });
-  const first = show();
+  const onFeedback = vi.fn();
+  const mounted = () =>
+    render(<SavedTests head={head} path="/reviews/r/tests" onFeedback={onFeedback} />);
+  const first = mounted();
   fireEvent.click(await screen.findByText("login.test.ts"));
   expect(screen.getByText(/in 3 of 12 commits/)).toBeTruthy();
   expect(screen.getByText(/2 earlier PRs/)).toBeTruthy();
@@ -61,9 +64,10 @@ it("reopens feedback from the server and undoes it at the observed revision", as
   expect(document.activeElement).toBe(screen.getByText("login.test.ts").closest("summary"));
   first.unmount();
   await clearCache();
-  show();
+  mounted();
   fireEvent.click(await screen.findByText("Undo"));
   await screen.findByText("Relevant");
+  expect(onFeedback).toHaveBeenCalledTimes(2);
   expect(writes).toEqual([
     { head, base, index: 0, response: "relevant", revision: 0 },
     { head, base, index: 0, response: "undo", revision: 1 },

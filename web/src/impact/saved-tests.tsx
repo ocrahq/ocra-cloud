@@ -24,12 +24,14 @@ export function SavedTests({
   base,
   children,
   pullUrl,
+  onFeedback,
 }: {
   path: string;
   head: string;
   base?: string;
   children?: ReactNode;
   pullUrl?: string | null;
+  onFeedback?: () => void;
 }) {
   const read = useRead<Answer>(path, { memoryOnly: true });
   const [busy, setBusy] = useState(false);
@@ -77,10 +79,12 @@ export function SavedTests({
       )
         inspect(index);
       read.change(() => updated);
+      onFeedback?.();
     } catch (e) {
       if (e instanceof ApiError && (e.status === 409 || e.status === 404)) {
         setError("This review changed. Check the latest feedback before trying again.");
         read.reload();
+        onFeedback?.();
       } else setError("Could not save feedback. Try again.");
     } finally {
       setBusy(false);

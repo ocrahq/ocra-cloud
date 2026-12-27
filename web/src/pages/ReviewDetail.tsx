@@ -88,6 +88,7 @@ export function ReviewDetail(props: { id: string; graphs: boolean }) {
   usePageTitle(pr ? titleOf(pr) : undefined);
   const withFix = pull !== null && (data?.findings ?? []).some((f) => f.fix !== null);
   const fixes = useFixes(withFix ? `/pulls/fixes/review/${encodeURIComponent(props.id)}` : null);
+  const [evidenceRevision, refreshFocus] = useState(0);
   const [focused, setFocused] = useState<FocusedFinding | null>(null);
   useEffect(() => {
     if (!focused) return;
@@ -192,7 +193,7 @@ export function ReviewDetail(props: { id: string; graphs: boolean }) {
         </div>
         {data.walkthrough && <Walkthrough w={data.walkthrough} />}
         {data.traced && <ReviewTrace id={r.id} runId={r.runId} />}
-        <ReviewChat reviewId={r.id} />
+        <ReviewChat reviewId={r.id} evidenceRevision={evidenceRevision} />
         <div className="review-tabs">
           <span className="quiet-label">
             Activity ·{" "}
@@ -245,6 +246,7 @@ export function ReviewDetail(props: { id: string; graphs: boolean }) {
           <SavedTests
             key={r.id}
             path={`/reviews/${encodeURIComponent(r.id)}/tests`}
+            onFeedback={() => refreshFocus((value) => value + 1)}
             head={r.prHeadSha}
           />
         ) : (
