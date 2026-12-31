@@ -234,3 +234,15 @@ describe("phone rail", () => {
     for (const selector of railButtons) expect(rule).toContain(selector);
   });
 });
+
+describe("model picker focus rings", () => {
+  it("keeps --focus rings visible on focused model rows and search input", () => {
+    const modelField = css(join("styles", "pages", "model-field.css"));
+    const rowFocus = modelField.match(/\.model-row:focus-visible\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(rowFocus).toContain("var(--focus)");
+    expect(rowFocus).not.toContain("outline: none");
+    const searchFocus =
+      modelField.match(/\.model-pop-search:has\(input:focus-visible\)\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(searchFocus).toContain("var(--focus)");
+  });
+});
