@@ -31,8 +31,10 @@ export function ModelField(props: {
   const [open, setOpen] = useState(false);
   const [provider, setProvider] = useState(picked?.provider || props.usable[0]?.name || "");
   const [query, setQuery] = useState("");
+  const rail = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const labelOf = (name: string) => props.usable.find((p) => p.name === name)?.label ?? name;
+  const tabStop = props.usable.some((p) => p.name === provider) ? provider : props.usable[0]?.name;
 
   const options = useMemo<Option[]>(() => {
     const q = query.trim().toLowerCase();
@@ -50,6 +52,22 @@ export function ModelField(props: {
     setOpen(false);
   };
   const rows = () => [...(list.current?.querySelectorAll<HTMLElement>("[data-model-row]") ?? [])];
+  const stepProvider = (e: KeyboardEvent, index: number) => {
+    const count = props.usable.length;
+    if (count === 0) return;
+    let next: number | undefined;
+    if (e.key === "ArrowDown") next = (index + 1) % count;
+    else if (e.key === "ArrowUp") next = (index - 1 + count) % count;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = count - 1;
+    if (next === undefined) return;
+    e.preventDefault();
+    const target = props.usable[next];
+    if (!target) return;
+    setQuery("");
+    setProvider(target.name);
+    rail.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+  };
   const step = (e: KeyboardEvent, by: 1 | -1) => {
     const all = rows();
     const at = all.indexOf(document.activeElement as HTMLElement);
@@ -110,8 +128,14 @@ export function ModelField(props: {
               }
             }}
           >
-            <div className="model-pop-rail" role="tablist" aria-label="Providers">
-              {props.usable.map((p) => {
+            <div
+              className="model-pop-rail"
+              ref={rail}
+              role="tablist"
+              aria-label="Providers"
+              aria-orientation="vertical"
+            >
+              {props.usable.map((p, index) => {
                 const on = !typed && p.name === provider;
                 return (
                   <button
@@ -119,6 +143,7 @@ export function ModelField(props: {
                     type="button"
                     role="tab"
                     aria-selected={on}
+                    tabIndex={p.name === tabStop ? 0 : -1}
                     className={`model-pop-provider${on ? " on" : ""}`}
                     title={p.label}
                     aria-label={p.label}
@@ -126,6 +151,7 @@ export function ModelField(props: {
                       setQuery("");
                       setProvider(p.name);
                     }}
+                    onKeyDown={(e) => stepProvider(e, index)}
                   >
                     <ProviderLogo name={p.name} label={p.label} size={24} />
                   </button>
@@ -190,6 +216,8 @@ export function ModelField(props: {
                 {typed && !typedIsListed && (
                   <button
                     type="button"
+                    role="option"
+                    aria-selected={picked?.provider === provider && picked?.model === typed}
                     data-model-row=""
                     className="model-row"
                     onClick={() => choose({ provider, id: typed })}
