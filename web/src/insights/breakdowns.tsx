@@ -5,8 +5,9 @@ import {
   MAX_RULE_ROWS,
 } from "../../../src/shared/index.js";
 import { count, num } from "../format.js";
+import { StackTable } from "../stack-table.js";
 import { reviewerLabel } from "../trace/model.js";
-import { CountCell, Seg } from "../ui.js";
+import { CellName, CountCell, Seg } from "../ui.js";
 
 // The shared findings and how often they were right, one table read by one
 // dimension at a time: who found them, how severe, how checked, of what
@@ -103,8 +104,8 @@ export function Breakdowns(props: { data: FindingInsightsView }) {
           options={shown.map((d) => ({ value: d.id, label: d.label }))}
         />
       </div>
-      <div className="table-wrap">
-        <table>
+      <StackTable key={by.id}>
+        <table className="insights-table">
           <thead>
             <tr>
               <th>{by.column}</th>
@@ -144,23 +145,32 @@ export function Breakdowns(props: { data: FindingInsightsView }) {
                 <td>
                   {r.key ? (by.name ?? String)(r.key) : <span className="subtle">{by.none}</span>}
                 </td>
-                <CountCell n={r.total} />
-                <CountCell n={r.open} className="hide-narrow" />
-                <CountCell n={r.fixed} />
-                <CountCell n={r.dismissed} className="hide-narrow" />
-                <td className="num">{rate(r.acceptanceRate)}</td>
+                <CountCell n={r.total} name="Findings" />
+                <CountCell n={r.open} name="Open" className="hide-narrow" />
+                <CountCell n={r.fixed} name="Fixed" />
+                <CountCell n={r.dismissed} name="Dismissed" className="hide-narrow" />
+                <td className="num">
+                  <CellName>Accepted</CellName>
+                  {rate(r.acceptanceRate)}
+                </td>
                 {reactions && (
                   <>
-                    <td className="num hide-narrow">{reacted(r.thumbsUpRate, r.reacted)}</td>
-                    <td className="num hide-narrow">{reacted(r.downvoteRate, r.reacted)}</td>
+                    <td className="num hide-narrow">
+                      <CellName>Upvoted</CellName>
+                      {reacted(r.thumbsUpRate, r.reacted)}
+                    </td>
+                    <td className="num hide-narrow">
+                      <CellName>Downvoted</CellName>
+                      {reacted(r.downvoteRate, r.reacted)}
+                    </td>
                   </>
                 )}
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
-      {by.more && <p className="muted small">{by.more}</p>}
+      </StackTable>
+      {by.more && <p className="card-pad muted small m-0">{by.more}</p>}
     </div>
   );
 }

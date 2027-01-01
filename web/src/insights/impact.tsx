@@ -2,7 +2,8 @@ import type { ImpactCounts, InsightsImpactView } from "../../../src/shared/index
 import { api } from "../api.js";
 import { useCached } from "../cache.js";
 import { count, num } from "../format.js";
-import { CountCell, LoadError, Loading } from "../ui.js";
+import { StackTable } from "../stack-table.js";
+import { CellName, CountCell, LoadError, Loading } from "../ui.js";
 import { Bar, Figure, week } from "./flow.js";
 
 // What ocra's reviews changed in the repositories it reviewed: how much it
@@ -155,8 +156,8 @@ function ImpactBody(props: { data: Impact }) {
           : "Share findings in Settings to count what was marked fixed or dismissed in the console."}
       </p>
       {data.repos.length > 1 && (
-        <div className="table-wrap">
-          <table>
+        <StackTable>
+          <table className="insights-table">
             <thead>
               <tr>
                 <th>Repository</th>
@@ -170,21 +171,25 @@ function ImpactBody(props: { data: Impact }) {
               {data.repos.map((r) => (
                 <tr key={`${r.repo}:${r.enrolled}`}>
                   <td>{r.repo}</td>
-                  <td className="num">{r.enrolled ? num(r.pulls) : "–"}</td>
                   <td className="num">
+                    <CellName>Opened</CellName>
+                    {r.enrolled ? num(r.pulls) : "–"}
+                  </td>
+                  <td className="num">
+                    <CellName>Reviewed</CellName>
                     {r.enrolled
                       ? share(r.reviewedPulls, r.pulls)
                       : data.repos.some((o) => o.enrolled)
                         ? count(r.reviewedPulls, "PR")
                         : num(r.reviewedPulls)}
                   </td>
-                  <CountCell n={found(r)} />
-                  <CountCell n={r.fixedOnRereview} className="hide-narrow" />
+                  <CountCell n={found(r)} name="Findings" />
+                  <CountCell n={r.fixedOnRereview} name="Fixed" className="hide-narrow" />
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </StackTable>
       )}
     </>
   );

@@ -2,7 +2,8 @@ import type { ReviewLoadView, ReviewLoadWeek } from "../../../src/shared/index.j
 import { api } from "../api.js";
 import { useCached } from "../cache.js";
 import { count, num } from "../format.js";
-import { CountCell, LoadError, Loading } from "../ui.js";
+import { StackTable } from "../stack-table.js";
+import { CellName, CountCell, LoadError, Loading } from "../ui.js";
 import { span } from "./cycle.js";
 
 // Who carries the review work of the enrolled repositories: how fast a
@@ -92,8 +93,8 @@ function Weeks(props: { weeks: ReviewLoadWeek[] }) {
 
 function Reviewers(props: { reviewers: ReviewLoadView["reviewers"] }) {
   return (
-    <div className="table-wrap">
-      <table>
+    <StackTable>
+      <table className="insights-table">
         <thead>
           <tr>
             <th>Reviewer</th>
@@ -108,22 +109,24 @@ function Reviewers(props: { reviewers: ReviewLoadView["reviewers"] }) {
           {props.reviewers.map((r) => (
             <tr key={r.login}>
               <td>{r.login}</td>
-              <CountCell n={r.reviews} />
-              <CountCell n={r.asked} className="hide-narrow" />
+              <CountCell n={r.reviews} name="Reviews" />
+              <CountCell n={r.asked} name="Asked" className="hide-narrow" />
               <td className="num">
+                <CellName>To first review</CellName>
                 {span(r.toFirstReview.median)}
                 {r.toFirstReview.p90 !== null && (
                   <span className="subtle"> · p90 {span(r.toFirstReview.p90)}</span>
                 )}
               </td>
               <td className={r.openRequests > 0 ? "num strong" : "num subtle"}>
+                <CellName>Waiting now</CellName>
                 {num(r.openRequests)}
               </td>
-              <CountCell n={r.authored} className="hide-narrow" />
+              <CountCell n={r.authored} name="Opened" className="hide-narrow" />
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </StackTable>
   );
 }

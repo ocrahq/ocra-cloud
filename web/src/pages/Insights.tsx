@@ -166,7 +166,7 @@ function Kpis(props: { runs: Reviews; quality: Insights; days: number }) {
   const spent = props.runs.spend.reduce((sum, d) => sum + d.usd, 0);
   const reviews = `/reviews?days=${props.days}`;
   return (
-    <div className="stats">
+    <div className="stats insights-kpis">
       <Stat
         label="Reviews"
         value={num(s.reviews)}
