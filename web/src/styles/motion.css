@@ -99,6 +99,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .glide::before,
+  .glide[data-glide="on"]::before,
   details::details-content {
     transition: none;
   }

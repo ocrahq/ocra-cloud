@@ -246,3 +246,31 @@ describe("model picker focus rings", () => {
     expect(searchFocus).toContain("var(--focus)");
   });
 });
+
+describe("glide reduced motion", () => {
+  it("preserves default glide motion and disables active glide transitions under prefers-reduced-motion", () => {
+    const motion = css(join("styles", "motion.css")).replace(/\/\*[\s\S]*?\*\//g, "");
+    const active = motion.match(/\.glide\[data-glide="on"\]::before\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(active).toContain("transform var(--d-settle) var(--e-settle)");
+    expect(active).toContain("width var(--d-settle) var(--e-settle)");
+    expect(active).toContain("height var(--d-settle) var(--e-settle)");
+    expect(active).toContain("opacity var(--d-fast) var(--e-std)");
+
+    const reducedBlocks = [
+      ...motion.matchAll(
+        /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g,
+      ),
+    ].map((m) => m[1] ?? "");
+    const noneSelectors = reducedBlocks.flatMap((block) =>
+      [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter((m) => /\btransition\s*:\s*none\b/.test(m[2] ?? ""))
+        .flatMap((m) => (m[1] ?? "").split(",").map((s) => s.trim())),
+    );
+    expect(noneSelectors).toContain(".glide::before");
+    expect(noneSelectors).toContain('.glide[data-glide="on"]::before');
+
+    const activeIndex = motion.indexOf('.glide[data-glide="on"]::before');
+    const reducedIndex = motion.lastIndexOf("@media (prefers-reduced-motion: reduce)");
+    expect(reducedIndex).toBeGreaterThan(activeIndex);
+  });
+});
