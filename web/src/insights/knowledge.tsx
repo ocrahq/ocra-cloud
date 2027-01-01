@@ -398,6 +398,7 @@ export function KnowledgeSection({ days }: { days: number }) {
           <select
             className="input"
             aria-label="Knowledge repository"
+            title={data.repository ?? undefined}
             value={data.repository ?? ""}
             onChange={(e) => setRepo(e.target.value)}
           >

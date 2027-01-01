@@ -5,7 +5,8 @@ import { useCached } from "../cache.js";
 import { date, num } from "../format.js";
 import { PLATFORM_NAME } from "../platform-names.js";
 import { Link } from "../router.js";
-import { LoadError, Loading, Seg } from "../ui.js";
+import { StackTable } from "../stack-table.js";
+import { CellName, LoadError, Loading, Seg } from "../ui.js";
 
 // How long the user's own merged pull requests took, read live from the
 // platform: opened to first review by someone else, and to merged.
@@ -92,8 +93,8 @@ function CycleBody(props: { data: CycleView }) {
         <Figure label="To first review" spread={data.toFirstReview} />
         <Figure label="To merge" spread={data.toMerge} />
       </div>
-      <div className="table-wrap">
-        <table>
+      <StackTable>
+        <table className="insights-table">
           <thead>
             <tr>
               <th>Slowest to merge</th>
@@ -113,14 +114,23 @@ function CycleBody(props: { data: CycleView }) {
                     {p.repo} #{p.number}
                   </div>
                 </td>
-                <td className="muted hide-narrow">{date(p.mergedAt)}</td>
-                <td className="num">{span(p.toFirstReviewMs)}</td>
-                <td className="num">{span(p.toMergeMs)}</td>
+                <td className="muted hide-narrow">
+                  <CellName>Merged</CellName>
+                  {date(p.mergedAt)}
+                </td>
+                <td className="num">
+                  <CellName>First review</CellName>
+                  {span(p.toFirstReviewMs)}
+                </td>
+                <td className="num">
+                  <CellName>Merge</CellName>
+                  {span(p.toMergeMs)}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </StackTable>
     </>
   );
 }

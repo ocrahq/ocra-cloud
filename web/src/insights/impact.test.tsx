@@ -137,7 +137,7 @@ describe("what ocra changed on Insights", () => {
       within(row)
         .getAllByRole("cell")
         .map((c) => c.textContent),
-    ).toEqual(["acme/cli", "–", "3", "0", "0"]);
+    ).toEqual(["acme/cli", "Opened–", "Reviewed3", "Findings0", "Fixed0"]);
   });
 
   it("labels unenrolled reviewed counts when mixed with enrolled percentages", async () => {
@@ -157,8 +157,8 @@ describe("what ocra changed on Insights", () => {
     const section = await screen.findByRole("region", { name: "What ocra changed" });
     const appRow = (await within(section).findByText("acme/app")).closest("tr") as HTMLElement;
     const cliRow = within(section).getByText("acme/cli").closest("tr") as HTMLElement;
-    expect(within(appRow).getAllByRole("cell")[2]?.textContent).toBe("30%");
-    expect(within(cliRow).getAllByRole("cell")[2]?.textContent).toBe("2 PRs");
+    expect(within(appRow).getAllByRole("cell")[2]?.textContent).toBe("Reviewed30%");
+    expect(within(cliRow).getAllByRole("cell")[2]?.textContent).toBe("Reviewed2 PRs");
   });
 
   it("says what it counts when nothing was recorded", async () => {

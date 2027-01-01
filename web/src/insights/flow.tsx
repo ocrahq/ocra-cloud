@@ -2,7 +2,8 @@ import { FLOW_SIZES, type FlowSpread, type InsightsFlowView } from "../../../src
 import { api } from "../api.js";
 import { useCached } from "../cache.js";
 import { count, num } from "../format.js";
-import { CountCell, LoadError, Loading } from "../ui.js";
+import { StackTable } from "../stack-table.js";
+import { CellName, CountCell, LoadError, Loading } from "../ui.js";
 import { span } from "./cycle.js";
 
 // How the enrolled repositories' pull requests moved toward review, from
@@ -126,8 +127,8 @@ function FlowBody(props: { data: Flow }) {
         )}
       </div>
       {data.waiting.length > 0 && (
-        <div className="table-wrap">
-          <table>
+        <StackTable>
+          <table className="insights-table">
             <thead>
               <tr>
                 <th>Waiting longest for a first review</th>
@@ -145,17 +146,23 @@ function FlowBody(props: { data: Flow }) {
                       {!p.reviewRequested && " · no reviewer asked"}
                     </div>
                   </td>
-                  <td className="muted hide-narrow">{p.author ?? "–"}</td>
-                  <td className="num">{span(p.waitingMs)}</td>
+                  <td className="muted hide-narrow">
+                    <CellName>Author</CellName>
+                    {p.author ?? "–"}
+                  </td>
+                  <td className="num">
+                    <CellName>Waiting</CellName>
+                    {span(p.waitingMs)}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </StackTable>
       )}
       {data.reviewers.length > 0 && (
-        <div className="table-wrap">
-          <table>
+        <StackTable>
+          <table className="insights-table">
             <thead>
               <tr>
                 <th>Reviewer</th>
@@ -168,14 +175,14 @@ function FlowBody(props: { data: Flow }) {
               {data.reviewers.map((r) => (
                 <tr key={r.login}>
                   <td>{r.login}</td>
-                  <CountCell n={r.reviews} />
-                  <CountCell n={r.approvals} />
-                  <CountCell n={r.pulls} />
+                  <CountCell n={r.reviews} name="Reviews" />
+                  <CountCell n={r.approvals} name="Approvals" />
+                  <CountCell n={r.pulls} name="Pull requests" />
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </StackTable>
       )}
     </>
   );

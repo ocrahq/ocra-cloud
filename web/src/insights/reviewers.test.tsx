@@ -72,8 +72,17 @@ describe("the reviewer workload on Insights", () => {
       within(ada as HTMLElement)
         .getAllByRole("cell")
         .map((c) => c.textContent),
-    ).toEqual(["ada", "7", "9", "2h · p90 20h", "3", "1"]);
-    expect(within(lin as HTMLElement).getAllByRole("cell")[3]?.textContent).toBe("–");
+    ).toEqual([
+      "ada",
+      "Reviews7",
+      "Asked9",
+      "To first review2h · p90 20h",
+      "Waiting now3",
+      "Opened1",
+    ]);
+    expect(within(lin as HTMLElement).getAllByRole("cell")[3]?.textContent).toBe(
+      "To first review–",
+    );
   });
 
   it("says nothing is recorded yet instead of an empty table", async () => {

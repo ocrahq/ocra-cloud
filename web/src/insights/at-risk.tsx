@@ -4,7 +4,8 @@ import { api } from "../api.js";
 import { useCached } from "../cache.js";
 import { pullPath } from "../pull/path.js";
 import { Link } from "../router.js";
-import { LoadError, Loading } from "../ui.js";
+import { StackTable } from "../stack-table.js";
+import { CellName, LoadError, Loading } from "../ui.js";
 import { span } from "./cycle.js";
 
 // The open pull requests of the enrolled repositories that are near a
@@ -37,6 +38,7 @@ export function AtRiskSection() {
           <select
             className="input at-risk-repo"
             aria-label="Repository at risk"
+            title={repo || undefined}
             value={repo}
             onChange={(e) => setRepo(e.target.value)}
           >
@@ -69,8 +71,8 @@ export function AtRiskSection() {
               More pull requests are open than one reading takes: these are from the oldest.
             </p>
           )}
-          <div className="table-wrap">
-            <table>
+          <StackTable>
+            <table className="insights-table">
               <thead>
                 <tr>
                   <th>Pull request</th>
@@ -90,20 +92,25 @@ export function AtRiskSection() {
                       </div>
                     </td>
                     <td>
+                      <CellName>Target</CellName>
                       <span className={`badge ${p.state === "past" ? "badge-err" : "badge-warn"}`}>
                         {p.state === "past" ? "Past" : "Near"}
                       </span>{" "}
                       <span className="muted">{TARGET[p.target]}</span>
                     </td>
                     <td className="muted hide-narrow">
+                      <CellName>Waiting on</CellName>
                       {p.waitingOn.length > 0 ? p.waitingOn.join(", ") : "–"}
                     </td>
-                    <td className="num">{due(p, now)}</td>
+                    <td className="num">
+                      <CellName>Due</CellName>
+                      {due(p, now)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </StackTable>
         </>
       )}
     </section>

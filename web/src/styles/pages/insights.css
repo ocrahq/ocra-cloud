@@ -117,6 +117,41 @@
   }
 }
 
+/* Stacked Insights tables let long repository, pull request and rule names wrap inside their card. */
+.table-wrap[data-stacked] .insights-table td:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.table-wrap[data-stacked] .insights-table td:has(> .cell-name) {
+  align-items: baseline;
+}
+.table-wrap[data-stacked] .insights-table .cell-name {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .stats.insights-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+  .cycle-figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cycle-figure + .cycle-figure {
+    border-left: 0;
+    border-top: 0.5px solid var(--hair);
+  }
+  .flow-rows:not(.sizes) {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .flow-rows:not(.sizes) .flow-bar:last-child {
+    grid-column: 2;
+  }
+  .flow-rows:not(.sizes) li:not(:last-child) .flow-bar:last-child {
+    padding-bottom: 4px;
+  }
+}
+
 /* What the figures count, for the reader who asks: folded under the tables, not set between them. */
 .counted {
   color: var(--t2);
